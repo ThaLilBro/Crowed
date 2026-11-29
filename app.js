@@ -1654,6 +1654,7 @@ function handleIncomingEvent(type, payload, fromRemote = false) {
       orders.forEach(o => {
         if (payload.orderIds.includes(o.id)) {
           o.paid = true;
+          o.paymentStatus = 'verified';
           o.paymentMethod = payload.paymentMethod || 'apple_pay';
           o.paymentLabel  = payload.paymentLabel || 'Apple Pay';
           o.paidAt        = payload.paidAt || Date.now();
@@ -4313,6 +4314,7 @@ function submitOrder() {
       price: it.price,
       qty: it.qty,
       option: it.option || '',
+      course: it.course || 'all',
       note: it.note || '',
       extras: Array.isArray(it.extras) ? it.extras.map(e => ({ id: e.id, name: e.name, price: e.price })) : [],
       removed: Array.isArray(it.removed) ? [...it.removed] : [],
@@ -5432,29 +5434,33 @@ function openKDSKanbanBoard() {
 }
 
 function setKDSSubView(subView) {
-  const valid = ['comandas', 'board', 'sales', 'stock', 'qrs'];
+  const valid = ['comandas', 'board', 'floor', 'sales', 'stock', 'qrs'];
   kdsSubView = valid.includes(subView) ? subView : 'comandas';
 
   const comandasEl = document.getElementById('kds-comandas-section');
   const boardEl    = document.getElementById('kds-board-section');
+  const floorEl    = document.getElementById('kds-floor-section');
   const salesEl    = document.getElementById('kds-sales-section');
   const stockEl    = document.getElementById('kds-stock-section');
   const qrsEl      = document.getElementById('kds-qrs-section');
 
   const comandasBtn = document.getElementById('btn-kds-comandas');
   const boardBtn    = document.getElementById('btn-rail-board');
+  const floorBtn    = document.getElementById('btn-kds-floor');
   const salesBtn    = document.getElementById('btn-kds-sales');
   const stockBtn    = document.getElementById('btn-kds-stock');
   const qrsBtn      = document.getElementById('btn-kds-qrs');
 
   if (comandasEl) comandasEl.classList.toggle('hidden', kdsSubView !== 'comandas');
   if (boardEl)    boardEl.classList.toggle('hidden', kdsSubView !== 'board');
+  if (floorEl)    floorEl.classList.toggle('hidden', kdsSubView !== 'floor');
   if (salesEl)    salesEl.classList.toggle('hidden', kdsSubView !== 'sales');
   if (stockEl)    stockEl.classList.toggle('hidden', kdsSubView !== 'stock');
   if (qrsEl)      qrsEl.classList.toggle('hidden', kdsSubView !== 'qrs');
 
   if (comandasBtn) comandasBtn.classList.toggle('active', kdsSubView === 'comandas');
   if (boardBtn)    boardBtn.classList.toggle('active', kdsSubView === 'board');
+  if (floorBtn)    floorBtn.classList.toggle('active', kdsSubView === 'floor');
   if (salesBtn)    salesBtn.classList.toggle('active', kdsSubView === 'sales');
   if (stockBtn)    stockBtn.classList.toggle('active', kdsSubView === 'stock');
   if (qrsBtn)      qrsBtn.classList.toggle('active', kdsSubView === 'qrs');
@@ -5462,6 +5468,7 @@ function setKDSSubView(subView) {
   const activeMap = {
     comandas: comandasEl,
     board: boardEl,
+    floor: floorEl,
     sales: salesEl,
     stock: stockEl,
     qrs: qrsEl,
@@ -5486,6 +5493,8 @@ function setKDSSubView(subView) {
   } else if (kdsSubView === 'stock') {
     setStockSubTab(stockSubTab, { resetScroll: false });
     renderKDSStockPanel();
+  } else if (kdsSubView === 'floor') {
+    if (typeof renderFloorPlanSection === 'function') renderFloorPlanSection();
   } else if (kdsSubView === 'qrs') {
     initQRGeneratorView();
   } else {
@@ -6383,7 +6392,7 @@ function syncAutoMode86FromInventory({ notify = false } = {}) {
 }
 
 function setSalesSubTab(tab, opts = {}) {
-  const validTabs = ['overview', 'categories', 'excel', 'history'];
+  const validTabs = ['overview', 'categories', 'excel', 'history', 'finance'];
   salesSubTab = validTabs.includes(tab) ? tab : 'overview';
 
   const panes = {
@@ -6391,12 +6400,14 @@ function setSalesSubTab(tab, opts = {}) {
     categories: document.getElementById('sales-pane-categories'),
     excel:      document.getElementById('sales-pane-excel'),
     history:    document.getElementById('sales-pane-history'),
+    finance:    document.getElementById('sales-pane-finance'),
   };
   const btns = {
     overview:   document.getElementById('btn-sales-tab-overview'),
     categories: document.getElementById('btn-sales-tab-categories'),
     excel:      document.getElementById('btn-sales-tab-excel'),
     history:    document.getElementById('btn-sales-tab-history'),
+    finance:    document.getElementById('btn-sales-tab-finance'),
   };
 
   validTabs.forEach(t => {
@@ -6404,11 +6415,15 @@ function setSalesSubTab(tab, opts = {}) {
     if (btns[t])  btns[t].classList.toggle('active', salesSubTab === t);
   });
 
+  if (salesSubTab === 'finance' && typeof renderProFinancePane === 'function') {
+    renderProFinancePane();
+  }
+
   if (opts.resetScroll !== false) resetKDSScrollTop();
 }
 
 function setStockSubTab(tab, opts = {}) {
-  const validTabs = ['inventory', 'alerts', 'mode86', 'movements'];
+  const validTabs = ['inventory', 'alerts', 'mode86', 'movements', 'costing', 'audit'];
   stockSubTab = validTabs.includes(tab) ? tab : 'inventory';
 
   const panes = {
@@ -6416,18 +6431,26 @@ function setStockSubTab(tab, opts = {}) {
     alerts:    document.getElementById('stock-alerts-pane'),
     mode86:    document.getElementById('stock-mode86-pane'),
     movements: document.getElementById('stock-movements-pane'),
+    costing:   document.getElementById('stock-costing-pane'),
+    audit:     document.getElementById('stock-audit-pane'),
   };
   const btns = {
     inventory: document.getElementById('btn-stock-tab-inventory'),
     alerts:    document.getElementById('btn-stock-tab-alerts'),
     mode86:    document.getElementById('btn-stock-tab-mode86'),
     movements: document.getElementById('btn-stock-tab-movements'),
+    costing:   document.getElementById('btn-stock-tab-costing'),
+    audit:     document.getElementById('btn-stock-tab-audit'),
   };
 
   validTabs.forEach(t => {
     if (panes[t]) panes[t].classList.toggle('hidden', stockSubTab !== t);
     if (btns[t])  btns[t].classList.toggle('active', stockSubTab === t);
   });
+
+  if ((stockSubTab === 'costing' || stockSubTab === 'audit') && typeof renderProStockPanes === 'function') {
+    renderProStockPanes();
+  }
 
   if (opts.resetScroll !== false) resetKDSScrollTop();
 }
@@ -10073,6 +10096,12 @@ function syncVisualPlateFromItemKey(itemKey, station) {
 }
 
 function renderClientLoyaltyHeaderAndBanner() {
+  const clientView = document.getElementById('view-client');
+  if (clientView && clientView.classList.contains('guest-clean-mode')) {
+    const bEl = document.getElementById('client-usual-ai-banner');
+    if (bEl) bEl.innerHTML = '';
+    return;
+  }
   loadLoyaltyProfile();
   const ptsEl = document.getElementById('header-loyalty-pts');
   if (ptsEl) ptsEl.textContent = loyaltyProfile.points.toLocaleString('es-MX');
@@ -10497,6 +10526,12 @@ function getDishPreferenceStatus(dish) {
 }
 
 function applyCustomerPrefsToDishDetail(dish) {
+  const clientView = document.getElementById('view-client');
+  if (clientView && clientView.classList.contains('guest-clean-mode')) {
+    const bEl = document.getElementById('dd-prefs-applied-banner');
+    if (bEl) bEl.classList.add('hidden');
+    return;
+  }
   const bannerEl = document.getElementById('dd-prefs-applied-banner');
   const bannerText = document.getElementById('dd-prefs-applied-text');
   const noteInputEl = document.getElementById('dd-special-note');

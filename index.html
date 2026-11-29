@@ -8,7 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261124v46" />
+  <link rel="stylesheet" href="style.css?v=20261128v51" />
+  <link rel="stylesheet" href="pro-modules.css?v=20261128v51" />
 </head>
 <body class="apple-warm-theme">
 
@@ -22,11 +23,11 @@
 </div>
 
 <!-- VISTA CLIENTE (MENÚ INTERACTIVO PINCH KITCHEN+BAR · MOBILE-FIRST) -->
-<div id="view-client" class="view hidden">
+<div id="view-client" class="view hidden guest-clean-mode">
   <header class="topnav">
     <div class="topnav-left">
       <button class="nav-btn-minimal hidden" id="btn-client-back" onclick="handleClientBack()">← Menú</button>
-      <button type="button" class="prefs-header-pill" id="btn-header-prefs" onclick="openClientAILoyaltyModal('profile')" title="Mis gustos y alergias">
+      <button type="button" class="prefs-header-pill hidden" id="btn-header-prefs" onclick="openClientAILoyaltyModal('profile')" title="Mis gustos y alergias">
         <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
         <span class="prefs-lbl">Gustos</span>
         <span class="prefs-active-dot hidden" id="header-prefs-dot" aria-hidden="true"></span>
@@ -46,12 +47,16 @@
     </div>
 
     <div class="topnav-right">
-      <button type="button" class="loyalty-header-pill" id="btn-header-loyalty" onclick="openClientAILoyaltyModal('loyalty')" title="Puntos · Programa de Lealtad">
+      <button type="button" class="reserve-header-pill" id="btn-header-reserve" onclick="openReservationModal()" title="Reservar mesa">
+        <svg class="ui-ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Reservar</span>
+      </button>
+      <button type="button" class="loyalty-header-pill hidden" id="btn-header-loyalty" onclick="openClientAILoyaltyModal('loyalty')" title="Puntos · Programa de Lealtad">
         <svg class="ui-ico loyalty-star-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
         <span id="header-loyalty-pts">0</span>
         <span class="loyalty-pts-unit">pts</span>
       </button>
-      <button type="button" class="ai-waiter-header-pill" id="btn-header-ai-waiter" onclick="openClientAILoyaltyModal('ai')" title="Mesero IA">
+      <button type="button" class="ai-waiter-header-pill hidden" id="btn-header-ai-waiter" onclick="openClientAILoyaltyModal('ai')" title="Mesero IA">
         <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
         <span>IA</span>
       </button>
@@ -90,7 +95,7 @@
         <div class="prepay-mode-banner hidden" id="prepay-mode-banner">
           <div class="prepay-banner-top">
             <span class="prepay-badge" id="prepay-banner-badge">PAGO ANTICIPADO REQUERIDO</span>
-            <span class="prepay-wallets">Apple Pay · Stripe</span>
+            <span class="prepay-wallets">Apple Pay · Tarjeta · SPEI</span>
           </div>
           <p class="prepay-banner-desc" id="prepay-banner-desc">
             Arma tu pedido y paga por adelantado desde tu celular para que cocina comience a prepararlo de inmediato.
@@ -149,8 +154,8 @@
           </div>
         </div>
 
-        <!-- Tarjeta compacta Mesero IA ("Lo de siempre") cuando ya hay historial -->
-        <section class="client-usual-ai-banner" id="client-usual-ai-banner" aria-label="Lo de siempre"></section>
+        <!-- Tarjeta compacta Mesero IA ("Lo de siempre") oculta en modo invitado limpio -->
+        <section class="client-usual-ai-banner hidden" id="client-usual-ai-banner" aria-label="Lo de siempre"></section>
       </div>
 
       <!-- BARRA STICKY FIEL A LA REFERENCIA: [☰] [🔍] [Tabs horizontales con línea negra activa] -->
@@ -346,6 +351,8 @@
           <button type="button" class="tsc-pill active" id="tsc-mode-mine" onclick="setSplitCalcMode('mine')">Lo mío</button>
           <button type="button" class="tsc-pill" id="tsc-mode-equal" onclick="setSplitCalcMode('equal')">Partes iguales</button>
           <button type="button" class="tsc-pill" id="tsc-mode-table" onclick="setSplitCalcMode('table')">Toda la mesa</button>
+          <button type="button" class="tsc-pill" id="tsc-mode-family" onclick="setSplitCalcMode('family')">Familiar (1 paga)</button>
+          <button type="button" class="tsc-pill" id="tsc-mode-custom" onclick="setSplitCalcMode('custom')">Aporte mayor</button>
         </div>
 
         <div class="tsc-people-row hidden" id="tsc-people-row">
@@ -354,6 +361,29 @@
             <button type="button" class="tsc-step-btn" onclick="adjustSplitCalcPeople(-1)" aria-label="Menos personas">−</button>
             <strong id="tsc-people-val">2</strong>
             <button type="button" class="tsc-step-btn" onclick="adjustSplitCalcPeople(1)" aria-label="Más personas">+</button>
+          </div>
+        </div>
+
+        <div class="tsc-custom-host-box hidden" id="tsc-custom-host-row">
+          <div class="tsc-ch-head">
+            <span class="tsc-people-lbl">Aporte principal del anfitrión ($)</span>
+            <div class="tsc-host-pct-pills">
+              <button type="button" class="tsc-hpct-btn" onclick="setSplitHostSharePct(40)">40%</button>
+              <button type="button" class="tsc-hpct-btn" onclick="setSplitHostSharePct(50)">50%</button>
+              <button type="button" class="tsc-hpct-btn" onclick="setSplitHostSharePct(60)">60%</button>
+            </div>
+          </div>
+          <div class="tsc-ch-controls">
+            <input type="number" id="tsc-host-amount" class="modal-input tsc-host-inp" min="0" step="any" placeholder="Ej: 150" oninput="onSplitHostAmountInput(this.value)" />
+            <div class="tsc-people-stepper">
+              <button type="button" class="tsc-step-btn" onclick="adjustSplitRestPeople(-1)" aria-label="Menos acompañantes">−</button>
+              <strong id="tsc-rest-people-val">2</strong>
+              <button type="button" class="tsc-step-btn" onclick="adjustSplitRestPeople(1)" aria-label="Más acompañantes">+</button>
+            </div>
+          </div>
+          <div class="tsc-ch-summary" id="tsc-custom-host-summary">
+            <span>Anfitrión: <strong>$0.00</strong></span>
+            <span>Cada acompañante: <strong>$0.00</strong></span>
           </div>
         </div>
 
@@ -551,6 +581,15 @@
             <div class="dd-options-chips" id="dd-options-chips"></div>
           </div>
 
+          <div class="dd-section-block" id="dd-course-block">
+            <span class="dd-section-label">TIEMPO DE SERVICIO EN MESA</span>
+            <div class="dd-course-chips" id="dd-course-chips">
+              <button type="button" class="dd-course-chip selected" data-course="all" onclick="selectDishDetailCourse('all')">Al mismo tiempo</button>
+              <button type="button" class="dd-course-chip" data-course="course_1" onclick="selectDishDetailCourse('course_1')">1er Tiempo · Entrada</button>
+              <button type="button" class="dd-course-chip" data-course="course_2" onclick="selectDishDetailCourse('course_2')">2do Tiempo · Fuerte</button>
+            </div>
+          </div>
+
           <div class="dd-section-block">
             <div class="dd-prefs-applied-banner hidden" id="dd-prefs-applied-banner">
               <span id="dd-prefs-applied-text">Aplicamos tus gustos guardados</span>
@@ -660,7 +699,7 @@
     </div>
 
     <div class="cart-footer">
-      <div class="cart-loyalty-box" id="cart-loyalty-box"></div>
+      <div class="cart-loyalty-box hidden" id="cart-loyalty-box"></div>
       <div class="cart-row total">
         <span>Total</span>
         <span id="cart-total">$0.00</span>
@@ -713,6 +752,16 @@
       <input class="modal-input" id="guest-name-input" type="text" placeholder="Ej: Ana" maxlength="35" autocomplete="off" />
     </div>
 
+    <!-- 2B. Modalidad de Cuenta en Mesa (Familiar vs Grupal) -->
+    <div class="modal-field-block" id="modal-block-group-mode">
+      <span class="modal-field-label">3. ¿CÓMO DIVIDEN LA CUENTA EN MESA?</span>
+      <div class="quick-table-chips" id="order-group-mode-chips">
+        <button type="button" class="table-chip selected" data-gmode="separate" onclick="selectOrderTableGroupMode('separate')">Cada quien lo suyo</button>
+        <button type="button" class="table-chip" data-gmode="family" onclick="selectOrderTableGroupMode('family')">Familiar (1 paga todo)</button>
+        <button type="button" class="table-chip" data-gmode="flexible" onclick="selectOrderTableGroupMode('flexible')">Grupal flexible / Aporte</button>
+      </div>
+    </div>
+
     <!-- 3. Teléfono / WhatsApp (visible en Pickup y A Domicilio) -->
     <div class="modal-field-block hidden" id="modal-block-phone">
       <label class="modal-field-label" for="customer-phone-input">2. TELÉFONO / WHATSAPP (AVISO DE ESTATUS)</label>
@@ -745,7 +794,7 @@
     <!-- Aviso de pago anticipado obligatorio en Pickup / Domicilio -->
     <div class="modal-prepay-note hidden" id="modal-prepay-note">
       <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-      <span>Para procesar órdenes de <strong>Pickup</strong> o <strong>A Domicilio</strong>, se realiza el pago anticipado con <strong>Apple Pay</strong> o <strong>Tarjeta</strong> en el siguiente paso.</span>
+      <span>Para procesar órdenes de <strong>Pickup</strong> o <strong>A Domicilio</strong>, se realiza el pago anticipado con <strong>Apple Pay</strong>, <strong>Tarjeta</strong> o <strong>Transferencia SPEI</strong> en el siguiente paso.</span>
     </div>
 
     <!-- Deslizar para pedir (previene envíos accidentales a cocina) -->
@@ -867,6 +916,50 @@
       <button type="button" class="btn-confirm btn-stripe-submit" id="btn-stripe-submit" onclick="payWithStripeCard()">
         Pagar con Tarjeta
       </button>
+    </div>
+
+    <!-- 3. PAGO POR TRANSFERENCIA BANCARIA SPEI ($0 COMISIÓN · VERIFICADO EN CAJA) -->
+    <div class="spei-payment-block" id="spei-payment-block">
+      <div class="pay-or-divider">
+        <span>O PAGA CON TRANSFERENCIA SPEI ($0 COMISIÓN)</span>
+      </div>
+      <button type="button" class="btn-spei-toggle" id="btn-toggle-spei-box" onclick="toggleSpeiPaymentBox()">
+        <svg class="ui-ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M4 10v11"/><path d="M20 10v11"/><path d="M8 14v3"/><path d="M12 14v3"/><path d="M16 14v3"/></svg>
+        <span>Transferencia Bancaria SPEI</span>
+      </button>
+      <div class="spei-details-box hidden" id="spei-details-box">
+        <div class="spei-warning-pill">
+          <strong>Aviso de validación:</strong> Con transferencia SPEI tu orden podría tardar unos minutos más en ser procesada mientras nuestro equipo confirma que el depósito aterrizó.
+        </div>
+        <div class="spei-data-grid">
+          <div class="spei-data-row">
+            <span>Banco / Red</span>
+            <strong>STP · BBVA Empresarial</strong>
+          </div>
+          <div class="spei-data-row">
+            <span>Beneficiario</span>
+            <strong>Crowed Restaurante</strong>
+          </div>
+          <div class="spei-data-row">
+            <span>CLABE</span>
+            <div class="spei-copy-val">
+              <code id="spei-clabe-code">646180157042891042</code>
+              <button type="button" class="spei-copy-btn" onclick="copySpeiClabe()">Copiar</button>
+            </div>
+          </div>
+          <div class="spei-data-row">
+            <span>Referencia única</span>
+            <div class="spei-copy-val">
+              <strong id="spei-ref-code">ORD-000</strong>
+              <button type="button" class="spei-copy-btn" onclick="copySpeiReference()">Copiar</button>
+            </div>
+          </div>
+        </div>
+        <input class="modal-input" id="spei-sender-input" type="text" placeholder="Clave de rastreo o nombre del titular que envía" maxlength="48" autocomplete="off" />
+        <button type="button" class="btn-spei-submit" id="btn-confirm-spei-sent" onclick="submitSpeiTransferPayment()">
+          ✓ Ya transferí · Enviar a verificación
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1097,6 +1190,18 @@
                 <small class="rgc-sub">Tablero Kanban activo</small>
               </span>
               <span class="rgc-count hidden" id="rail-capsule-orders-count">0</span>
+            </span>
+          </button>
+          <button type="button" class="dineos-rail-btn rail-ico-floor" id="btn-kds-floor" onclick="setKDSSubView('floor')" aria-label="Salón — Croquis de mesas y reservas">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="7" rx="1.5"/><rect x="13" y="3" width="8" height="7" rx="1.5"/><rect x="3" y="14" width="8" height="7" rx="1.5"/><circle cx="17" cy="17.5" r="3.5"/></svg>
+            <span class="rail-mob-label">Salón</span>
+            <span class="rail-glass-capsule" aria-hidden="true">
+              <span class="rgc-dot"></span>
+              <span class="rgc-texts">
+                <strong class="rgc-title">Salón &amp; Croquis</strong>
+                <small class="rgc-sub">Mesas, reservas y alertas</small>
+              </span>
+              <span class="floor-rail-alert-dot hidden" id="rail-floor-alert-dot"></span>
             </span>
           </button>
           <button type="button" class="dineos-rail-btn rail-ico-ai" id="btn-rail-copilot" onclick="toggleKitchenAICopilot()" aria-label="Copiloto IA — Asistente operativo">
@@ -1380,6 +1485,70 @@
           </div>
         </div>
 
+    <!-- SUB-VISTA 1C: CROQUIS INTERACTIVO DE MESAS + RESERVACIONES + MODO MESERO -->
+    <section id="kds-floor-section" class="kds-sales-section hidden">
+      <div class="sales-container sales-bento-container">
+        <div class="sales-header-row">
+          <div>
+            <span class="step-label">GESTIÓN VISUAL DE PISO EN VIVO</span>
+            <h2 class="sales-title">Mapa del Salón &amp; Reservaciones</h2>
+          </div>
+          <div class="sales-header-actions">
+            <button type="button" class="btn-export-quick" onclick="openWaiterPOSModal()">
+              + Comandar (Modo Mesero)
+            </button>
+            <button type="button" class="btn-seed-demo" id="btn-toggle-floor-edit" onclick="toggleFloorEditMode()">
+              Editar Croquis
+            </button>
+            <button type="button" class="btn-seed-demo hidden" id="btn-add-floor-table" onclick="openAddFloorTablePrompt()">
+              + Agregar Mesa
+            </button>
+            <button type="button" class="btn-seed-demo" onclick="openKitchenReservationModal()">
+              + Nueva Reserva
+            </button>
+            <button class="btn-sales-back" onclick="setKDSSubView('comandas')">← Cocina</button>
+          </div>
+        </div>
+
+        <div class="floor-legend-strip">
+          <span class="floor-leg-item"><i class="fl-dot free"></i> Libre</span>
+          <span class="floor-leg-item"><i class="fl-dot occupied"></i> Ocupada</span>
+          <span class="floor-leg-item"><i class="fl-dot reserved"></i> Reservada</span>
+          <span class="floor-leg-item"><i class="fl-dot billing"></i> Por pagar</span>
+          <span class="floor-leg-item"><i class="fl-dot alert"></i> Parpadeando = Solicita Mesero / Cuenta / SPEI</span>
+        </div>
+
+        <div class="floor-workspace-grid">
+          <div class="apple-surface-card floor-map-card">
+            <div class="floor-zone-banners" aria-hidden="true">
+              <span>SALÓN PRINCIPAL</span>
+              <span>VENTANA</span>
+              <span>TERRAZA</span>
+              <span>BARRA</span>
+            </div>
+            <div class="floor-map-canvas" id="floor-map-canvas"></div>
+          </div>
+
+          <div class="floor-side-column">
+            <div class="apple-surface-card floor-inspector-card" id="floor-inspector-panel">
+              <p class="recent-empty-msg">Selecciona una mesa en el croquis para ver sus comandas, unir mesas, transferir cuenta o cobrar.</p>
+            </div>
+
+            <div class="apple-surface-card floor-reservations-card">
+              <div class="apple-surface-head">
+                <div>
+                  <h3 class="apple-surface-title">Reservaciones y Pre-órdenes</h3>
+                  <p class="apple-surface-sub">Sienta al cliente y manda sus bebidas al instante</p>
+                </div>
+                <span class="apple-select-pill" id="floor-res-count-pill">0 activas</span>
+              </div>
+              <div class="floor-reservations-list" id="floor-reservations-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- SUB-VISTA 1B: TABLERO DE COMANDAS EN VIVO (VENTANA INDEPENDIENTE) -->
     <section id="kds-board-section" class="kds-sales-section hidden">
       <div class="sales-container sales-bento-container">
@@ -1408,6 +1577,12 @@
                 </div>
 
                 <div class="kds-filters-bar dineos-filters-bar">
+                  <div class="kds-station-tabs" id="kds-station-tabs" role="tablist" aria-label="Filtrar por estación">
+                    <button type="button" class="kds-station-pill active" data-station="all" onclick="setKDSStationFilter('all', this)">Todas las Estaciones</button>
+                    <button type="button" class="kds-station-pill" data-station="hot" onclick="setKDSStationFilter('hot', this)">Cocina Caliente / Parrilla</button>
+                    <button type="button" class="kds-station-pill" data-station="cold" onclick="setKDSStationFilter('cold', this)">Cocina Fría &amp; Postres</button>
+                    <button type="button" class="kds-station-pill" data-station="bar" onclick="setKDSStationFilter('bar', this)">Barra &amp; Bebidas</button>
+                  </div>
                   <div class="kds-filters">
                     <button class="kds-filter active" data-filter="all" onclick="setKDSFilter('all', this)">
                       <span>Vista Kanban</span>
@@ -1482,6 +1657,9 @@
             </button>
             <button type="button" class="stock-seg-btn" id="btn-sales-tab-history" onclick="setSalesSubTab('history')">
               Historial &amp; Cierre
+            </button>
+            <button type="button" class="stock-seg-btn" id="btn-sales-tab-finance" onclick="setSalesSubTab('finance')">
+              Caja, P&amp;L &amp; Bitácora
             </button>
           </div>
         </div>
@@ -1706,6 +1884,11 @@
           </div>
         </div>
         </div><!-- /#sales-pane-history -->
+
+        <!-- PESTAÑA 5: CONTROL DE CAJA, ARQUEO CIEGO, P&L, INGENIERÍA DE MENÚ Y BITÁCORA -->
+        <div id="sales-pane-finance" class="sales-subpane hidden">
+          <div id="pro-finance-container"></div>
+        </div>
       </div>
     </section>
 
@@ -1742,6 +1925,12 @@
             </button>
             <button type="button" class="stock-seg-btn" id="btn-stock-tab-movements" onclick="setStockSubTab('movements')">
               Movimientos
+            </button>
+            <button type="button" class="stock-seg-btn" id="btn-stock-tab-costing" onclick="setStockSubTab('costing')">
+              Escandallos &amp; Costos
+            </button>
+            <button type="button" class="stock-seg-btn" id="btn-stock-tab-audit" onclick="setStockSubTab('audit')">
+              Compras XML &amp; Mermas
             </button>
           </div>
           <div class="stock-auto86-wrap">
@@ -1895,6 +2084,16 @@
             </div>
           </div>
         </div>
+
+        <!-- PANEL E: ESCANDALLOS & COSTOS REALES POR PLATILLO -->
+        <div id="stock-costing-pane" class="stock-pane hidden">
+          <div id="pro-stock-costing-container"></div>
+        </div>
+
+        <!-- PANEL F: RECEPCIÓN XML + MERMAS + AUDITORÍA FÍSICA VS TEÓRICA -->
+        <div id="stock-audit-pane" class="stock-pane hidden">
+          <div id="pro-stock-audit-container"></div>
+        </div>
       </div>
     </section>
 
@@ -2005,6 +2204,11 @@
         <div class="modal-field-block">
           <label class="modal-field-label" for="inv-lot-input">LOTE / PROVEEDOR (OPCIONAL)</label>
           <input class="modal-input" id="inv-lot-input" type="text" placeholder="Ej: Lote A-21 · Central" maxlength="36" />
+        </div>
+
+        <div class="modal-field-block span-2">
+          <label class="modal-field-label" for="inv-cost-input">COSTO UNITARIO ($ MXN POR UNIDAD G / ML / PZA)</label>
+          <input class="modal-input" id="inv-cost-input" type="number" min="0" step="any" placeholder="Ej: 0.42" />
         </div>
 
         <div class="modal-field-block span-2">
@@ -2153,11 +2357,189 @@
       <span class="toast-icon">✓</span>
       <span id="kds-toast-msg">Turno cerrado</span>
     </div>
+
+    <!-- MODAL MODO MESERO MÓVIL: TOMAR COMANDA POR MESA CON TIEMPOS DE SERVICIO -->
+    <div class="modal-overlay" id="waiter-pos-overlay" onclick="closeWaiterPOSModal()"></div>
+    <div class="modal pro-kds-modal waiter-pos-modal" id="waiter-pos-modal">
+      <span class="step-label">MODO MESERO · TOMA DE PEDIDO EN PISO</span>
+      <h3 class="modal-title">Comandar Platillos a Mesa</h3>
+      <div class="waiter-pos-top">
+        <div class="modal-field-block">
+          <label class="modal-field-label" for="waiter-table-select">MESA / UBICACIÓN</label>
+          <select class="modal-input inv-select" id="waiter-table-select"></select>
+        </div>
+        <div class="modal-field-block">
+          <label class="modal-field-label" for="waiter-guest-input">COMENSAL (OPCIONAL)</label>
+          <input class="modal-input" id="waiter-guest-input" type="text" placeholder="Ej: Mesa 4 / Ana" maxlength="35" />
+        </div>
+      </div>
+      <div class="waiter-course-bar">
+        <span class="modal-field-label">TIEMPO DE SERVICIO:</span>
+        <div class="quick-table-chips" id="waiter-course-chips">
+          <button type="button" class="table-chip selected" data-wcourse="all" onclick="selectWaiterCourse('all')">Junto</button>
+          <button type="button" class="table-chip" data-wcourse="course_1" onclick="selectWaiterCourse('course_1')">1er Tiempo</button>
+          <button type="button" class="table-chip" data-wcourse="course_2" onclick="selectWaiterCourse('course_2')">2do Tiempo</button>
+        </div>
+      </div>
+      <div class="waiter-pos-body">
+        <div class="waiter-catalog-col">
+          <input class="modal-input" id="waiter-search-input" type="search" placeholder="Buscar platillo o bebida..." oninput="renderWaiterCatalog()" />
+          <div class="waiter-catalog-list" id="waiter-catalog-list"></div>
+        </div>
+        <div class="waiter-draft-col">
+          <span class="modal-field-label">RESUMEN A ENVIAR</span>
+          <div class="waiter-draft-list" id="waiter-draft-list"></div>
+          <div class="waiter-draft-total-row">
+            <span>Total comanda</span>
+            <strong id="waiter-draft-total">$0.00</strong>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" onclick="closeWaiterPOSModal()">Cancelar</button>
+        <button type="button" class="btn-confirm" onclick="submitWaiterPOSOrder()">Enviar Comanda a Cocina</button>
+      </div>
+    </div>
+
+    <!-- MODAL COBRO MULTIFORMA EN CAJA (EFECTIVO + TARJETA + SPEI + DESCUENTO PIN) -->
+    <div class="modal-overlay" id="cashier-multipay-overlay" onclick="closeCashierMultiPayModal()"></div>
+    <div class="modal pro-kds-modal cashier-multipay-modal" id="cashier-multipay-modal">
+      <span class="step-label">CAJA · COBRO COMBINADO Y DESCUENTOS</span>
+      <h3 class="modal-title" id="cashier-mp-title">Liquidar Cuenta</h3>
+      <p class="modal-sub" id="cashier-mp-sub">Combina efectivo, tarjeta y transferencia SPEI en una misma cuenta.</p>
+      <div class="cashier-mp-summary">
+        <div class="cmp-row"><span>Consumo acumulado</span><strong id="cmp-subtotal">$0.00</strong></div>
+        <div class="cmp-row"><span>Descuento / Cortesía</span><strong id="cmp-discount">-$0.00</strong></div>
+        <div class="cmp-row total"><span>Total a liquidar</span><strong id="cmp-total">$0.00</strong></div>
+      </div>
+      <div class="cashier-mp-disc-row">
+        <button type="button" class="btn-seed-demo" onclick="applyCashierDiscountWithPIN(10)">10% Descuento (PIN)</button>
+        <button type="button" class="btn-seed-demo" onclick="applyCashierDiscountWithPIN(100)">Cortesía 100% (PIN)</button>
+      </div>
+      <div class="res-form-grid">
+        <div class="modal-field-block">
+          <label class="modal-field-label" for="cmp-cash-inp">EFECTIVO ($)</label>
+          <input class="modal-input" id="cmp-cash-inp" type="number" min="0" step="any" placeholder="0" oninput="recalcCashierMultiPay()" />
+        </div>
+        <div class="modal-field-block">
+          <label class="modal-field-label" for="cmp-card-inp">TARJETA ($)</label>
+          <input class="modal-input" id="cmp-card-inp" type="number" min="0" step="any" placeholder="0" oninput="recalcCashierMultiPay()" />
+        </div>
+        <div class="modal-field-block">
+          <label class="modal-field-label" for="cmp-spei-inp">TRANSFERENCIA SPEI ($)</label>
+          <input class="modal-input" id="cmp-spei-inp" type="number" min="0" step="any" placeholder="0" oninput="recalcCashierMultiPay()" />
+        </div>
+        <div class="modal-field-block">
+          <label class="modal-field-label" for="cmp-tip-inp">PROPINA ($)</label>
+          <input class="modal-input" id="cmp-tip-inp" type="number" min="0" step="any" placeholder="0" oninput="recalcCashierMultiPay()" />
+        </div>
+      </div>
+      <div class="cashier-mp-balance" id="cmp-balance-pill">Restante por cubrir: $0.00</div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" onclick="closeCashierMultiPayModal()">Cancelar</button>
+        <button type="button" class="btn-confirm" id="btn-cmp-confirm" onclick="confirmCashierMultiPay()">✓ Liquidar y Cerrar Cuenta</button>
+      </div>
+    </div>
+
+    <!-- MODAL SEGURIDAD GRANULAR: AUTORIZACIÓN PIN SUPERVISOR + BITÁCORA -->
+    <div class="modal-overlay" id="supervisor-pin-overlay" onclick="cancelSupervisorAuth()"></div>
+    <div class="modal pro-kds-modal supervisor-pin-modal" id="supervisor-pin-modal">
+      <span class="step-label">CONTROL DE SEGURIDAD Y BITÁCORA</span>
+      <h3 class="modal-title" id="sup-auth-title">Autorización de Supervisor Requerida</h3>
+      <p class="modal-sub" id="sup-auth-sub">Esta operación queda registrada en la bitácora de auditoría. (PIN Gerente demo: <strong>9999</strong>)</p>
+      <div class="modal-field-block">
+        <label class="modal-field-label" for="sup-pin-input">CLAVE PIN DE SUPERVISOR</label>
+        <input class="modal-input" id="sup-pin-input" type="password" inputmode="numeric" maxlength="10" placeholder="9999" autocomplete="off" />
+      </div>
+      <div class="modal-field-block">
+        <label class="modal-field-label" for="sup-reason-input">MOTIVO OBLIGATORIO (AUDITORÍA)</label>
+        <input class="modal-input" id="sup-reason-input" type="text" maxlength="80" placeholder="Ej: Error de captura / Cortesía autorizada" />
+      </div>
+      <p class="stripe-error-msg hidden" id="sup-pin-error">PIN incorrecto o falta motivo</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" onclick="cancelSupervisorAuth()">Cancelar</button>
+        <button type="button" class="btn-confirm" onclick="confirmSupervisorAuth()">Autorizar Acción</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL GLOBAL DE RESERVACIÓN PERSONALIZADA DE MESA + PRE-ORDEN ANTICIPADA -->
+<div class="modal-overlay" id="reservation-modal-overlay" onclick="closeReservationModal()"></div>
+<div class="modal reservation-modal" id="reservation-modal">
+  <span class="step-label">RESERVACIÓN EN TIEMPO REAL · $0</span>
+  <h3 class="modal-title">Reserva tu Mesa en Pinch</h3>
+  <p class="modal-sub">Elige tu zona, asientos y, si gustas, deja bebidas o entradas listas al llegar.</p>
+
+  <div class="res-form-grid">
+    <div class="modal-field-block">
+      <label class="modal-field-label" for="res-date-input">FECHA</label>
+      <input class="modal-input" id="res-date-input" type="date" />
+    </div>
+    <div class="modal-field-block">
+      <span class="modal-field-label">ASIENTOS</span>
+      <div class="tsc-people-stepper res-seats-stepper">
+        <button type="button" class="tsc-step-btn" onclick="adjustReservationSeats(-1)" aria-label="Menos asientos">−</button>
+        <strong id="res-seats-val">4</strong>
+        <button type="button" class="tsc-step-btn" onclick="adjustReservationSeats(1)" aria-label="Más asientos">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-field-block">
+    <span class="modal-field-label">HORARIO DISPONIBLE</span>
+    <div class="quick-table-chips" id="res-time-chips">
+      <button type="button" class="table-chip" onclick="selectReservationTime('13:30')">13:30</button>
+      <button type="button" class="table-chip" onclick="selectReservationTime('15:00')">15:00</button>
+      <button type="button" class="table-chip selected" onclick="selectReservationTime('19:30')">19:30</button>
+      <button type="button" class="table-chip" onclick="selectReservationTime('20:30')">20:30</button>
+      <button type="button" class="table-chip" onclick="selectReservationTime('21:30')">21:30</button>
+    </div>
+  </div>
+
+  <div class="modal-field-block">
+    <span class="modal-field-label">PREFERENCIA DE LUGAR</span>
+    <div class="quick-table-chips" id="res-zone-chips">
+      <button type="button" class="table-chip selected" onclick="selectReservationZone('Terraza')">Terraza</button>
+      <button type="button" class="table-chip" onclick="selectReservationZone('Ventana')">Ventana</button>
+      <button type="button" class="table-chip" onclick="selectReservationZone('Salón Principal')">Salón Principal</button>
+      <button type="button" class="table-chip" onclick="selectReservationZone('Barra')">Barra</button>
+    </div>
+  </div>
+
+  <div class="res-form-grid">
+    <div class="modal-field-block">
+      <label class="modal-field-label" for="res-name-input">A NOMBRE DE</label>
+      <input class="modal-input" id="res-name-input" type="text" placeholder="Ej: Mariana López" maxlength="40" />
+    </div>
+    <div class="modal-field-block">
+      <label class="modal-field-label" for="res-phone-input">TELÉFONO / WHATSAPP</label>
+      <input class="modal-input" id="res-phone-input" type="tel" placeholder="55 1234 5678" maxlength="20" />
+    </div>
+  </div>
+
+  <div class="modal-field-block">
+    <label class="modal-field-label" for="res-notes-input">OCASIÓN O PREFERENCIA EXTRA (OPCIONAL)</label>
+    <input class="modal-input" id="res-notes-input" type="text" placeholder="Ej: Silla para bebé, mesa tranquila, cumpleaños..." maxlength="80" />
+  </div>
+
+  <div class="res-preorder-box">
+    <div class="res-pre-head">
+      <span class="modal-field-label">PRE-ORDEN AL LLEGAR (BEBIDAS O CENTRO DE MESA)</span>
+      <span class="res-pre-badge">Opcional · Pago anticipado</span>
+    </div>
+    <div class="res-preorder-list" id="res-preorder-list"></div>
+  </div>
+
+  <div class="modal-actions" style="margin-top:12px;">
+    <button type="button" class="btn-cancel" onclick="closeReservationModal()">Cancelar</button>
+    <button type="button" class="btn-confirm" id="btn-submit-reservation" onclick="submitTableReservation()">Confirmar Reservación</button>
   </div>
 </div>
 
 <!-- Sincronización multi-dispositivo en tiempo real -->
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="app.js?v=20261124v46"></script>
+<script src="app.js?v=20261128v51"></script>
+<script src="pro-modules.js?v=20261128v51"></script>
 </body>
 </html>
