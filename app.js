@@ -405,9 +405,9 @@ const HOTDOG_CONFIG = {
 };
 
 const DRINKS_CONFIG = [
-  { id: 'drink_jamaica',  name: 'Agua de Jamaica (500ml)',      price: 25, emoji: '🌺' },
-  { id: 'drink_horchata', name: 'Agua de Horchata (500ml)',     price: 25, emoji: '🥛' },
-  { id: 'drink_coca',     name: 'Coca-Cola (Retornable 500ml)', price: 30, emoji: '🥤' },
+  { id: 'drink_jamaica',  name: 'Agua de Jamaica (500ml)',      price: 25, emoji: '' },
+  { id: 'drink_horchata', name: 'Agua de Horchata (500ml)',     price: 25, emoji: '' },
+  { id: 'drink_coca',     name: 'Coca-Cola (Retornable 500ml)', price: 30, emoji: '' },
 ];
 
 // ══════════════════════════════════════════════
@@ -418,12 +418,12 @@ function formatMenuPrice(amount) {
 }
 
 const PINCH_MENU_CATEGORIES = [
-  { id: 'pinch_bites',        title: 'Pinch Bites',         subtitle: 'Entradas y Bocados',       emoji: '🫒', priceRange: '$12–$21', palette: ['#faf6f0', '#f1e7d8', '#8a5a2b'] },
-  { id: 'burgers_sandwiches', title: 'Burgers & Sandwiches', subtitle: 'Hamburguesas y Sándwiches', emoji: '🍔', priceRange: '$17–$23', palette: ['#f9f4ee', '#efe2d2', '#9a4a1e'] },
-  { id: 'entrees',            title: 'Entrees',             subtitle: 'Platos Fuertes',            emoji: '🥩', priceRange: '$14–$39', palette: ['#f6f4f1', '#e8e2da', '#4a3a2f'] },
-  { id: 'sides',              title: 'Sides',               subtitle: 'Guarniciones',              emoji: '🍟', priceRange: '$5–$12',  palette: ['#f3f7f2', '#e2ede0', '#386641'] },
-  { id: 'desserts',           title: 'Desserts',            subtitle: 'Postres Artesanales',       emoji: '🥧', priceRange: '$5–$16',  palette: ['#fbf4f6', '#f2e1e6', '#8d3b53'] },
-  { id: 'drinks',             title: 'Drinks / Beverages',  subtitle: 'Bebidas Frías y Aguas Frescas', emoji: '🥤', priceRange: '$4–$6',   palette: ['#f2f6fa', '#e0eaf3', '#275987'] },
+  { id: 'pinch_bites',        title: 'Pinch Bites',         subtitle: 'Entradas y Bocados',       emoji: '', priceRange: '$12–$21', palette: ['#faf6f0', '#f1e7d8', '#8a5a2b'] },
+  { id: 'burgers_sandwiches', title: 'Burgers & Sandwiches', subtitle: 'Hamburguesas y Sándwiches', emoji: '', priceRange: '$17–$23', palette: ['#f9f4ee', '#efe2d2', '#9a4a1e'] },
+  { id: 'entrees',            title: 'Entrees',             subtitle: 'Platos Fuertes',            emoji: '', priceRange: '$14–$39', palette: ['#f6f4f1', '#e8e2da', '#4a3a2f'] },
+  { id: 'sides',              title: 'Sides',               subtitle: 'Guarniciones',              emoji: '', priceRange: '$5–$12',  palette: ['#f3f7f2', '#e2ede0', '#386641'] },
+  { id: 'desserts',           title: 'Desserts',            subtitle: 'Postres Artesanales',       emoji: '', priceRange: '$5–$16',  palette: ['#fbf4f6', '#f2e1e6', '#8d3b53'] },
+  { id: 'drinks',             title: 'Drinks / Beverages',  subtitle: 'Bebidas Frías y Aguas Frescas', emoji: '', priceRange: '$4–$6',   palette: ['#f2f6fa', '#e0eaf3', '#275987'] },
 ];
 
 const PINCH_MENU_ITEMS = [
@@ -433,7 +433,7 @@ const PINCH_MENU_ITEMS = [
     category: 'pinch_bites',
     name: 'Olives',
     price: 12.00,
-    emoji: '🫒',
+    emoji: '',
     monogram: 'OL',
     badges: ['V', 'GF', 'Hecho en Casa'],
     shortDesc: 'Aceitunas marinadas en casa con cítricos y hierbas.',
@@ -449,7 +449,7 @@ const PINCH_MENU_ITEMS = [
     category: 'pinch_bites',
     name: 'K-town Guac',
     price: 18.00,
-    emoji: '🥑',
+    emoji: '',
     monogram: 'KG',
     badges: ['Picante', 'Hecho en Casa'],
     shortDesc: 'Kimchi hecho en casa, tortilla crujiente y especias coreanas.',
@@ -465,7 +465,7 @@ const PINCH_MENU_ITEMS = [
     category: 'pinch_bites',
     name: 'Seasonal Soup',
     price: 13.00,
-    emoji: '🥣',
+    emoji: '',
     monogram: 'SS',
     badges: ['V', 'GF'],
     shortDesc: 'Sopa 100% de vegetales, opción vegana.',
@@ -481,7 +481,7 @@ const PINCH_MENU_ITEMS = [
     category: 'pinch_bites',
     name: 'Pinch Croquetas',
     price: 13.00,
-    emoji: '🥟',
+    emoji: '',
     monogram: 'PC',
     badges: ['Signature', 'Hecho en Casa'],
     shortDesc: 'Croquetas de jamón servidas con alioli.',
@@ -497,7 +497,7 @@ const PINCH_MENU_ITEMS = [
     category: 'pinch_bites',
     name: 'Pinch Salad',
     price: 17.00,
-    emoji: '🥗',
+    emoji: '',
     monogram: 'PS',
     badges: ['GF', 'Vegetariano'],
     shortDesc: 'Arúgula, vegetales laminados, Parmigiano Reggiano y vinagreta de pepino.',
@@ -513,7 +513,7 @@ const PINCH_MENU_ITEMS = [
     category: 'pinch_bites',
     name: 'BBQ Porkbelly',
     price: 15.00,
-    emoji: '🥓',
+    emoji: '',
     monogram: 'PB',
     badges: ['Signature', 'Hecho en Casa'],
     shortDesc: 'Salsa BBQ de guayaba, chicharrón de cerdo, cebollas al mojo y cilantro.',
@@ -529,7 +529,7 @@ const PINCH_MENU_ITEMS = [
     category: 'pinch_bites',
     name: 'Gambas al ajillo',
     price: 17.00,
-    emoji: '🍤',
+    emoji: '',
     monogram: 'GA',
     badges: ['Mariscos'],
     shortDesc: 'Camarón rojo salvaje de la Patagonia, ajo, azafrán y pan cubano.',
@@ -545,7 +545,7 @@ const PINCH_MENU_ITEMS = [
     category: 'pinch_bites',
     name: 'Croquetas de Bacalao',
     price: 16.00,
-    emoji: '🐟',
+    emoji: '',
     monogram: 'CB',
     badges: ['Mariscos', 'Hecho en Casa'],
     shortDesc: 'Seis croquetas de bacalao con alioli de pimienta y limón.',
@@ -561,7 +561,7 @@ const PINCH_MENU_ITEMS = [
     category: 'pinch_bites',
     name: 'Fried Shrimp',
     price: 21.00,
-    emoji: '🦐',
+    emoji: '',
     monogram: 'FS',
     badges: ['Mariscos'],
     shortDesc: 'Ocho camarones salvajes de la Patagonia empanizados y fritos, con alioli de pimienta y limón.',
@@ -577,7 +577,7 @@ const PINCH_MENU_ITEMS = [
     category: 'pinch_bites',
     name: 'Pinch Nachos',
     price: 17.00,
-    emoji: '🧀',
+    emoji: '',
     monogram: 'PN',
     badges: ['Para Compartir', 'Picante'],
     shortDesc: 'Totopos de maíz azul, frijoles refritos, cebolla morada, jalapeño, tomate, cilantro, salsa de queso al chipotle y cebollas encurtidas.',
@@ -595,7 +595,7 @@ const PINCH_MENU_ITEMS = [
     category: 'burgers_sandwiches',
     name: 'Turkey BLT',
     price: 17.00,
-    emoji: '🥪',
+    emoji: '',
     monogram: 'TB',
     badges: ['Hecho en Casa'],
     shortDesc: 'Pavo curado en casa, alioli, tocino ahumado en madera de manzano, lechuga y tomate en pan cubano hecho en casa.',
@@ -611,7 +611,7 @@ const PINCH_MENU_ITEMS = [
     category: 'burgers_sandwiches',
     name: 'Pinch Cuban Sandwich',
     price: 18.00,
-    emoji: '🥖',
+    emoji: '',
     monogram: 'CU',
     badges: ['Signature', 'Hecho en Casa'],
     shortDesc: 'Jamón curado en casa, queso suizo, lechuga, alioli, mostaza, pepinillos, papitas hilo y pan cubano hecho en casa.',
@@ -627,7 +627,7 @@ const PINCH_MENU_ITEMS = [
     category: 'burgers_sandwiches',
     name: 'Pinch Burger',
     price: 20.00,
-    emoji: '🍔',
+    emoji: '',
     monogram: 'BG',
     badges: ['Signature', 'Hecho en Casa'],
     shortDesc: 'Mezcla de carne de 8 oz, queso suizo, cebollas caramelizadas, lechuga, tomate, alioli, pan brioche y papas fritas cortadas en casa.',
@@ -643,7 +643,7 @@ const PINCH_MENU_ITEMS = [
     category: 'burgers_sandwiches',
     name: 'Impossible Vegan Burger',
     price: 19.00,
-    emoji: '🌱',
+    emoji: '',
     monogram: 'IV',
     badges: ['V'],
     shortDesc: 'Guacamole, lechuga, tomate, papitas hilo, kétchup, pan pretzel y papas fritas cortadas en casa.',
@@ -659,7 +659,7 @@ const PINCH_MENU_ITEMS = [
     category: 'burgers_sandwiches',
     name: 'Mahi Mahi Sandwich',
     price: 23.00,
-    emoji: '🐠',
+    emoji: '',
     monogram: 'MM',
     badges: ['Mariscos', 'Picante'],
     shortDesc: 'Filete local de mahi mahi de 6 oz estilo blackened, pan brioche hecho en casa, pikliz, lechuga, tomate, ranch de aguacate y papas cortadas en casa.',
@@ -675,7 +675,7 @@ const PINCH_MENU_ITEMS = [
     category: 'burgers_sandwiches',
     name: 'Fried Chicken Sandwich',
     price: 21.00,
-    emoji: '🍗',
+    emoji: '',
     monogram: 'FC',
     badges: ['Picante', 'Hecho en Casa'],
     shortDesc: 'Muslo de pollo, alioli picante, lechuga, zanahoria, cebollas encurtidas al mojo, pan brioche y papas fritas cortadas en casa.',
@@ -693,7 +693,7 @@ const PINCH_MENU_ITEMS = [
     category: 'entrees',
     name: 'Eggs any style',
     price: 14.00,
-    emoji: '🍳',
+    emoji: '',
     monogram: 'EA',
     badges: ['Brunch', 'GF'],
     shortDesc: 'Dos huevos orgánicos servidos con papas de la casa.',
@@ -709,7 +709,7 @@ const PINCH_MENU_ITEMS = [
     category: 'entrees',
     name: 'Black Angus Skirt Steak',
     price: 37.00,
-    emoji: '🥩',
+    emoji: '',
     monogram: 'AS',
     badges: ['Angus Beef', 'GF', 'Signature'],
     shortDesc: 'Certified Angus Beef, entraña de 8 oz, coles de Bruselas picantes y salsa de vinagreta brasileña para carne.',
@@ -725,7 +725,7 @@ const PINCH_MENU_ITEMS = [
     category: 'entrees',
     name: 'Stuffed French Toast',
     price: 20.00,
-    emoji: '🍞',
+    emoji: '',
     monogram: 'FT',
     badges: ['Brunch', 'Hecho en Casa'],
     shortDesc: 'Pan brioche hecho en casa relleno de guayaba y queso crema batido, servido con jarabe de guayaba y maple.',
@@ -741,7 +741,7 @@ const PINCH_MENU_ITEMS = [
     category: 'entrees',
     name: 'Tagliatelle alla Bolognese',
     price: 26.00,
-    emoji: '🍝',
+    emoji: '',
     monogram: 'TB',
     badges: ['Pasta'],
     shortDesc: 'Ragú de tres carnes (res, cerdo y ternera) y Parmigiano Reggiano.',
@@ -757,7 +757,7 @@ const PINCH_MENU_ITEMS = [
     category: 'entrees',
     name: 'Bucatini al pomodoro',
     price: 24.00,
-    emoji: '🍅',
+    emoji: '',
     monogram: 'BP',
     badges: ['Vegetariano', 'Pasta'],
     shortDesc: 'Salsa de tomate, Parmigiano Reggiano y albahaca.',
@@ -773,7 +773,7 @@ const PINCH_MENU_ITEMS = [
     category: 'entrees',
     name: 'BBQ Baby Back Ribs (Half Rack)',
     price: 25.00,
-    emoji: '🍖',
+    emoji: '',
     monogram: 'HR',
     badges: ['Signature', 'Hecho en Casa'],
     shortDesc: 'Medio costillar de cerdo cocido a fuego lento con salsa BBQ de guayaba hecha en casa, papas cortadas a mano y kétchup.',
@@ -789,7 +789,7 @@ const PINCH_MENU_ITEMS = [
     category: 'entrees',
     name: 'BBQ Baby Back Ribs (Full Rack)',
     price: 31.00,
-    emoji: '🔥',
+    emoji: '',
     monogram: 'FR',
     badges: ['Para Compartir', 'Hecho en Casa'],
     shortDesc: 'Costillar completo de cerdo cocido a fuego lento con salsa BBQ de guayaba hecha en casa, papas cortadas a mano y kétchup.',
@@ -805,7 +805,7 @@ const PINCH_MENU_ITEMS = [
     category: 'entrees',
     name: "Steak n' Eggs",
     price: 39.00,
-    emoji: '🥩',
+    emoji: '',
     monogram: 'SE',
     badges: ['Angus Beef', 'Brunch', 'GF'],
     shortDesc: 'Certified Angus Beef, entraña de 8 oz, dos huevos estrellados, papas de la casa y salsa de vinagreta brasileña para carne.',
@@ -823,7 +823,7 @@ const PINCH_MENU_ITEMS = [
     category: 'sides',
     name: 'Spicy Brussel Sprouts',
     price: 10.00,
-    emoji: '🥬',
+    emoji: '',
     monogram: 'SB',
     badges: ['V', 'GF', 'Picante'],
     shortDesc: 'Coles de Bruselas con hojuelas de chile.',
@@ -839,7 +839,7 @@ const PINCH_MENU_ITEMS = [
     category: 'sides',
     name: 'Petit Salad',
     price: 10.00,
-    emoji: '🥬',
+    emoji: '',
     monogram: 'PS',
     badges: ['V', 'GF'],
     shortDesc: 'Arúgula, vegetales laminados y vinagreta de pepino.',
@@ -855,7 +855,7 @@ const PINCH_MENU_ITEMS = [
     category: 'sides',
     name: 'House Cut French Fries',
     price: 10.00,
-    emoji: '🍟',
+    emoji: '',
     monogram: 'FF',
     badges: ['V', 'Hecho en Casa'],
     shortDesc: 'Papas fritas cortadas a mano hechas en casa, servidas con kétchup.',
@@ -871,7 +871,7 @@ const PINCH_MENU_ITEMS = [
     category: 'sides',
     name: 'Pinch Focaccia',
     price: 5.00,
-    emoji: '🍞',
+    emoji: '',
     monogram: 'PF',
     badges: ['Vegetariano', 'Hecho en Casa'],
     shortDesc: 'Focaccia hecha en casa.',
@@ -887,7 +887,7 @@ const PINCH_MENU_ITEMS = [
     category: 'sides',
     name: 'House Potatoes',
     price: 12.00,
-    emoji: '🥔',
+    emoji: '',
     monogram: 'HP',
     badges: ['V', 'GF', 'Hecho en Casa'],
     shortDesc: "Papas recién cortadas en casa con za'atar.",
@@ -903,7 +903,7 @@ const PINCH_MENU_ITEMS = [
     category: 'sides',
     name: 'Pommes Purée',
     price: 12.00,
-    emoji: '🥣',
+    emoji: '',
     monogram: 'PP',
     badges: ['GF', 'Vegetariano', 'Hecho en Casa'],
     shortDesc: 'Puré hecho en casa con papas frescas.',
@@ -919,7 +919,7 @@ const PINCH_MENU_ITEMS = [
     category: 'sides',
     name: 'Broccolini',
     price: 12.00,
-    emoji: '🥦',
+    emoji: '',
     monogram: 'BR',
     badges: ['V', 'GF'],
     shortDesc: "Broccolini, za'atar y ajo.",
@@ -937,7 +937,7 @@ const PINCH_MENU_ITEMS = [
     category: 'desserts',
     name: 'Bread Pudding',
     price: 14.00,
-    emoji: '🍮',
+    emoji: '',
     monogram: 'BP',
     badges: ['Signature', 'Hecho en Casa'],
     shortDesc: 'Budín de pan con chispas de chocolate hecho en casa con dos bolas de helado de tomillo hecho en casa.',
@@ -953,7 +953,7 @@ const PINCH_MENU_ITEMS = [
     category: 'desserts',
     name: 'Chocolate Chip Cookie',
     price: 5.00,
-    emoji: '🍪',
+    emoji: '',
     monogram: 'CC',
     badges: ['Hecho en Casa'],
     shortDesc: 'Galleta hecha en casa, crujiente por fuera, suave por dentro y con abundantes chispas de chocolate.',
@@ -969,7 +969,7 @@ const PINCH_MENU_ITEMS = [
     category: 'desserts',
     name: 'Key Lime Pie',
     price: 16.00,
-    emoji: '🥧',
+    emoji: '',
     monogram: 'KL',
     badges: ['Signature', 'Hecho en Casa'],
     shortDesc: 'Pay de limón hecho en casa con crema batida hecha en casa y compota de frutos rojos mixtos.',
@@ -987,7 +987,7 @@ const PINCH_MENU_ITEMS = [
     category: 'drinks',
     name: 'Mexican Coke',
     price: 6.00,
-    emoji: '🥤',
+    emoji: '',
     monogram: 'MC',
     badges: ['Vidrio 12 oz'],
     shortDesc: 'Mexican Coke, botella de vidrio de 12 oz.',
@@ -1003,7 +1003,7 @@ const PINCH_MENU_ITEMS = [
     category: 'drinks',
     name: 'Mexican Sprite',
     price: 6.00,
-    emoji: '🍋',
+    emoji: '',
     monogram: 'MS',
     badges: ['Vidrio 12 oz'],
     shortDesc: 'Mexican Sprite, botella de vidrio de 12 oz.',
@@ -1019,7 +1019,7 @@ const PINCH_MENU_ITEMS = [
     category: 'drinks',
     name: 'Saratoga Sparkling Water',
     price: 6.00,
-    emoji: '🫧',
+    emoji: '',
     monogram: 'SW',
     badges: ['Sin Azúcar', 'Vidrio 12 oz'],
     shortDesc: 'Agua con gas Saratoga, botella de vidrio de 12 oz.',
@@ -1035,7 +1035,7 @@ const PINCH_MENU_ITEMS = [
     category: 'drinks',
     name: 'Coke Can 12oz',
     price: 4.00,
-    emoji: '🥫',
+    emoji: '',
     monogram: 'CK',
     badges: ['Lata 12 oz'],
     shortDesc: 'Lata de Coca-Cola de 12 oz.',
@@ -1051,7 +1051,7 @@ const PINCH_MENU_ITEMS = [
     category: 'drinks',
     name: 'Diet Coke Can 12oz',
     price: 4.00,
-    emoji: '🥤',
+    emoji: '',
     monogram: 'DC',
     badges: ['Sin Azúcar', 'Lata 12 oz'],
     shortDesc: 'Lata de Diet Coke de 12 oz.',
@@ -1067,7 +1067,7 @@ const PINCH_MENU_ITEMS = [
     category: 'drinks',
     name: 'Sprite Can 12oz',
     price: 4.00,
-    emoji: '🧊',
+    emoji: '',
     monogram: 'SP',
     badges: ['Sin Cafeína', 'Lata 12 oz'],
     shortDesc: 'Lata de Sprite de 12 oz.',
@@ -1083,7 +1083,7 @@ const PINCH_MENU_ITEMS = [
     category: 'drinks',
     name: 'Agua de Jamaica (500 ml)',
     price: 5.00,
-    emoji: '🌺',
+    emoji: '',
     monogram: 'AJ',
     badges: ['Hecho en Casa', 'V', 'GF'],
     shortDesc: 'Agua fresca artesanal de flor de jamaica natural (500 ml).',
@@ -1099,7 +1099,7 @@ const PINCH_MENU_ITEMS = [
     category: 'drinks',
     name: 'Agua de Horchata (500 ml)',
     price: 5.00,
-    emoji: '🥛',
+    emoji: '',
     monogram: 'AH',
     badges: ['Hecho en Casa', 'GF'],
     shortDesc: 'Agua fresca artesanal de arroz, canela y vainilla (500 ml).',
@@ -1135,6 +1135,7 @@ let orders               = []; // Comandas activas sincronizadas
 let completedOrders      = []; // Pedidos marcados como "Listo" y entregados en el turno actual
 let soldOutItems         = []; // Claves de ingredientes/bebidas agotados (Modo 86)
 let serviceCalls         = []; // Solicitudes activas de mesa (Llamar mesero / Pedir cuenta)
+let tableSessions        = {}; // Reglas familiares y @usernames sincronizados por mesa
 let myOrderIds           = []; // IDs de órdenes creadas por este cliente
 let activeTrackedOrderId = null;
 const trackedOrdersCache = new Map();
@@ -1596,6 +1597,7 @@ function handleIncomingEvent(type, payload, fromRemote = false) {
     orders = [];
     completedOrders = [];
     serviceCalls = [];
+    tableSessions = {};
     orderCounter = 0;
     activeTrackedOrderId = null;
     persistOrders();
@@ -1660,6 +1662,8 @@ function handleIncomingEvent(type, payload, fromRemote = false) {
           o.paidAt        = payload.paidAt || Date.now();
           o.tipAmount     = payload.tipAmount || 0;
           o.paidTotal     = payload.amountPaid || o.total;
+          if (payload.paidByGuest) o.paidByGuest = payload.paidByGuest;
+          if (Array.isArray(payload.coveredGuests)) o.coveredGuests = payload.coveredGuests;
           updatedAny = true;
         }
       });
@@ -1676,6 +1680,15 @@ function handleIncomingEvent(type, payload, fromRemote = false) {
           });
           playClientReadyDing();
         }
+      }
+    }
+  } else if (type === 'TABLE_SESSION_UPDATE') {
+    if (payload && payload.tableKey && payload.session) {
+      if (!tableSessions || typeof tableSessions !== 'object') tableSessions = {};
+      tableSessions[payload.tableKey] = payload.session;
+      persistOrders();
+      if (window.CrowedClientUX && typeof window.CrowedClientUX.onSyncUpdate === 'function') {
+        window.CrowedClientUX.onSyncUpdate(payload.tableKey, fromRemote);
       }
     }
   }
@@ -1737,6 +1750,9 @@ function mergeRemoteStateSnapshot(snapshot) {
   if (Array.isArray(snapshot.serviceCalls)) {
     serviceCalls = snapshot.serviceCalls;
   }
+  if (snapshot.tableSessions && typeof snapshot.tableSessions === 'object') {
+    tableSessions = snapshot.tableSessions;
+  }
 
   persistOrders();
   renderKDS();
@@ -1750,6 +1766,9 @@ function mergeRemoteStateSnapshot(snapshot) {
     }
     renderDrinksSection();
     if (currentStation) renderBuilderWorkspace();
+    if (window.CrowedClientUX && typeof window.CrowedClientUX.onSyncUpdate === 'function') {
+      window.CrowedClientUX.onSyncUpdate(null, true);
+    }
     if (clientMode === 'tracker') renderClientTracker();
     updateHeaderTrackerPill();
   }
@@ -1838,6 +1857,7 @@ function normalizeFirebaseKdsSnapshot(raw) {
     completedOrders: toArr(raw.completedOrders),
     soldOutItems: toArr(raw.soldOutItems),
     serviceCalls: toArr(raw.serviceCalls),
+    tableSessions: (raw.tableSessions && typeof raw.tableSessions === 'object') ? raw.tableSessions : {},
     orderCounter: typeof raw.orderCounter === 'number' ? raw.orderCounter : 0,
     sender: raw.sender || '',
     updatedAt: raw.updatedAt || 0,
@@ -1913,6 +1933,7 @@ function publishCloudSync(type, payload) {
       completedOrders,
       soldOutItems,
       serviceCalls,
+      tableSessions,
       orderCounter,
       sender: DEVICE_ID,
       updatedAt: nowTs,
@@ -1933,6 +1954,7 @@ function publishCloudSync(type, payload) {
         completedOrders,
         soldOutItems,
         serviceCalls,
+        tableSessions,
         orderCounter,
         sender: DEVICE_ID,
         updatedAt: nowTs,
@@ -1951,7 +1973,8 @@ window.addEventListener('storage', (e) => {
     e.key === storageKey('orders') ||
     e.key === storageKey('completed-orders') ||
     e.key === storageKey('sold-out') ||
-    e.key === storageKey('service-calls')
+    e.key === storageKey('service-calls') ||
+    e.key === storageKey('table-sessions')
   ) {
     const prevMap = new Map(orders.map(o => [o.id, o.status]));
     loadPersistedOrders();
@@ -1973,6 +1996,9 @@ window.addEventListener('storage', (e) => {
       }
       renderDrinksSection();
       if (currentStation) renderBuilderWorkspace();
+      if (window.CrowedClientUX && typeof window.CrowedClientUX.onSyncUpdate === 'function') {
+        window.CrowedClientUX.onSyncUpdate(null, true);
+      }
     }
     renderKDSStockPanel();
     renderClientTracker();
@@ -1985,6 +2011,7 @@ function persistOrders() {
   localStorage.setItem(storageKey('completed-orders'), JSON.stringify(completedOrders));
   localStorage.setItem(storageKey('sold-out'), JSON.stringify(soldOutItems));
   localStorage.setItem(storageKey('service-calls'), JSON.stringify(serviceCalls));
+  localStorage.setItem(storageKey('table-sessions'), JSON.stringify(tableSessions || {}));
   localStorage.setItem(storageKey('counter'), String(orderCounter));
   localStorage.setItem(storageKey('my-orders'), JSON.stringify(myOrderIds));
   if (currentGuestName) {
@@ -2025,6 +2052,7 @@ function loadPersistedOrders() {
     const savedCompleted = readTenantStorage('completed-orders');
     const savedSoldOut   = readTenantStorage('sold-out');
     const savedCalls     = readTenantStorage('service-calls');
+    const savedSessions  = readTenantStorage('table-sessions');
     const cnt            = readTenantStorage('counter');
     const mine           = readTenantStorage('my-orders');
     const tracked        = readTenantStorage('tracked-id');
@@ -2034,6 +2062,7 @@ function loadPersistedOrders() {
     completedOrders      = savedCompleted ? JSON.parse(savedCompleted) : [];
     soldOutItems         = savedSoldOut ? JSON.parse(savedSoldOut) : [];
     serviceCalls         = savedCalls ? JSON.parse(savedCalls) : [];
+    tableSessions        = savedSessions ? JSON.parse(savedSessions) : {};
     orderCounter         = cnt ? (parseInt(cnt, 10) || 0) : 0;
     myOrderIds           = mine ? JSON.parse(mine) : [];
     activeTrackedOrderId = tracked ? (parseInt(tracked, 10) || null) : null;
@@ -2043,6 +2072,7 @@ function loadPersistedOrders() {
     completedOrders = [];
     soldOutItems = [];
     serviceCalls = [];
+    tableSessions = {};
     orderCounter = 0;
     myOrderIds = [];
     activeTrackedOrderId = null;
@@ -2455,7 +2485,7 @@ function joinNaturalSpanish(list) {
 
 function getCurrentDraftSummary() {
   if (!document.getElementById('builder-workspace')) {
-    return { ready: false, name: '', price: 0, emoji: '🍽️', addLabel: '+ Agregar', key: '' };
+    return { ready: false, name: '', price: 0, emoji: '', addLabel: '+ Agregar', key: '' };
   }
   if (currentStation === 'taco') {
     const baseObj = TACO_CONFIG.base.find(b => b.id === tacoDraft.tortilla);
@@ -2470,7 +2500,7 @@ function getCurrentDraftSummary() {
         ready: false,
         name: `${baseText} · Toca Bistec o Longaniza`,
         price: TACO_FIXED_PRICE,
-        emoji: '🌮',
+        emoji: '',
         addLabel: 'Elige la proteína para agregar',
         key: '',
       };
@@ -2487,7 +2517,7 @@ function getCurrentDraftSummary() {
       ready: true,
       name: fullTitle,
       price: TACO_FIXED_PRICE,
-      emoji: '🌮',
+      emoji: '',
       addLabel: '+ Agregar Taco al pedido',
       key: `taco:${tacoDraft.tortilla}:${tacoDraft.protein}:${[...tacoDraft.toppings].sort().join(',')}`,
     };
@@ -2506,13 +2536,13 @@ function getCurrentDraftSummary() {
       ready: true,
       name: `Hot Dog${toppingsPart}`,
       price: HOTDOG_FIXED_PRICE,
-      emoji: '🌭',
+      emoji: '',
       addLabel: '+ Agregar Hot Dog al pedido',
       key: `hotdog:${[...hotdogDraft.toppings].sort().join(',')}`,
     };
   }
 
-  return { ready: false, name: '', price: 0, emoji: '🍽️', addLabel: '+ Agregar', key: '' };
+  return { ready: false, name: '', price: 0, emoji: '', addLabel: '+ Agregar', key: '' };
 }
 
 function renderBuilderWorkspace() {
@@ -2787,7 +2817,7 @@ function addDrinkToCart(drinkId) {
 
   renderCart();
   hapticTap(10);
-  showToast(`${drink.emoji} ${drink.name} agregada`);
+  showToast(`${drink.name} agregada`);
 }
 
 // ══════════════════════════════════════════════
@@ -3364,7 +3394,7 @@ function addBuiltItemToCart() {
 
   renderBuilderWorkspace();
   hapticTap(12);
-  showToast(`${summary.emoji} ${qtyToAdd > 1 ? qtyToAdd + '× ' : ''}Agregado a tu pedido`);
+  showToast(`${qtyToAdd > 1 ? qtyToAdd + '× ' : ''}Agregado a tu pedido`);
 }
 
 function changeCartItemQty(index, delta) {
@@ -3412,9 +3442,12 @@ function renderCart() {
             ${item.note ? `<span class="cart-mod-pill is-note">Nota: ${escapeHTML(item.note)}</span>` : ''}
           </div>`
         : '';
+      const itemCat = item.category || (item.station === 'drink' ? 'drinks' : 'pinch_bites');
+      const catMetaItem = typeof PINCH_MENU_CATEGORIES !== 'undefined' ? PINCH_MENU_CATEGORIES.find(c => c.id === itemCat) : null;
+      const itemStroke = (catMetaItem && catMetaItem.palette && catMetaItem.palette[2]) || '#52525b';
       return `
         <div class="cart-item">
-          <span class="cart-item-mono">${escapeHTML(getDishMonogram(item))}</span>
+          <span class="cart-item-svg" aria-hidden="true">${typeof buildPinchCategoryVectorMark === 'function' ? buildPinchCategoryVectorMark(itemCat, itemStroke) : escapeHTML(getDishMonogram(item))}</span>
           <div class="cart-item-info">
             <div class="cart-item-name">${escapeHTML(item.name)}</div>
             ${richModsHtml}
@@ -3503,8 +3536,8 @@ function renderCart() {
         const g = getTableGroupSummary(savedTable);
         const others = g.diners.filter(d => !d.isMe).length;
         tableLineEl.textContent = others > 0
-          ? `${savedTable} · ${g.diners.length} personas · Mesa ${formatMenuPrice(g.tableTotal)}`
-          : `${savedTable} · Toca para revisar`;
+          ? `${g.diners.length} personas conectadas · ${formatMenuPrice(g.tableTotal)}`
+          : (totalQty > 0 ? 'Toca para revisar o confirmar' : 'Toca para ver tu pedido');
       } else {
         tableLineEl.textContent = totalQty > 0 ? 'Toca para revisar o confirmar' : 'Toca para ver tu pedido';
       }
@@ -3582,7 +3615,7 @@ function openUpsellModal() {
   listEl.innerHTML = avail.map(drink => `
     <button type="button" class="upsell-drink-btn" onclick="acceptUpsellDrink('${drink.id}')">
       <div class="upsell-drink-left">
-        <span class="cart-item-mono">${escapeHTML(getDishMonogram(drink))}</span>
+        <span class="cart-item-svg" aria-hidden="true">${typeof buildPinchCategoryVectorMark === 'function' ? buildPinchCategoryVectorMark('drinks', '#275987') : escapeHTML(getDishMonogram(drink))}</span>
         <span class="upsell-drink-name">${escapeHTML(drink.name)}</span>
       </div>
       <span class="upsell-drink-cta">+ ${formatMenuPrice(drink.price)} · Agregar</span>
@@ -4391,16 +4424,19 @@ function dispatchConfirmedOrderToKitchen(orderData) {
 // ══════════════════════════════════════════════
 //  MOTOR DE PAGOS: STRIPE CONNECT + APPLE PAY / WALLET
 // ══════════════════════════════════════════════
-function openPaymentCheckoutModal({ mode, draftOrder = null, subtotal = 0, deliveryFee = 0, orderIds = [], table = '', guestName = '' }) {
+function openPaymentCheckoutModal({ mode, draftOrder = null, subtotal = 0, deliveryFee = 0, orderIds = [], table = '', guestName = '', paidByGuest = '', coveredGuests = null, tipPct = 10, subtitle = '' }) {
   const profile = getActiveTenantProfile();
-  selectedTipPercent = 10;
+  const initialTip = Number.isFinite(Number(tipPct)) ? Number(tipPct) : 10;
+  selectedTipPercent = initialTip;
 
   activePaymentSession = {
-    mode, // 'prepay_order' | 'pay_mine' | 'pay_table'
+    mode, // 'prepay_order' | 'pay_mine' | 'pay_table' | 'pay_subgroup'
     draftOrder,
     orderIds,
     table,
     guestName,
+    paidByGuest: paidByGuest || guestName || '',
+    coveredGuests: Array.isArray(coveredGuests) ? coveredGuests : null,
     subtotal: Number(subtotal) || 0,
     deliveryFee: Number(deliveryFee) || 0,
     tipPct: selectedTipPercent,
@@ -4430,15 +4466,18 @@ function openPaymentCheckoutModal({ mode, draftOrder = null, subtotal = 0, deliv
         ? `Tu pedido se enviará a ${draftOrder.deliveryAddress} al confirmar tu pago`
         : `Tu orden pasará directo a cocina de ${profile.name} al confirmar tu pago`;
     }
+  } else if (mode === 'pay_subgroup') {
+    if (titleEl) titleEl.textContent = `Pagar Selección (${guestName || table})`;
+    if (subEl)   subEl.textContent   = subtitle || `Subgrupo en ${table} · ${profile.name}`;
   } else if (mode === 'pay_table') {
-    if (titleEl) titleEl.textContent = `Pagar Toda la Mesa (${table})`;
-    if (subEl)   subEl.textContent   = `Liquida el total grupal de ${table} en ${profile.name}`;
+    if (titleEl) titleEl.textContent = `Pagar Cuenta Familiar (${table})`;
+    if (subEl)   subEl.textContent   = subtitle || `Liquida el total de ${table} en ${profile.name}`;
   } else {
     if (titleEl) titleEl.textContent = `Pagar Mi Cuenta (${guestName || table})`;
-    if (subEl)   subEl.textContent   = `Cuenta individual en ${table} · ${profile.name}`;
+    if (subEl)   subEl.textContent   = subtitle || `Cuenta individual en ${table} · ${profile.name}`;
   }
 
-  selectPaymentTipPct(10);
+  selectPaymentTipPct(initialTip);
 
   const ov = document.getElementById('payment-modal-overlay');
   const md = document.getElementById('payment-modal');
@@ -4464,8 +4503,8 @@ function selectPaymentTipPct(pct) {
   if (!activePaymentSession) return;
   const sub   = activePaymentSession.subtotal;
   const deliv = activePaymentSession.deliveryFee;
-  const tip   = Math.round((sub * selectedTipPercent) / 100);
-  const grand = sub + deliv + tip;
+  const tip   = Math.round(sub * selectedTipPercent) / 100;
+  const grand = Math.round((sub + deliv + tip) * 100) / 100;
 
   activePaymentSession.tipPct     = selectedTipPercent;
   activePaymentSession.tipAmount  = tip;
@@ -4635,17 +4674,21 @@ function completeDigitalPayment({ paymentMethod, paymentLabel, paymentRef }) {
     return;
   }
 
-  // Caso 2: Pago en Mesa desde el Rastreador (Mi Cuenta Individual o Toda la Mesa)
+  // Caso 2: Pago en Mesa desde el Rastreador (Individual, Familiar o Subgrupo)
   const targetIds = Array.isArray(session.orderIds) ? session.orderIds : [];
+  const payerHandle = session.paidByGuest || session.guestName || currentGuestName || '';
+  const coveredList = Array.isArray(session.coveredGuests) ? session.coveredGuests : null;
   orders.forEach(o => {
     if (targetIds.includes(o.id)) {
       o.paid = true;
-      o.paidAt = Date.now();
+      o.paymentStatus = 'verified';
       o.paymentMethod = paymentMethod;
       o.paymentLabel = paymentLabel;
       o.paymentRef = paymentRef;
       o.tipAmount = session.tipAmount;
       o.paidTotal = session.grandTotal;
+      if (payerHandle) o.paidByGuest = payerHandle;
+      if (coveredList) o.coveredGuests = coveredList;
     }
   });
 
@@ -4660,6 +4703,8 @@ function completeDigitalPayment({ paymentMethod, paymentLabel, paymentRef }) {
     amountPaid: session.grandTotal,
     table: session.table,
     guestName: session.guestName,
+    paidByGuest: payerHandle,
+    coveredGuests: coveredList,
     scope: session.mode,
   });
 
@@ -4724,8 +4769,16 @@ function getTableGroupSummary(tableName, referenceOrder = null) {
         guestName: gName,
         isMe: false,
         total: 0,
+        paidAmount: 0,
+        unpaidAmount: 0,
+        paid: true,
+        speiPending: false,
+        paidByGuest: '',
         ordersCount: 0,
         orderNums: [],
+        orderIds: [],
+        unpaidOrderIds: [],
+        deviceIds: [],
         latestStatus: o.status || 'pending',
         items: [],
       });
@@ -4735,11 +4788,26 @@ function getTableGroupSummary(tableName, referenceOrder = null) {
     if (isMe) bucket.isMe = true;
     bucket.ordersCount += 1;
     bucket.orderNums.push(o.num);
+    if (o.id != null) bucket.orderIds.push(o.id);
+    if (o.deviceId && !bucket.deviceIds.includes(o.deviceId)) bucket.deviceIds.push(o.deviceId);
     bucket.latestStatus = o.status || bucket.latestStatus;
 
     const orderAmt = Number(o.total) || 0;
     bucket.total += orderAmt;
     tableTotal   += orderAmt;
+
+    if (o.paid) {
+      bucket.paidAmount += orderAmt;
+      if (o.paidByGuest) bucket.paidByGuest = o.paidByGuest;
+    } else if (o.paymentStatus === 'spei_pending') {
+      bucket.speiPending = true;
+      bucket.paid = false;
+      if (o.paidByGuest) bucket.paidByGuest = o.paidByGuest;
+    } else {
+      bucket.paid = false;
+      bucket.unpaidAmount += orderAmt;
+      if (o.id != null) bucket.unpaidOrderIds.push(o.id);
+    }
 
     (o.items || []).forEach(it => {
       bucket.items.push({
@@ -4757,8 +4825,16 @@ function getTableGroupSummary(tableName, referenceOrder = null) {
     guestName: refGuest,
     isMe: true,
     total: Number(referenceOrder.total) || 0,
+    paidAmount: referenceOrder.paid ? (Number(referenceOrder.total) || 0) : 0,
+    unpaidAmount: (referenceOrder.paid || referenceOrder.paymentStatus === 'spei_pending') ? 0 : (Number(referenceOrder.total) || 0),
+    paid: Boolean(referenceOrder.paid),
+    speiPending: referenceOrder.paymentStatus === 'spei_pending',
+    paidByGuest: referenceOrder.paidByGuest || '',
     ordersCount: 1,
     orderNums: [referenceOrder.num],
+    orderIds: referenceOrder.id ? [referenceOrder.id] : [],
+    unpaidOrderIds: (!referenceOrder.paid && referenceOrder.paymentStatus !== 'spei_pending' && referenceOrder.id) ? [referenceOrder.id] : [],
+    deviceIds: referenceOrder.deviceId ? [referenceOrder.deviceId] : [],
     latestStatus: referenceOrder.status || 'pending',
     items: referenceOrder.items || [],
   } : {
@@ -4766,8 +4842,16 @@ function getTableGroupSummary(tableName, referenceOrder = null) {
     guestName: refGuest,
     isMe: true,
     total: getCartTotal(),
+    paidAmount: 0,
+    unpaidAmount: getCartTotal(),
+    paid: false,
+    speiPending: false,
+    paidByGuest: '',
     ordersCount: 0,
     orderNums: [],
+    orderIds: [],
+    unpaidOrderIds: [],
+    deviceIds: [DEVICE_ID],
     latestStatus: 'pending',
     items: [],
   });
@@ -7079,13 +7163,27 @@ function printTableQRCards() {
 function startClock() {
   if (clockInterval) clearInterval(clockInterval);
   const el = document.getElementById('kds-clock');
+  const watchTimeEl = document.getElementById('kds-watch-time');
+  const watchDateEl = document.getElementById('kds-watch-date');
+  const dateFormatter = typeof Intl !== 'undefined'
+    ? new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+    : null;
   const tick = () => {
-    if (!el) return;
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
     const ss = String(now.getSeconds()).padStart(2, '0');
-    el.textContent = `${hh}:${mm}:${ss}`;
+    const formattedTime = `${hh}:${mm}:${ss}`;
+    if (el) el.textContent = formattedTime;
+    if (watchTimeEl) watchTimeEl.textContent = formattedTime;
+    if (watchDateEl) {
+      if (dateFormatter) {
+        const raw = dateFormatter.format(now).replace(/\./g, '');
+        watchDateEl.textContent = raw.charAt(0).toUpperCase() + raw.slice(1);
+      } else {
+        watchDateEl.textContent = now.toLocaleDateString('es-MX');
+      }
+    }
   };
   tick();
   clockInterval = setInterval(tick, 1000);
@@ -10780,7 +10878,7 @@ function buildStandardTacoItem({ protein = 'bistec', tortilla = 'sencilla', topp
   return {
     key: `taco:${baseObj.id}:${protObj.id}:${topIds.join(',') || 'natural'}`,
     name: `Taco de ${protObj.name} (${baseObj.shortLabel}, ${topText})`,
-    emoji: '🌮',
+    emoji: '',
     price: TACO_CONFIG.basePrice,
     qty: Math.max(1, qty),
     station: 'taco',
@@ -10795,7 +10893,7 @@ function buildStandardHotdogItem({ toppings = ['ketchup', 'mayonesa', 'mostaza',
   return {
     key: `hotdog:${topIds.join(',') || 'natural'}`,
     name: `Hot Dog (${topText})`,
-    emoji: '🌭',
+    emoji: '',
     price: HOTDOG_CONFIG.basePrice,
     qty: Math.max(1, qty),
     station: 'hotdog',
@@ -12357,11 +12455,12 @@ function buildPinchPlaceholderArt(dish, cat, mode = 'card') {
   }
   const palette = (cat && cat.palette) || ['#f5f4f0', '#eae7df', '#6b655c'];
   const bgStyle = `background: linear-gradient(145deg, ${palette[0]} 0%, ${palette[1]} 100%);`;
+  const dishMono = escapeHTML(dish.monogram || getDishMonogram(dish));
   if (mode === 'hero') {
     return `
       <div class="dd-placeholder-canvas" style="${bgStyle}">
         <div class="dd-placeholder-emblem">${buildPinchCategoryVectorMark(dish.category, palette[2])}</div>
-        <span class="dd-placeholder-monogram">${escapeHTML(dish.monogram || dish.emoji)} · PINCH KITCHEN+BAR</span>
+        <span class="dd-placeholder-monogram">${dishMono} · ${escapeHTML(getActiveTenantProfile().name.toUpperCase())}</span>
         <span class="dd-placeholder-hint">Espacio reservado para fotografía HD del platillo</span>
       </div>
     `;
@@ -12369,7 +12468,7 @@ function buildPinchPlaceholderArt(dish, cat, mode = 'card') {
   return `
       <div class="pinch-media-placeholder" style="${bgStyle}">
         <div class="pinch-ph-svg">${buildPinchCategoryVectorMark(dish.category, palette[2])}</div>
-        <span class="pinch-ph-mono">${escapeHTML(dish.monogram || dish.emoji)}</span>
+        <span class="pinch-ph-mono">${dishMono}</span>
       </div>
   `;
 }
@@ -12705,10 +12804,11 @@ function openPinchCategorySheet() {
   listEl.innerHTML = PINCH_MENU_CATEGORIES.map(cat => {
     const count = PINCH_MENU_ITEMS.filter(i => i.category === cat.id).length;
     const isCur = pinchActiveCategory === cat.id;
+    const stroke = (cat.palette && cat.palette[2]) || '#52525b';
     return `
       <button type="button" class="pinch-cat-sheet-row${isCur ? ' active' : ''}" onclick="selectPinchCategoryFromSheet('${cat.id}')">
         <div class="pcs-left">
-          <span class="pcs-mono">${escapeHTML(cat.title.slice(0, 2).toUpperCase())}</span>
+          <span class="pcs-svg-ico" aria-hidden="true">${buildPinchCategoryVectorMark(cat.id, stroke)}</span>
           <div class="pcs-texts">
             <strong>${escapeHTML(cat.title)}</strong>
             <span>${escapeHTML(cat.subtitle)} · ${cat.priceRange}</span>
@@ -14507,17 +14607,32 @@ function closeDishDetailModal() {
   }
 
   if (mesaParam || modoParam === 'mesa' || modoParam === 'dine_in') {
+    window._needsRemoteModeGate = false;
     setFulfillmentMode('dine_in');
   } else if (modoParam === 'domicilio' || modoParam === 'delivery' || modoParam === 'envio') {
+    window._needsRemoteModeGate = false;
+    try { sessionStorage.setItem(storageKey('remote-mode-chosen'), 'delivery'); } catch (e) {}
     setFulfillmentMode('delivery');
-  } else {
-    // Link general de clientes (Instagram / WhatsApp / Google Maps): inicia directo en Pickup
+  } else if (modoParam === 'pickup' || modoParam === 'recoger') {
+    window._needsRemoteModeGate = false;
+    try { sessionStorage.setItem(storageKey('remote-mode-chosen'), 'pickup'); } catch (e) {}
     setFulfillmentMode('pickup');
+  } else {
+    let chosenRemote = '';
+    try { chosenRemote = sessionStorage.getItem(storageKey('remote-mode-chosen')) || ''; } catch (e) {}
+    if (chosenRemote === 'delivery' || chosenRemote === 'pickup') {
+      window._needsRemoteModeGate = false;
+      setFulfillmentMode(chosenRemote);
+    } else {
+      window._needsRemoteModeGate = true;
+      setFulfillmentMode('pickup');
+    }
   }
 
   // Si el cliente recarga mientras espera su pedido activo y no abrió un link de modo distinto, ir directo al rastreador
   const activeOrder = activeTrackedOrderId ? orders.find(o => o.id === activeTrackedOrderId) : null;
   if (activeOrder && !modoParam) {
+    window._needsRemoteModeGate = false;
     clientMode = 'tracker';
     showView('client');
     return;

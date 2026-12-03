@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261128v51" />
-  <link rel="stylesheet" href="pro-modules.css?v=20261128v51" />
+  <link rel="stylesheet" href="style.css?v=20261202v57" />
+  <link rel="stylesheet" href="pro-modules.css?v=20261202v57" />
 </head>
 <body class="apple-warm-theme">
 
@@ -34,15 +34,12 @@
       </button>
     </div>
 
-    <div class="nav-brand-center">
-      <div class="nav-brand-title">
-        <span class="brand-pinch-name">Pinch Kitchen+Bar</span>
+    <div class="nav-brand-center client-brand-minimal">
+      <img src="assets/crowed-logo.png?v=20261124v46" alt="Crowed" class="client-crowed-mark" />
+      <div class="client-welcome-line">
+        <span>Bienvenido a</span>
+        <strong class="brand-escandon" id="client-restaurant-name">Escandon</strong>
         <span class="client-cloud-dot" id="client-cloud-dot" title="Sincronización activa"></span>
-      </div>
-      <div class="nav-brand-credits">
-        <span>8601 Biscayne Blvd, Miami</span>
-        <span class="credits-dot">·</span>
-        <span>RestaurantOS</span>
       </div>
     </div>
 
@@ -67,16 +64,53 @@
     </div>
   </header>
 
+  <!-- PUERTA DE BIENVENIDA REMOTA (SOLO LINK EXTERNO SIN MESA: PICKUP VS DOMICILIO) -->
+  <div id="remote-mode-gate" class="remote-mode-gate hidden" role="dialog" aria-modal="true" aria-labelledby="rmg-title">
+    <div class="rmg-card-wrap">
+      <div class="rmg-brand-head">
+        <img src="assets/crowed-logo.png?v=20261124v46" alt="Crowed" class="rmg-logo" />
+        <h1 class="rmg-title" id="rmg-title">Bienvenido a <span class="brand-escandon">Escandon</span></h1>
+        <p class="rmg-sub">Elige cómo deseas recibir tu pedido en esta visita</p>
+      </div>
+      <div class="rmg-choices">
+        <button type="button" class="rmg-choice-btn" id="btn-remote-pickup" onclick="chooseRemoteFulfillmentMode('pickup')">
+          <span class="rmg-choice-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+          </span>
+          <span class="rmg-choice-texts">
+            <strong>Para Recoger (Pickup)</strong>
+            <span>Pide ahora y pasa sin hacer fila</span>
+          </span>
+          <span class="rmg-choice-arrow" aria-hidden="true">→</span>
+        </button>
+        <button type="button" class="rmg-choice-btn" id="btn-remote-delivery" onclick="chooseRemoteFulfillmentMode('delivery')">
+          <span class="rmg-choice-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="12" height="9" rx="1.5"/><path d="M14 10h4l3 3v3h-7v-6Z"/><circle cx="6.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/></svg>
+          </span>
+          <span class="rmg-choice-texts">
+            <strong>A Domicilio</strong>
+            <span>Envío directo a tu puerta (+$25)</span>
+          </span>
+          <span class="rmg-choice-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- CONTENEDOR PRINCIPAL DEL CLIENTE -->
   <main class="client-scroll-container" id="client-scroll-container">
 
     <!-- A) FLUJO DE MENÚ PINCH KITCHEN+BAR (BROWSE + DETALLE FULL-SCREEN) -->
     <div id="client-menu-flow" class="client-menu-flow">
 
-      <!-- Contexto compacto superior (modalidad + mesa + favorito) que se desplaza al hacer scroll -->
+      <!-- Contexto compacto superior -->
       <div class="pinch-top-context">
-        <!-- Selector de Modalidad: En Mesa vs. Pickup vs. A Domicilio -->
-        <div class="fulfillment-mode-tabs" id="fulfillment-mode-tabs">
+        <!-- Control Familiar en Mesa (Anfitrión / Presupuesto / Aprobaciones) -->
+        <div id="family-host-bar" class="family-host-bar hidden"></div>
+        <div id="family-member-pending-strip" class="family-pending-strip hidden"></div>
+
+        <!-- Selector legado oculto (mesa automática por QR y pickup/domicilio desde puerta remota) -->
+        <div class="fulfillment-mode-tabs hidden" id="fulfillment-mode-tabs" aria-hidden="true">
           <button type="button" class="fmode-tab active" id="fmode-dine_in" onclick="setFulfillmentMode('dine_in')">
             <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h18"/><path d="M5 13a7 7 0 0 1 14 0"/><path d="M12 6V4"/><path d="M4 17h16"/></svg>
             <span>En Mesa</span>
@@ -102,8 +136,8 @@
           </p>
         </div>
 
-        <!-- Barra de Contexto de Mesa / Pickup / Domicilio -->
-        <button type="button" class="client-context-bar" id="client-context-bar" onclick="openIdentityPreselectModal()">
+        <!-- Barra de Contexto legada oculta (detección silenciosa de mesa) -->
+        <button type="button" class="client-context-bar hidden" id="client-context-bar" onclick="openIdentityPreselectModal()" aria-hidden="true">
           <div class="ctx-left">
             <span class="ctx-dot"></span>
             <span class="ctx-table-pill" id="ctx-table-pill">Elegir Mesa</span>
@@ -336,6 +370,9 @@
           <p class="receipt-foot" id="receipt-foot-text">IVA incluido · Precios en MXN</p>
         </div>
       </div>
+
+      <!-- NUEVO CENTRO DE PAGOS DE MESA (INDIVIDUAL · FAMILIAR · GRUPAL CON SUBGRUPOS) -->
+      <div class="client-settlement-hub hidden" id="client-settlement-hub"></div>
 
       <!-- Pieza 3: Calculadora Visual de Propina y División de la Cuenta ($0 comisiones) -->
       <div class="tracker-split-calc-card" id="tracker-split-calculator">
@@ -723,19 +760,19 @@
   <!-- MODAL DINÁMICO: EN MESA (CUENTAS SEPARADAS) / PICKUP / A DOMICILIO -->
   <div class="modal-overlay" id="modal-overlay" onclick="closeOrderModal()"></div>
   <div class="modal order-fulfillment-modal" id="order-modal">
-    <div class="modal-fmode-tabs" id="modal-fmode-tabs">
+    <div class="modal-fmode-tabs hidden" id="modal-fmode-tabs" aria-hidden="true">
       <button type="button" class="mfmode-tab active" data-fmode="dine_in" onclick="setFulfillmentMode('dine_in')">En Mesa</button>
       <button type="button" class="mfmode-tab" data-fmode="pickup" onclick="setFulfillmentMode('pickup')">Pickup</button>
       <button type="button" class="mfmode-tab" data-fmode="delivery" onclick="setFulfillmentMode('delivery')">Domicilio</button>
     </div>
 
-    <span class="step-label" id="order-modal-kicker">CUENTAS SEPARADAS POR MESA</span>
-    <h3 class="modal-title" id="order-modal-title">¿Tu mesa y tu nombre?</h3>
-    <p class="modal-sub" id="order-modal-sub">Si están en grupo en la misma mesa, cada quien tendrá su propia cuenta individual.</p>
+    <span class="step-label" id="order-modal-kicker">TU PEDIDO EN MESA</span>
+    <h3 class="modal-title" id="order-modal-title">¿Cuál es tu @username?</h3>
+    <p class="modal-sub" id="order-modal-sub">Para llevar tus platillos exactos y evitar confusiones en la mesa.</p>
 
-    <!-- 1. Campo de Mesa (solo visible en modo En Mesa) -->
+    <!-- 1. Campo de Mesa (oculto cuando ya viene por QR de mesa) -->
     <div class="modal-field-block" id="modal-block-table">
-      <label class="modal-field-label" for="table-input">1. MESA O UBICACIÓN</label>
+      <label class="modal-field-label" for="table-input">MESA O UBICACIÓN</label>
       <div class="quick-table-chips" id="quick-table-chips">
         <button type="button" class="table-chip" onclick="selectQuickTableChip('Mesa 1')">Mesa 1</button>
         <button type="button" class="table-chip" onclick="selectQuickTableChip('Mesa 2')">Mesa 2</button>
@@ -746,14 +783,15 @@
       <input class="modal-input" id="table-input" type="text" placeholder="Ej: Mesa 4" maxlength="30" autocomplete="off" oninput="syncQuickTableChipSelection()" />
     </div>
 
-    <!-- 2. Nombre del Cliente / Comensal (siempre visible) -->
+    <!-- 2. Username único / Nombre del Cliente -->
     <div class="modal-field-block" id="modal-block-guest">
-      <label class="modal-field-label" id="guest-name-label" for="guest-name-input">2. TU NOMBRE (COMENSAL)</label>
-      <input class="modal-input" id="guest-name-input" type="text" placeholder="Ej: Ana" maxlength="35" autocomplete="off" />
+      <label class="modal-field-label" id="guest-name-label" for="guest-name-input">TU @USERNAME EN LA MESA</label>
+      <input class="modal-input" id="guest-name-input" type="text" placeholder="Ej: @ana" maxlength="32" autocomplete="off" />
+      <div class="username-conflict-hint hidden" id="username-conflict-hint"></div>
     </div>
 
-    <!-- 2B. Modalidad de Cuenta en Mesa (Familiar vs Grupal) -->
-    <div class="modal-field-block" id="modal-block-group-mode">
+    <!-- 2B. Modalidad de cuenta oculta al pedir (solo se elige al ir a Pagar) -->
+    <div class="modal-field-block hidden" id="modal-block-group-mode" aria-hidden="true">
       <span class="modal-field-label">3. ¿CÓMO DIVIDEN LA CUENTA EN MESA?</span>
       <div class="quick-table-chips" id="order-group-mode-chips">
         <button type="button" class="table-chip selected" data-gmode="separate" onclick="selectOrderTableGroupMode('separate')">Cada quien lo suyo</button>
@@ -1119,9 +1157,7 @@
             autocomplete="off"
           />
         </div>
-      </div>
 
-      <div class="dineos-top-right">
         <button type="button" class="dineos-chef-pill" onclick="setKDSSubView('stock')" title="Selección del chef · Ver menú e insumos">
           <span class="dineos-chef-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg>
@@ -1134,11 +1170,23 @@
             <span class="dca-count" id="dineos-chef-avail-pill">+42</span>
           </span>
         </button>
+      </div>
 
-        <button type="button" class="dineos-black-cta" id="btn-kds-copilot-nav" onclick="toggleKitchenAICopilot()">
-          <span>✦</span>
-          <span>Copiloto IA</span>
-        </button>
+      <div class="dineos-top-right">
+        <div class="dineos-watch-capsule" id="kds-horology-widget" title="Sistema operando en orden · Reloj mecánico en vivo">
+          <div class="skeleton-watch-dial" aria-hidden="true">
+            <svg class="skeleton-watch-svg" id="skeleton-watch-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"></svg>
+            <span class="skeleton-watch-glass"></span>
+          </div>
+
+          <div class="dineos-watch-readout">
+            <div class="dineos-watch-time-row">
+              <span class="dineos-watch-time" id="kds-watch-time">--:--:--</span>
+              <span class="dineos-watch-pulse" title="Calibre operativo"></span>
+            </div>
+            <span class="dineos-watch-date" id="kds-watch-date">Cargando fecha...</span>
+          </div>
+        </div>
 
         <div class="dineos-icon-tools">
           <button type="button" class="dineos-circle-btn" id="btn-dineos-alerts" onclick="scrollToKitchenAlerts()" title="Avisos de mesa (Mesero / Cuenta)">
@@ -1162,6 +1210,17 @@
         </div>
       </div>
     </header>
+
+    <!-- ISLA DINÁMICA FLOTANTE DE NOTIFICACIONES URGENTES (APPLE DYNAMIC ISLAND) -->
+    <div id="kds-dynamic-island-anchor" class="di-anchor no-print" aria-live="polite">
+      <section id="kds-dynamic-island" class="di-shell di-state-idle di-tone-idle" role="region" aria-label="Centro de alertas urgentes" tabindex="0">
+        <div class="di-ambient-glow" aria-hidden="true"></div>
+        <div class="di-compact-row" id="di-compact-row"></div>
+        <div class="di-expand-grid" id="di-expand-grid">
+          <div class="di-expand-inner" id="di-expand-inner"></div>
+        </div>
+      </section>
+    </div>
 
     <!-- CUERPO PRINCIPAL: BARRA LATERAL VERTICAL DE ÍCONOS + ÁREA DE TRABAJO -->
     <div class="dineos-app-shell">
@@ -2537,9 +2596,25 @@
   </div>
 </div>
 
+<!-- MODAL DE CONTROL FAMILIAR DEL ANFITRIÓN (PRESUPUESTO, OCULTAR PLATILLOS Y APROBACIÓN PREVIA) -->
+<div class="modal-overlay" id="family-host-overlay" onclick="closeFamilyHostModal()"></div>
+<div class="modal family-host-modal" id="family-host-modal" role="dialog" aria-modal="true" aria-labelledby="fhm-title">
+  <div class="res-modal-head">
+    <div>
+      <span class="step-label">MODO FAMILIA EN MESA</span>
+      <h3 class="modal-title" id="fhm-title">Control del Anfitrión</h3>
+    </div>
+    <button type="button" class="ai-modal-close-btn" onclick="closeFamilyHostModal()" aria-label="Cerrar">✕</button>
+  </div>
+  <div id="family-host-modal-body" class="family-host-modal-body"></div>
+</div>
+
 <!-- Sincronización multi-dispositivo en tiempo real -->
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="app.js?v=20261128v51"></script>
-<script src="pro-modules.js?v=20261128v51"></script>
+<script src="app.js?v=20261202v57"></script>
+<script src="pro-modules.js?v=20261202v57"></script>
+<script src="client-experience.js?v=20261202v57"></script>
+<script src="skeleton-watch.js?v=20261202v56"></script>
+<script src="dynamic-island.js?v=20261202v56"></script>
 </body>
 </html>
