@@ -1,0 +1,13 @@
+{
+  "name": "escandon-kds-ai",
+  "version": "1.0.0",
+  "description": "Escandon KDS, Menu Tap-to-Select y Copiloto IA con Gemini Flash",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

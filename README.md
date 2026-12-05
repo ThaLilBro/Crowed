@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/35119039/README.md)
 # RestaurantOS — Sistema Operativo para Restaurantes
 
 Plataforma SaaS para restaurantes con soporte Multi-Tenant, comanda digital para comensales en tiempo real, terminal KDS de cocina, división de cuentas (*Split-Bill*), exportación ejecutiva a Excel estilizado y checkout digital multi-modal (*En Mesa*, *Pickup* y *A Domicilio*).

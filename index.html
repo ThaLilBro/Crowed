@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Escandon — Pedidos en Tiempo Real</title>
-  <meta name="description" content="Pinch Kitchen+Bar — Menú interactivo con configurador visual, Aguas Frescas y panel KDS DineOS en tiempo real." />
+  <meta name="description" content="Escandón — Tacos y Hot Dogs con configurador visual y panel KDS DineOS en tiempo real." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261202v57" />
-  <link rel="stylesheet" href="pro-modules.css?v=20261202v57" />
+  <link rel="stylesheet" href="style.css?v=20261204v77" />
+  <link rel="stylesheet" href="pro-modules.css?v=20261204v77" />
 </head>
 <body class="apple-warm-theme">
 
@@ -26,6 +26,15 @@
 <div id="view-client" class="view hidden guest-clean-mode">
   <header class="topnav">
     <div class="topnav-left">
+      <button type="button" class="client-avatar-btn" id="btn-client-avatar" onclick="openClientProfileDemo()" aria-label="Abrir perfil @bowlandcrow" title="Perfil demo · @bowlandcrow">
+        <svg class="cab-ring" viewBox="0 0 44 44" aria-hidden="true">
+          <circle class="cab-ring-bg" cx="22" cy="22" r="19" />
+          <circle class="cab-ring-prog" id="client-avatar-ring-prog" cx="22" cy="22" r="19" />
+        </svg>
+        <span class="cab-inner" id="client-avatar-inner">
+          <img src="assets/crowed-logo.png?v=20261124v46" alt="Bowl &amp; Crow" class="cp-av-crow is-sm" />
+        </span>
+      </button>
       <button class="nav-btn-minimal hidden" id="btn-client-back" onclick="handleClientBack()">← Menú</button>
       <button type="button" class="prefs-header-pill hidden" id="btn-header-prefs" onclick="openClientAILoyaltyModal('profile')" title="Mis gustos y alergias">
         <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
@@ -36,18 +45,13 @@
 
     <div class="nav-brand-center client-brand-minimal">
       <img src="assets/crowed-logo.png?v=20261124v46" alt="Crowed" class="client-crowed-mark" />
-      <div class="client-welcome-line">
-        <span>Bienvenido a</span>
-        <strong class="brand-escandon" id="client-restaurant-name">Escandon</strong>
-        <span class="client-cloud-dot" id="client-cloud-dot" title="Sincronización activa"></span>
+      <div class="client-crowed-brand-row">
+        <span class="client-crowed-wordmark">Crowed</span>
+        <span class="client-cloud-dot hidden" id="client-cloud-dot" aria-hidden="true"></span>
       </div>
     </div>
 
     <div class="topnav-right">
-      <button type="button" class="reserve-header-pill" id="btn-header-reserve" onclick="openReservationModal()" title="Reservar mesa">
-        <svg class="ui-ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        <span>Reservar</span>
-      </button>
       <button type="button" class="loyalty-header-pill hidden" id="btn-header-loyalty" onclick="openClientAILoyaltyModal('loyalty')" title="Puntos · Programa de Lealtad">
         <svg class="ui-ico loyalty-star-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
         <span id="header-loyalty-pts">0</span>
@@ -57,9 +61,11 @@
         <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
         <span>IA</span>
       </button>
-      <button class="tracker-pill-btn hidden" id="btn-return-tracker" onclick="openActiveTracker()">
-        <span class="led-dot" id="mini-tracker-led"></span>
-        <span>Mi Orden</span>
+      <button type="button" class="client-menu-btn" id="btn-client-menu-trigger" onclick="openAppMenuDrawer()" aria-label="Abrir menú principal" title="Menú Crowed">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>
+        </svg>
+        <span class="cmb-order-dot hidden" id="client-menu-order-dot" aria-hidden="true"></span>
       </button>
     </div>
   </header>
@@ -100,10 +106,80 @@
   <!-- CONTENEDOR PRINCIPAL DEL CLIENTE -->
   <main class="client-scroll-container" id="client-scroll-container">
 
-    <!-- A) FLUJO DE MENÚ PINCH KITCHEN+BAR (BROWSE + DETALLE FULL-SCREEN) -->
+    <!-- A) FLUJO DE MENÚ STOREFRONT + CATEGORÍAS + DETALLE FULL-SCREEN -->
     <div id="client-menu-flow" class="client-menu-flow">
 
-      <!-- Contexto compacto superior -->
+      <!-- NUEVA PORTADA STOREFRONT (HERO + INFO + CONTROLES DINÁMICOS + GROUP + PROMOS) -->
+      <section id="client-storefront-header" class="sf-storefront" aria-label="Información del restaurante">
+        <div class="sf-hero-banner">
+          <img id="sf-hero-img" src="assets/escandon-hero-logo.jpg?v=20261204v77" alt="Escandon — Con sabor chilango" class="sf-hero-img" />
+          <div class="sf-hero-scrim" aria-hidden="true"></div>
+          <div class="sf-hero-actions">
+            <button type="button" class="sf-hero-circle" id="btn-sf-hero-search" onclick="togglePinchSearch(true)" aria-label="Buscar en el menú" title="Buscar platillos">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+            </button>
+            <button type="button" class="sf-hero-circle" id="btn-sf-hero-reserve" onclick="openReservationModal()" aria-label="Reservar mesa" title="Reservar mesa">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="sf-info-sheet">
+          <div class="sf-title-block">
+            <div class="sf-title-row">
+              <h1 class="sf-rest-title sf-egg-text" id="sf-rest-title" role="button" tabindex="0" onclick="openHeaderInfoSheet('restaurant')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openHeaderInfoSheet('restaurant');}">Escandon</h1>
+              <span class="sf-egg-hint hidden" id="sf-egg-hint" aria-live="polite">Toca cualquier dato</span>
+            </div>
+            <p class="sf-meta-line">
+              <span id="sf-cuisine" class="sf-egg-text" role="button" tabindex="0" onclick="openHeaderInfoSheet('cuisine')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openHeaderInfoSheet('cuisine');}">Tacos y Hot Dogs</span>
+              <span class="sf-meta-dot" aria-hidden="true">·</span>
+              <span class="sf-price-tiers sf-egg-text" id="sf-price-tiers" role="button" tabindex="0" aria-label="Rango de precios" onclick="openHeaderInfoSheet('price')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openHeaderInfoSheet('price');}">$$</span>
+              <span class="sf-meta-dot" aria-hidden="true">·</span>
+              <span id="sf-address" class="sf-egg-text" role="button" tabindex="0" onclick="openHeaderInfoSheet('address')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openHeaderInfoSheet('address');}">Av. José Martí 142, Col. Escandón</span>
+            </p>
+          </div>
+
+          <div class="sf-stats-row" id="sf-stats-row"></div>
+
+          <div class="sf-controls-row" id="sf-controls-row">
+            <div class="sf-seg-switch is-unified" id="sf-remote-switch" data-mode="delivery" role="tablist" aria-label="Modalidad de consumo">
+              <span class="sf-seg-thumb" id="sf-seg-thumb" aria-hidden="true"></span>
+              <button type="button" class="sf-seg-btn" id="sf-btn-dinein" onclick="selectUnifiedStorefrontMode('dine_in')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h18"/><path d="M5 14a7 7 0 0 1 14 0"/><path d="M12 7V5"/><path d="M4 18h16"/></svg>
+                <span id="sf-btn-dinein-lbl">En Mesa</span>
+              </button>
+              <button type="button" class="sf-seg-btn" id="sf-btn-pickup" onclick="selectUnifiedStorefrontMode('pickup')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+                <span>Pickup</span>
+              </button>
+              <button type="button" class="sf-seg-btn active" id="sf-btn-delivery" onclick="selectUnifiedStorefrontMode('delivery')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="1.5"/><path d="M14 10h4l3 3v3h-7v-6Z"/><circle cx="6.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/></svg>
+                <span>Delivery</span>
+              </button>
+            </div>
+
+            <button type="button" class="sf-action-pill is-group" id="btn-sf-group" onclick="openClientGroupHubModal()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/></svg>
+              <span>Group</span>
+              <span class="sf-group-badge hidden" id="sf-group-badge"></span>
+            </button>
+          </div>
+
+          <!-- Barra horizontal de Cupones, Promos, Especiales y Anuncios -->
+          <div class="sf-promos-strip" id="sf-promos-strip" aria-label="Promociones y anuncios"></div>
+
+          <!-- Tira de Recomendados del Restaurante -->
+          <section class="sf-featured-section" id="sf-featured-section" aria-label="Recomendados para ti">
+            <div class="sf-sec-head">
+              <h2>Recomendados para ti</h2>
+              <span id="sf-featured-sub">Selección de la casa</span>
+            </div>
+            <div class="sf-featured-strip" id="sf-featured-strip"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- Contexto compacto superior (agrupado dentro de Group en el Storefront) -->
       <div class="pinch-top-context">
         <!-- Control Familiar en Mesa (Anfitrión / Presupuesto / Aprobaciones) -->
         <div id="family-host-bar" class="family-host-bar hidden"></div>
@@ -192,7 +268,7 @@
         <section class="client-usual-ai-banner hidden" id="client-usual-ai-banner" aria-label="Lo de siempre"></section>
       </div>
 
-      <!-- BARRA STICKY FIEL A LA REFERENCIA: [☰] [🔍] [Tabs horizontales con línea negra activa] -->
+      <!-- BARRA STICKY FIEL A LA REFERENCIA: [Menu] [Buscar] [Tabs horizontales con línea negra activa] -->
       <nav class="pinch-sticky-bar" id="pinch-sticky-bar" aria-label="Categorías del menú">
         <div class="pinch-sticky-row">
           <button type="button" class="pinch-icon-square" id="btn-pinch-cat-drawer" onclick="openPinchCategorySheet()" aria-label="Ver todas las categorías" title="Categorías del menú">
@@ -576,7 +652,7 @@
           <button type="button" class="dd-back-pill" onclick="closeDishDetailModal()" aria-label="Volver al menú">
             ← Menú
           </button>
-          <span class="dd-cat-pill" id="dd-cat-pill">Pinch Kitchen+Bar</span>
+          <span class="dd-cat-pill" id="dd-cat-pill">Escandón</span>
           <button type="button" class="dd-close-circle" onclick="closeDishDetailModal()" aria-label="Cerrar vista ampliada">✕</button>
         </div>
       </div>
@@ -1055,11 +1131,11 @@
         <button type="button" class="ai-quick-chip featured" onclick="runClientAIQuickPrompt('Pide lo de siempre')">
           Pide lo de siempre
         </button>
-        <button type="button" class="ai-quick-chip" onclick="runClientAIQuickPrompt('Quiero 1 Pinch Burger y 1 Mexican Coke')">
-          Pinch Burger + Coke
+        <button type="button" class="ai-quick-chip" onclick="runClientAIQuickPrompt('Quiero 2 Taco de bistec y 1 Hot dog con tocino')">
+          Tacos + Hot Dog
         </button>
-        <button type="button" class="ai-quick-chip" onclick="runClientAIQuickPrompt('Quiero 1 Pinch Nachos y 1 K-town Guac')">
-          Pinch Nachos + Guac
+        <button type="button" class="ai-quick-chip" onclick="runClientAIQuickPrompt('Quiero 1 Gringa de bistec y 1 Alambre de bistec')">
+          Gringa + Alambre
         </button>
         <button type="button" class="ai-quick-chip" onclick="runClientAIQuickPrompt('¿Cuántos puntos tengo?')">
           Mis puntos
@@ -1164,10 +1240,10 @@
           </span>
           <span class="dineos-chef-texts">
             <strong id="dineos-menu-status-title">Selección del chef</strong>
-            <span id="dineos-menu-status-sub">Pinch Bites, Burgers, Entrees y Bebidas</span>
+            <span id="dineos-menu-status-sub">Tacos, Gringas, Alambres y Hot Dogs</span>
           </span>
           <span class="dineos-chef-avatars" id="dineos-chef-thumbs">
-            <span class="dca-count" id="dineos-chef-avail-pill">+42</span>
+            <span class="dca-count" id="dineos-chef-avail-pill">+14</span>
           </span>
         </button>
       </div>
@@ -1341,16 +1417,16 @@
 
                 <!-- Puntos de carrusel verticales en el borde derecho (como en DineOS) -->
                 <div class="dineos-carousel-dots" id="dineos-carousel-dots" aria-label="Cambiar platillo destacado">
-                  <button type="button" class="dcd-dot active" data-dish="pinch_burger" onclick="selectDineOSHeroDish('pinch_burger')" title="Pinch Burger"></button>
-                  <button type="button" class="dcd-dot" data-dish="skirt_steak" onclick="selectDineOSHeroDish('skirt_steak')" title="Black Angus Skirt Steak"></button>
-                  <button type="button" class="dcd-dot" data-dish="cuban_sandwich" onclick="selectDineOSHeroDish('cuban_sandwich')" title="Pinch Cuban Sandwich"></button>
+                  <button type="button" class="dcd-dot active" data-dish="alambre_bistec" onclick="selectDineOSHeroDish('alambre_bistec')" title="Alambre de bistec"></button>
+                  <button type="button" class="dcd-dot" data-dish="taco_bistec" onclick="selectDineOSHeroDish('taco_bistec')" title="Taco de bistec"></button>
+                  <button type="button" class="dcd-dot" data-dish="hotdog_tocino" onclick="selectDineOSHeroDish('hotdog_tocino')" title="Hot dog con tocino"></button>
                 </div>
 
                 <!-- Tipografía superior flotante sobre el lienzo blanco -->
                 <div class="dineos-open-top">
                   <h1 class="dineos-h1">Cocina</h1>
-                  <span class="dineos-yellow-pill" id="dineos-hero-kicker">Platillo insignia</span>
-                  <h2 class="dineos-dish-title" id="dineos-hero-dish-name">Pinch<br/>Burger</h2>
+                  <span class="dineos-yellow-pill" id="dineos-hero-kicker">Especial de la casa</span>
+                  <h2 class="dineos-dish-title" id="dineos-hero-dish-name">Alambre de<br/>Bistec</h2>
                   <div class="dineos-dish-meta" id="dineos-hero-dish-sub">
                     <span class="dineos-star">★</span>
                     <span>4.9</span>
@@ -1600,6 +1676,14 @@
                   <p class="apple-surface-sub">Sienta al cliente y manda sus bebidas al instante</p>
                 </div>
                 <span class="apple-select-pill" id="floor-res-count-pill">0 activas</span>
+              </div>
+              <div class="res-policy-admin-bar">
+                <label for="kds-res-policy-select">Política si el cliente llega tarde a su pre-orden:</label>
+                <select id="kds-res-policy-select" class="modal-input" onchange="setRestaurantReservationLatePolicy(this.value)">
+                  <option value="reheat">Recalentar platillos sin costo al llegar</option>
+                  <option value="strict">Cocina prepara puntual · temperatura bajo responsabilidad del cliente</option>
+                  <option value="remake_fee">Recalentar gratis o volver a preparar con 50% de cargo</option>
+                </select>
               </div>
               <div class="floor-reservations-list" id="floor-reservations-list"></div>
             </div>
@@ -1902,7 +1986,7 @@
               </div>
             </div>
 
-            <div class="history-products-line" id="hist-products">Bites 0 · Burgers 0 · Entrees 0 · Sides 0 · Postres 0 · Bebidas 0</div>
+            <div class="history-products-line" id="hist-products">Tacos 0 · Gringas 0 · Alambres 0 · Hot Dogs 0</div>
 
             <div class="history-days-list" id="hist-days-list">
               <p class="history-empty">Sin ventas registradas este mes</p>
@@ -2074,14 +2158,14 @@
               <button type="button" class="kds-filter" data-inv-filter="Proteínas" onclick="setInventoryFilter('Proteínas')">
                 Proteínas
               </button>
-              <button type="button" class="kds-filter" data-inv-filter="Panadería y Pastas" onclick="setInventoryFilter('Panadería y Pastas')">
-                Panadería y Pastas
+              <button type="button" class="kds-filter" data-inv-filter="Tortillas y Pan" onclick="setInventoryFilter('Tortillas y Pan')">
+                Tortillas y Pan
               </button>
               <button type="button" class="kds-filter" data-inv-filter="Verduras y Salsas" onclick="setInventoryFilter('Verduras y Salsas')">
                 Verduras y Salsas
               </button>
-              <button type="button" class="kds-filter" data-inv-filter="Bebidas" onclick="setInventoryFilter('Bebidas')">
-                Bebidas
+              <button type="button" class="kds-filter" data-inv-filter="Otros" onclick="setInventoryFilter('Otros')">
+                Otros
               </button>
             </div>
             <div class="kds-search-pill inv-search-pill">
@@ -2220,17 +2304,16 @@
       <div class="inv-form-grid">
         <div class="modal-field-block span-2">
           <label class="modal-field-label" for="inv-name-input">NOMBRE DEL INSUMO</label>
-          <input class="modal-input" id="inv-name-input" type="text" placeholder="Ej: Entraña Angus, Aguacate Hass, Pan Brioche..." maxlength="48" />
+          <input class="modal-input" id="inv-name-input" type="text" placeholder="Ej: Bistec de Res, Longaniza, Tortilla de Maíz..." maxlength="48" />
         </div>
 
         <div class="modal-field-block">
           <label class="modal-field-label" for="inv-category-input">CATEGORÍA</label>
           <select class="modal-input inv-select" id="inv-category-input">
-            <option value="Proteínas">Proteínas y Mariscos</option>
-            <option value="Panadería y Pastas">Panadería y Pastas</option>
-            <option value="Verduras y Salsas">Verduras, Quesos y Salsas</option>
-            <option value="Bebidas">Bebidas y Aguas Frescas</option>
-            <option value="Otros">Otros / Repostería</option>
+            <option value="Proteínas">Proteínas</option>
+            <option value="Tortillas y Pan">Tortillas y Pan</option>
+            <option value="Verduras y Salsas">Verduras, Queso y Salsas</option>
+            <option value="Otros">Otros</option>
           </select>
         </div>
 
@@ -2274,32 +2357,18 @@
           <label class="modal-field-label" for="inv-recipe-link-input">VÍNCULO AUTOMÁTICO CON PEDIDOS (RECETA)</label>
           <select class="modal-input inv-select" id="inv-recipe-link-input">
             <option value="manual">Solo inventario manual (sin descuento automático)</option>
-            <option value="pinch_beef_patty">Pinch Burger 8 oz (+ Carne extra)</option>
-            <option value="pinch_angus_steak">Entraña Certified Angus 8 oz</option>
-            <option value="pinch_ribs_pork">Costillar Baby Back / Panceta BBQ</option>
-            <option value="pinch_chicken_thigh">Muslo de Pollo Frito</option>
-            <option value="pinch_cured_meats">Pavo y Jamón Curados en Casa</option>
-            <option value="pinch_seafood">Mariscos (Camarón / Mahi Mahi / Bacalao)</option>
-            <option value="pinch_bacon">Tocino Ahumado (BLT + Extra Tocino)</option>
-            <option value="pinch_eggs">Huevos Orgánicos (+ Extra Huevo)</option>
-            <option value="pinch_brioche">Pan Brioche Artesanal</option>
-            <option value="pinch_cuban_bread">Pan Cubano Hecho en Casa</option>
-            <option value="pinch_pasta">Pasta Tagliatelle &amp; Bucatini</option>
-            <option value="pinch_blue_totopos">Totopos de Maíz Azul</option>
-            <option value="pinch_potatoes">Papas Frescas (Corte en Casa / Puré)</option>
-            <option value="pinch_avocado">Aguacate Hass &amp; Guacamole (+ Extra)</option>
-            <option value="pinch_cheese">Quesos (Suizo / Parmigiano / Chipotle)</option>
-            <option value="pinch_aioli">Alioli Casa, Trufa y Picante (+ Extras)</option>
-            <option value="pinch_guava_bbq">Salsa BBQ de Guayaba (+ Extra)</option>
-            <option value="pinch_greens">Arúgula, Lechuga, Coles y Broccolini</option>
-            <option value="pinch_caramel_onion">Cebollas Caramelizadas y al Mojo</option>
-            <option value="pinch_desserts_base">Repostería Casa (Postres)</option>
-            <option value="drink_agua_jamaica">Bebida · Agua de Jamaica (500 ml)</option>
-            <option value="drink_agua_horchata">Bebida · Agua de Horchata (500 ml)</option>
-            <option value="drink_mexican_coke">Bebida · Mexican Coke (Vidrio 12 oz)</option>
-            <option value="drink_mexican_sprite">Bebida · Mexican Sprite (Vidrio 12 oz)</option>
-            <option value="drink_saratoga">Bebida · Saratoga Sparkling Water</option>
-            <option value="drink_cans_12oz">Bebida · Refrescos en Lata 12 oz</option>
+            <option value="esc_bistec">Bistec (Tacos, Gringa y Alambre de bistec)</option>
+            <option value="esc_longaniza">Longaniza (Tacos, Gringa y Alambre de longaniza)</option>
+            <option value="esc_carne_enchilada">Carne enchilada (Tacos, Gringa y Alambre)</option>
+            <option value="esc_salchicha">Salchicha para Hot Dog</option>
+            <option value="esc_tocino">Tocino ahumado (Hot dog con tocino + extra)</option>
+            <option value="esc_tortilla_maiz">Tortilla de maíz (Tacos y Alambres)</option>
+            <option value="esc_tortilla_harina">Tortilla de harina (Gringas)</option>
+            <option value="esc_pan_hotdog">Pan para Hot Dog</option>
+            <option value="esc_queso">Queso fundido (Tacos con queso, Gringas y Alambres)</option>
+            <option value="esc_pimiento_cebolla">Pimiento y cebolla (Alambres)</option>
+            <option value="esc_verdura_tacos">Cebolla morada, cilantro y salsa (Tacos)</option>
+            <option value="esc_condimentos_hd">Condimentos Hot Dog (Mayo, mostaza, catsup, jitomate, jalapeño)</option>
           </select>
         </div>
 
@@ -2523,77 +2592,332 @@
   </div>
 </div>
 
-<!-- MODAL GLOBAL DE RESERVACIÓN PERSONALIZADA DE MESA + PRE-ORDEN ANTICIPADA -->
+<!-- MODAL GLOBAL DE RESERVACIÓN PASO A PASO (WIZARD 5 PASOS + PASE DE CONFIRMACIÓN) -->
 <div class="modal-overlay" id="reservation-modal-overlay" onclick="closeReservationModal()"></div>
-<div class="modal reservation-modal" id="reservation-modal">
-  <span class="step-label">RESERVACIÓN EN TIEMPO REAL · $0</span>
-  <h3 class="modal-title">Reserva tu Mesa en Pinch</h3>
-  <p class="modal-sub">Elige tu zona, asientos y, si gustas, deja bebidas o entradas listas al llegar.</p>
-
-  <div class="res-form-grid">
-    <div class="modal-field-block">
-      <label class="modal-field-label" for="res-date-input">FECHA</label>
-      <input class="modal-input" id="res-date-input" type="date" />
-    </div>
-    <div class="modal-field-block">
-      <span class="modal-field-label">ASIENTOS</span>
-      <div class="tsc-people-stepper res-seats-stepper">
-        <button type="button" class="tsc-step-btn" onclick="adjustReservationSeats(-1)" aria-label="Menos asientos">−</button>
-        <strong id="res-seats-val">4</strong>
-        <button type="button" class="tsc-step-btn" onclick="adjustReservationSeats(1)" aria-label="Más asientos">+</button>
+<div class="modal reservation-modal" id="reservation-modal" role="dialog" aria-modal="true" aria-labelledby="res-modal-title">
+  <!-- Barra superior fija con Atrás, Progreso en puntos y Cerrar -->
+  <div class="rw-topbar">
+    <button type="button" class="rw-icon-btn hidden" id="rw-btn-back" onclick="prevReservationStep()" aria-label="Paso anterior" title="Volver al paso anterior">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="rw-top-center">
+      <span class="rw-step-kicker" id="rw-step-kicker">PASO 1 DE 5</span>
+      <div class="rw-step-dots" id="rw-step-dots" aria-label="Progreso de reservación">
+        <button type="button" class="rw-dot is-active" data-dot="1" onclick="goReservationStep(1)" aria-label="Paso 1: Fecha y hora"></button>
+        <button type="button" class="rw-dot" data-dot="2" onclick="goReservationStep(2)" aria-label="Paso 2: Asientos"></button>
+        <button type="button" class="rw-dot" data-dot="3" onclick="goReservationStep(3)" aria-label="Paso 3: Zona"></button>
+        <button type="button" class="rw-dot" data-dot="4" onclick="goReservationStep(4)" aria-label="Paso 4: Pre-orden"></button>
+        <button type="button" class="rw-dot" data-dot="5" onclick="goReservationStep(5)" aria-label="Paso 5: Confirmar"></button>
       </div>
     </div>
+    <button type="button" class="rw-icon-btn rw-close-btn" onclick="closeReservationModal()" aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
   </div>
 
-  <div class="modal-field-block">
-    <span class="modal-field-label">HORARIO DISPONIBLE</span>
-    <div class="quick-table-chips" id="res-time-chips">
-      <button type="button" class="table-chip" onclick="selectReservationTime('13:30')">13:30</button>
-      <button type="button" class="table-chip" onclick="selectReservationTime('15:00')">15:00</button>
-      <button type="button" class="table-chip selected" onclick="selectReservationTime('19:30')">19:30</button>
-      <button type="button" class="table-chip" onclick="selectReservationTime('20:30')">20:30</button>
-      <button type="button" class="table-chip" onclick="selectReservationTime('21:30')">21:30</button>
+  <!-- Línea de progreso continua -->
+  <div class="rw-progress-track" aria-hidden="true">
+    <div class="rw-progress-fill" id="rw-progress-fill" style="width: 20%;"></div>
+  </div>
+
+  <!-- Cápsulas interactivas de resumen en vivo -->
+  <div class="rw-summary-strip" id="rw-summary-strip" aria-label="Resumen actual de reserva"></div>
+
+  <!-- Escenario animado paso a paso -->
+  <div class="rw-stage" id="rw-stage">
+
+    <!-- PASO 1: FECHA Y HORA -->
+    <section class="rw-step" id="rw-step-1" data-rstep="1">
+      <div class="rw-head">
+        <h3 class="rw-title" id="res-modal-title">¿Cuándo te esperamos en <span class="brand-escandon">Escandon</span>?</h3>
+        <p class="rw-sub">Selecciona el día y la hora puntual de tu llegada.</p>
+      </div>
+
+      <div class="rw-block">
+        <div class="rw-block-row">
+          <span class="modal-field-label">ELIGE EL DÍA</span>
+          <input class="rw-date-inp" id="res-date-input" type="date" onchange="onReservationDateChange(this.value)" aria-label="Otra fecha" />
+        </div>
+        <div class="rw-quick-dates" id="rw-quick-dates"></div>
+      </div>
+
+      <div class="rw-block">
+        <div class="rw-block-row">
+          <span class="modal-field-label">DESLIZA LA RULETA DE HORA</span>
+          <strong class="rw-time-big-display" id="rw-time-big-display">19:30</strong>
+          <input type="hidden" id="res-custom-time-input" value="19:30" />
+        </div>
+
+        <div class="rw-roulette-box" id="rw-time-roulette">
+          <div class="rw-roulette-fade rw-roulette-fade-top" aria-hidden="true"></div>
+          <div class="rw-roulette-fade rw-roulette-fade-bot" aria-hidden="true"></div>
+          <div class="rw-roulette-lens" id="rw-roulette-lens" aria-hidden="true"></div>
+
+          <div class="rw-roulette-drum" id="rw-wheel-hour" role="listbox" aria-label="Hora"></div>
+          <div class="rw-roulette-colon" aria-hidden="true">:</div>
+          <div class="rw-roulette-drum" id="rw-wheel-min" role="listbox" aria-label="Minutos"></div>
+        </div>
+
+        <div class="rw-quick-slots" id="res-time-chips">
+          <button type="button" class="rw-slot-pill" data-time="13:30" onclick="selectReservationTime('13:30')">Comida · 13:30</button>
+          <button type="button" class="rw-slot-pill" data-time="15:00" onclick="selectReservationTime('15:00')">Tarde · 15:00</button>
+          <button type="button" class="rw-slot-pill selected" data-time="19:30" onclick="selectReservationTime('19:30')">Cena · 19:30</button>
+          <button type="button" class="rw-slot-pill" data-time="21:00" onclick="selectReservationTime('21:00')">Noche · 21:00</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PASO 2: ASIENTOS -->
+    <section class="rw-step hidden" id="rw-step-2" data-rstep="2">
+      <div class="rw-head">
+        <h3 class="rw-title">¿Cuántas personas vienen?</h3>
+        <p class="rw-sub">Preparamos la mesa con el espacio ideal para tu grupo.</p>
+      </div>
+
+      <div class="rw-seat-diagram" id="rw-seat-diagram" aria-hidden="true"></div>
+
+      <div class="rw-giant-stepper">
+        <button type="button" class="rw-step-circle" onclick="adjustReservationSeats(-1)" aria-label="Menos asientos">−</button>
+        <div class="rw-giant-readout">
+          <strong id="res-seats-val" class="rw-giant-num">4</strong>
+          <span id="rw-seats-caption" class="rw-giant-cap">personas</span>
+        </div>
+        <button type="button" class="rw-step-circle" onclick="adjustReservationSeats(1)" aria-label="Más asientos">+</button>
+      </div>
+
+      <div class="rw-party-presets" id="rw-party-presets">
+        <button type="button" class="rw-preset-pill" data-seats="2" onclick="setReservationPartyPreset(2)">2 pers.</button>
+        <button type="button" class="rw-preset-pill active" data-seats="4" onclick="setReservationPartyPreset(4)">4 pers.</button>
+        <button type="button" class="rw-preset-pill" data-seats="6" onclick="setReservationPartyPreset(6)">6 pers.</button>
+        <button type="button" class="rw-preset-pill" data-seats="8" onclick="setReservationPartyPreset(8)">8 pers.</button>
+        <button type="button" class="rw-preset-pill" data-seats="10" onclick="setReservationPartyPreset(10)">10 pers.</button>
+      </div>
+    </section>
+
+    <!-- PASO 3: PREFERENCIA DE LUGAR -->
+    <section class="rw-step hidden" id="rw-step-3" data-rstep="3">
+      <div class="rw-head">
+        <h3 class="rw-title">Elige tu ambiente</h3>
+        <p class="rw-sub">Asignaremos la mejor ubicación disponible en tu zona preferida.</p>
+      </div>
+
+      <div class="rw-zone-grid" id="res-zone-chips">
+        <button type="button" class="rw-zone-card selected" data-zone="Terraza" onclick="selectReservationZone('Terraza')">
+          <span class="rw-zone-check" aria-hidden="true"></span>
+          <span class="rw-zone-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg>
+          </span>
+          <strong>Terraza</strong>
+          <span>Aire libre y ambiente relajado</span>
+        </button>
+
+        <button type="button" class="rw-zone-card" data-zone="Ventana" onclick="selectReservationZone('Ventana')">
+          <span class="rw-zone-check" aria-hidden="true"></span>
+          <span class="rw-zone-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10a7 7 0 0 1 14 0v10"/><line x1="3" y1="20" x2="21" y2="20"/><line x1="12" y1="3" x2="12" y2="20"/><line x1="5" y1="13" x2="19" y2="13"/></svg>
+          </span>
+          <strong>Ventana</strong>
+          <span>Luz natural y vista exterior</span>
+        </button>
+
+        <button type="button" class="rw-zone-card" data-zone="Salón Principal" onclick="selectReservationZone('Salón Principal')">
+          <span class="rw-zone-check" aria-hidden="true"></span>
+          <span class="rw-zone-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="7"/><path d="M7 13a5 5 0 0 1 10 0H7z"/><line x1="5" y1="18" x2="19" y2="18"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="9" y1="22" x2="15" y2="22"/></svg>
+          </span>
+          <strong>Salón Principal</strong>
+          <span>Corazón cálido del restaurante</span>
+        </button>
+
+        <button type="button" class="rw-zone-card" data-zone="Barra" onclick="selectReservationZone('Barra')">
+          <span class="rw-zone-check" aria-hidden="true"></span>
+          <span class="rw-zone-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22h8"/><path d="M12 11v11"/><path d="M5 3h14l-7 8-7-8z"/></svg>
+          </span>
+          <strong>Barra</strong>
+          <span>Frente a coctelería y cocina</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- PASO 4: ¿ALGO LISTO AL LLEGAR? (PRE-ORDEN Y PUNTUALIDAD) -->
+    <section class="rw-step hidden" id="rw-step-4" data-rstep="4">
+      <div class="rw-head">
+        <h3 class="rw-title">¿Dejamos algo listo al llegar?</h3>
+        <p class="rw-sub">Opcional · Elige si prefieres ordenar en mesa o llegar con todo servido.</p>
+      </div>
+
+      <div class="rw-exp-cards" id="res-preorder-mode-tabs" role="tablist">
+        <button type="button" class="res-mode-tab rw-exp-card active" data-rmode="none" onclick="setReservationPreorderMode('none')">
+          <span class="rw-exp-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16"/><path d="M12 10v10"/><path d="M8 20h8"/><path d="M6 10l1.5-4h9L18 10"/></svg>
+          </span>
+          <span class="rw-exp-copy">
+            <strong>Solo mesa</strong>
+            <span>Ordenar al llegar · $0 ahora</span>
+          </span>
+          <span class="rw-exp-radio" aria-hidden="true"></span>
+        </button>
+
+        <button type="button" class="res-mode-tab rw-exp-card" data-rmode="drinks_center" onclick="setReservationPreorderMode('drinks_center')">
+          <span class="rw-exp-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+          </span>
+          <span class="rw-exp-copy">
+            <strong>Bebidas / Centro</strong>
+            <span>Bebidas y entradas listas al sentarte</span>
+          </span>
+          <span class="rw-exp-radio" aria-hidden="true"></span>
+        </button>
+
+        <button type="button" class="res-mode-tab rw-exp-card" data-rmode="full_meal" onclick="setReservationPreorderMode('full_meal')">
+          <span class="rw-exp-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16h18"/><path d="M5 16a7 7 0 0 1 14 0"/><line x1="12" y1="6" x2="12" y2="9"/><line x1="2" y1="19" x2="22" y2="19"/></svg>
+          </span>
+          <span class="rw-exp-copy">
+            <strong>Comida lista</strong>
+            <span>Platillos recién salidos a tu hora exacta</span>
+          </span>
+          <span class="rw-exp-radio" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div id="res-preorder-stage" class="res-preorder-stage hidden">
+        <div class="rw-pre-search-row">
+          <input type="search" id="res-preorder-search" class="modal-input res-pre-search" placeholder="Buscar platillo o bebida del menú..." oninput="onReservationPreorderSearch(this.value)" autocomplete="off" />
+          <span class="rw-preorder-count-pill" id="rw-preorder-count-pill">Sin selección</span>
+        </div>
+        <div class="res-preorder-list" id="res-preorder-list"></div>
+
+        <div class="res-punctuality-box" id="res-punctuality-box">
+          <div class="rpb-title">Aviso de puntualidad (<span id="res-punc-time">19:30</span>)</div>
+          <p class="rpb-desc" id="res-punc-desc"></p>
+          <p class="rpb-policy" id="res-punc-policy"></p>
+          <label class="rpb-accept-row">
+            <input type="checkbox" id="res-accept-policy-chk" />
+            <span>Acepto que mi pre-orden salga puntual a la hora elegida y la política de llegada del restaurante.</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- PASO 5: TUS DATOS Y CONFIRMACIÓN -->
+    <section class="rw-step hidden" id="rw-step-5" data-rstep="5">
+      <div class="rw-head">
+        <h3 class="rw-title">Confirma tu reservación</h3>
+        <p class="rw-sub">Revisa tu resumen e ingresa tus datos para generar tu folio.</p>
+      </div>
+
+      <div class="rw-summary-ticket" id="rw-final-summary-card"></div>
+
+      <div class="res-form-grid">
+        <div class="modal-field-block">
+          <label class="modal-field-label" for="res-name-input">A NOMBRE DE</label>
+          <input class="modal-input" id="res-name-input" type="text" placeholder="Ej: Mariana López" maxlength="40" />
+        </div>
+        <div class="modal-field-block">
+          <label class="modal-field-label" for="res-phone-input">TELÉFONO / WHATSAPP</label>
+          <input class="modal-input" id="res-phone-input" type="tel" placeholder="55 1234 5678" maxlength="20" />
+        </div>
+      </div>
+
+      <div class="modal-field-block">
+        <span class="modal-field-label">OCASIÓN O PETICIÓN ESPECIAL</span>
+        <div class="rw-occasion-chips" id="rw-occasion-chips">
+          <button type="button" class="rw-occ-chip" data-tag="Cumpleaños" onclick="toggleReservationOccasionTag('Cumpleaños')">Cumpleaños</button>
+          <button type="button" class="rw-occ-chip" data-tag="Aniversario" onclick="toggleReservationOccasionTag('Aniversario')">Aniversario</button>
+          <button type="button" class="rw-occ-chip" data-tag="Cena de negocios" onclick="toggleReservationOccasionTag('Cena de negocios')">Cena de negocios</button>
+          <button type="button" class="rw-occ-chip" data-tag="Silla para bebé" onclick="toggleReservationOccasionTag('Silla para bebé')">Silla para bebé</button>
+          <button type="button" class="rw-occ-chip" data-tag="Pet-friendly" onclick="toggleReservationOccasionTag('Pet-friendly')">Pet-friendly</button>
+          <button type="button" class="rw-occ-chip" data-tag="Alergias alimentarias" onclick="toggleReservationOccasionTag('Alergias alimentarias')">Alergias alimentarias</button>
+          <button type="button" class="rw-occ-chip" data-tag="Mesa lejos del ruido" onclick="toggleReservationOccasionTag('Mesa lejos del ruido')">Mesa lejos del ruido</button>
+          <button type="button" class="rw-occ-chip rw-occ-more-btn" id="rw-occ-more-btn" onclick="toggleReservationMoreOccasions()" aria-expanded="false" aria-controls="rw-occasion-more-drawer">
+            <span id="rw-occ-more-label">Más opciones</span>
+            <svg class="rw-occ-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+        </div>
+
+        <div class="rw-occ-drawer" id="rw-occasion-more-drawer" aria-hidden="true">
+          <div class="rw-occ-drawer-inner">
+            <div class="rw-occ-group">
+              <span class="rw-occ-group-title">CELEBRACIONES</span>
+              <div class="rw-occ-group-list">
+                <button type="button" class="rw-occ-chip" data-tag="Graduación" onclick="toggleReservationOccasionTag('Graduación')">Graduación</button>
+                <button type="button" class="rw-occ-chip" data-tag="Compromiso / Pedida" onclick="toggleReservationOccasionTag('Compromiso / Pedida')">Compromiso / Pedida</button>
+                <button type="button" class="rw-occ-chip" data-tag="Despedida" onclick="toggleReservationOccasionTag('Despedida')">Despedida</button>
+                <button type="button" class="rw-occ-chip" data-tag="Primera cita" onclick="toggleReservationOccasionTag('Primera cita')">Primera cita</button>
+                <button type="button" class="rw-occ-chip" data-tag="Reunión familiar" onclick="toggleReservationOccasionTag('Reunión familiar')">Reunión familiar</button>
+                <button type="button" class="rw-occ-chip" data-tag="Postre con vela" onclick="toggleReservationOccasionTag('Postre con vela')">Postre con vela</button>
+              </div>
+            </div>
+
+            <div class="rw-occ-group">
+              <span class="rw-occ-group-title">COMODIDAD Y ACCESIBILIDAD</span>
+              <div class="rw-occ-group-list">
+                <button type="button" class="rw-occ-chip" data-tag="Acceso silla de ruedas" onclick="toggleReservationOccasionTag('Acceso silla de ruedas')">Acceso silla de ruedas</button>
+                <button type="button" class="rw-occ-chip" data-tag="Mesa adultos mayores" onclick="toggleReservationOccasionTag('Mesa adultos mayores')">Adultos mayores</button>
+                <button type="button" class="rw-occ-chip" data-tag="Espacio para carriola" onclick="toggleReservationOccasionTag('Espacio para carriola')">Espacio para carriola</button>
+                <button type="button" class="rw-occ-chip" data-tag="Cerca de enchufe" onclick="toggleReservationOccasionTag('Cerca de enchufe')">Cerca de enchufe</button>
+                <button type="button" class="rw-occ-chip" data-tag="Mesa amplia" onclick="toggleReservationOccasionTag('Mesa amplia')">Mesa amplia</button>
+                <button type="button" class="rw-occ-chip" data-tag="Poca luz / Ambiente íntimo" onclick="toggleReservationOccasionTag('Poca luz / Ambiente íntimo')">Poca luz / Ambiente íntimo</button>
+              </div>
+            </div>
+
+            <div class="rw-occ-group">
+              <span class="rw-occ-group-title">MASCOTAS Y FAMILIA</span>
+              <div class="rw-occ-group-list">
+                <button type="button" class="rw-occ-chip" data-tag="Plato de agua para perro" onclick="toggleReservationOccasionTag('Plato de agua para perro')">Plato de agua para perro</button>
+                <button type="button" class="rw-occ-chip" data-tag="Menú infantil" onclick="toggleReservationOccasionTag('Menú infantil')">Menú infantil</button>
+              </div>
+            </div>
+
+            <div class="rw-occ-group">
+              <span class="rw-occ-group-title">ALIMENTACIÓN Y SERVICIO</span>
+              <div class="rw-occ-group-list">
+                <button type="button" class="rw-occ-chip" data-tag="Opciones veganas / sin gluten" onclick="toggleReservationOccasionTag('Opciones veganas / sin gluten')">Vegano / Sin gluten</button>
+                <button type="button" class="rw-occ-chip" data-tag="Servicio rápido" onclick="toggleReservationOccasionTag('Servicio rápido')">Servicio rápido</button>
+                <button type="button" class="rw-occ-chip" data-tag="Mesa privada / discreta" onclick="toggleReservationOccasionTag('Mesa privada / discreta')">Mesa privada / discreta</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <input class="modal-input" id="res-notes-input" type="text" placeholder="Notas adicionales opcionales..." maxlength="180" oninput="syncReservationOccasionChips()" />
+      </div>
+    </section>
+
+    <!-- PASO 6: PASE DE CONFIRMACIÓN ANIMADO -->
+    <section class="rw-step hidden" id="rw-step-6" data-rstep="6">
+      <div class="rw-pass-card" id="rw-success-card"></div>
+    </section>
+
+  </div>
+
+  <!-- Pie fijo con navegación -->
+  <div class="rw-footer" id="rw-footer">
+    <button type="button" class="btn-cancel rw-btn-sec" id="rw-btn-secondary" onclick="prevReservationStep()">Cancelar</button>
+    <button type="button" class="btn-confirm rw-btn-prim" id="rw-btn-next" onclick="nextReservationStep()">Continuar →</button>
+    <button type="button" class="btn-confirm rw-btn-prim hidden" id="btn-submit-reservation" onclick="submitTableReservation()">Confirmar Reservación</button>
+    <button type="button" class="btn-confirm rw-btn-prim hidden" id="rw-btn-done" onclick="closeReservationModal()">Listo · Volver al menú</button>
+  </div>
+</div>
+
+<!-- MODAL UNIFICADO GROUP (INVITAR / MODO FAMILIA / DIVISIÓN Y PAGOS) -->
+<div class="modal-overlay" id="group-hub-overlay" onclick="closeClientGroupHubModal()"></div>
+<div class="modal group-hub-modal" id="group-hub-modal" role="dialog" aria-modal="true" aria-labelledby="ghm-title">
+  <div class="res-modal-head">
+    <div>
+      <span class="step-label">MESA, FAMILIA Y GRUPOS</span>
+      <h3 class="modal-title" id="ghm-title">Pedido en Grupo &amp; Cuenta</h3>
     </div>
+    <button type="button" class="ai-modal-close-btn" onclick="closeClientGroupHubModal()" aria-label="Cerrar">✕</button>
   </div>
-
-  <div class="modal-field-block">
-    <span class="modal-field-label">PREFERENCIA DE LUGAR</span>
-    <div class="quick-table-chips" id="res-zone-chips">
-      <button type="button" class="table-chip selected" onclick="selectReservationZone('Terraza')">Terraza</button>
-      <button type="button" class="table-chip" onclick="selectReservationZone('Ventana')">Ventana</button>
-      <button type="button" class="table-chip" onclick="selectReservationZone('Salón Principal')">Salón Principal</button>
-      <button type="button" class="table-chip" onclick="selectReservationZone('Barra')">Barra</button>
-    </div>
+  <div class="ghm-tabs" id="ghm-tabs" role="tablist">
+    <button type="button" class="ghm-tab active" data-gtab="group" onclick="switchGroupHubTab('group')">Grupo &amp; Link</button>
+    <button type="button" class="ghm-tab" data-gtab="family" onclick="switchGroupHubTab('family')">Modo Familia</button>
+    <button type="button" class="ghm-tab" data-gtab="pay" onclick="switchGroupHubTab('pay')">Cuenta &amp; Pagos</button>
   </div>
-
-  <div class="res-form-grid">
-    <div class="modal-field-block">
-      <label class="modal-field-label" for="res-name-input">A NOMBRE DE</label>
-      <input class="modal-input" id="res-name-input" type="text" placeholder="Ej: Mariana López" maxlength="40" />
-    </div>
-    <div class="modal-field-block">
-      <label class="modal-field-label" for="res-phone-input">TELÉFONO / WHATSAPP</label>
-      <input class="modal-input" id="res-phone-input" type="tel" placeholder="55 1234 5678" maxlength="20" />
-    </div>
-  </div>
-
-  <div class="modal-field-block">
-    <label class="modal-field-label" for="res-notes-input">OCASIÓN O PREFERENCIA EXTRA (OPCIONAL)</label>
-    <input class="modal-input" id="res-notes-input" type="text" placeholder="Ej: Silla para bebé, mesa tranquila, cumpleaños..." maxlength="80" />
-  </div>
-
-  <div class="res-preorder-box">
-    <div class="res-pre-head">
-      <span class="modal-field-label">PRE-ORDEN AL LLEGAR (BEBIDAS O CENTRO DE MESA)</span>
-      <span class="res-pre-badge">Opcional · Pago anticipado</span>
-    </div>
-    <div class="res-preorder-list" id="res-preorder-list"></div>
-  </div>
-
-  <div class="modal-actions" style="margin-top:12px;">
-    <button type="button" class="btn-cancel" onclick="closeReservationModal()">Cancelar</button>
-    <button type="button" class="btn-confirm" id="btn-submit-reservation" onclick="submitTableReservation()">Confirmar Reservación</button>
-  </div>
+  <div id="group-hub-modal-body" class="group-hub-modal-body"></div>
 </div>
 
 <!-- MODAL DE CONTROL FAMILIAR DEL ANFITRIÓN (PRESUPUESTO, OCULTAR PLATILLOS Y APROBACIÓN PREVIA) -->
@@ -2609,12 +2933,32 @@
   <div id="family-host-modal-body" class="family-host-modal-body"></div>
 </div>
 
+<!-- HOJA DE PERFIL DEMO (@bowlandcrow · ANIMACIÓN MORPH DESDE AVATAR) -->
+<div class="cp-overlay hidden" id="profile-demo-overlay" onclick="closeClientProfileDemo()"></div>
+<aside class="cp-sheet hidden theme-obsidian" id="profile-demo-sheet" role="dialog" aria-modal="true" aria-label="Perfil demo de @bowlandcrow"></aside>
+
+<!-- HOJA INFERIOR DE DATOS INTERACTIVOS DEL ENCABEZADO (FASE D) -->
+<div class="ies-overlay hidden" id="info-egg-overlay" onclick="closeHeaderInfoSheet()"></div>
+<section class="ies-sheet hidden" id="info-egg-sheet" role="dialog" aria-modal="true" aria-label="Información del restaurante"></section>
+
+<!-- CROWED PASSPORT COMPLETO (FASE E · PORTADA + 9 PÁGINAS DEMO) -->
+<div class="pp-overlay hidden" id="passport-demo-overlay" onclick="closeCrowedPassportModal()"></div>
+<div class="pp-modal hidden" id="passport-demo-modal" role="dialog" aria-modal="true" aria-label="Crowed Passport de @bowlandcrow"></div>
+
+<!-- MENÚ LATERAL EXTENSO DE 3 BARRAS (FASE F) -->
+<div class="amd-overlay hidden" id="app-menu-overlay" onclick="closeAppMenuDrawer()"></div>
+<aside class="amd-drawer hidden" id="app-menu-drawer" role="dialog" aria-modal="true" aria-label="Menú principal de Crowed"></aside>
+
 <!-- Sincronización multi-dispositivo en tiempo real -->
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="app.js?v=20261202v57"></script>
-<script src="pro-modules.js?v=20261202v57"></script>
-<script src="client-experience.js?v=20261202v57"></script>
-<script src="skeleton-watch.js?v=20261202v56"></script>
-<script src="dynamic-island.js?v=20261202v56"></script>
+<script src="app.js?v=20261204v77"></script>
+<script src="pro-modules.js?v=20261204v77"></script>
+<script src="client-experience.js?v=20261204v77"></script>
+<script src="crowed-profile.js?v=20261204v77"></script>
+<script src="crowed-info-sheets.js?v=20261204v77"></script>
+<script src="crowed-passport.js?v=20261204v77"></script>
+<script src="crowed-menu.js?v=20261204v77"></script>
+<script src="skeleton-watch.js?v=20261204v77"></script>
+<script src="dynamic-island.js?v=20261204v77"></script>
 </body>
 </html>
