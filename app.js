@@ -975,6 +975,32 @@ function notifyClientIfMyOrderChanged(orderId, prevStatus, newStatus, orderNum) 
 //  MOTOR MULTI-RESTAURANTE (MULTI-TENANT) + SINCRONIZACIÓN
 // ══════════════════════════════════════════════
 const urlParams = new URLSearchParams(window.location.search);
+const RESERVED_HUB_SUBDOMAINS = ['www', 'app', 'negocios', 'contratar', 'business', 'auth', 'hub', 'demo'];
+
+function getSubdomainTenantSlug() {
+  const host = (window.location.hostname || '').toLowerCase();
+  if (
+    !host ||
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    /^\d+\.\d+\.\d+\.\d+$/.test(host) ||
+    host.endsWith('.github.io') ||
+    host.endsWith('.pages.dev') ||
+    host.endsWith('.vercel.app') ||
+    host.endsWith('.netlify.app')
+  ) {
+    return '';
+  }
+
+  const parts = host.split('.');
+  if (parts.length >= 3) {
+    const sub = parts[0].replace(/[^a-z0-9_-]/g, '');
+    if (sub && !RESERVED_HUB_SUBDOMAINS.includes(sub)) {
+      return sub === 'escandon-main' ? 'escandon' : sub;
+    }
+  }
+  return '';
+}
 
 function resolveTenantId() {
   // 1. Parámetro explícito en URL (?restaurante=tacos-rey, ?r=tacos-rey, ?sucursal=tacos-rey)
@@ -990,22 +1016,30 @@ function resolveTenantId() {
     return fromParam === 'escandon-main' ? 'escandon' : fromParam;
   }
 
-  // 2. Subdominio dinámico (ej: tacosrey.restaurantos.com → 'tacosrey')
-  const host = (window.location.hostname || '').toLowerCase();
-  if (
-    host &&
-    host !== 'localhost' &&
-    host !== '127.0.0.1' &&
-    !host.endsWith('.github.io')
-  ) {
-    const parts = host.split('.');
-    if (parts.length >= 3 && parts[0] !== 'www') {
-      const sub = parts[0].replace(/[^a-z0-9_-]/g, '');
-      if (sub) return sub;
-    }
-  }
+  // 2. Subdominio dinámico (ej: escandon.crowed.app → 'escandon')
+  const fromSub = getSubdomainTenantSlug();
+  if (fromSub) return fromSub;
 
   return 'escandon';
+}
+
+function shouldStartInCrowedHub() {
+  const vistaParam = (urlParams.get('vista') || urlParams.get('view') || window.location.hash.replace('#', '')).toLowerCase();
+  if (vistaParam === 'hub' || vistaParam === 'inicio' || vistaParam === 'home') return true;
+  if (vistaParam === 'menu' || vistaParam === 'client' || vistaParam === 'cliente') return false;
+
+  const hasExplicitTenant = !!(
+    urlParams.get('restaurante') ||
+    urlParams.get('r') ||
+    urlParams.get('tenant') ||
+    urlParams.get('sucursal')
+  );
+  if (hasExplicitTenant) return false;
+  if (urlParams.get('mesa') || urlParams.get('modo') || urlParams.get('mode') || urlParams.get('invita') || urlParams.get('invite')) {
+    return false;
+  }
+  if (getSubdomainTenantSlug()) return false;
+  return true;
 }
 
 function formatSlugAsTitle(slug) {
@@ -1696,21 +1730,82 @@ function loadPersistedOrders({ keepTracked = false } = {}) {
 //  NAVEGACIÓN DE VISTAS Y SEGURIDAD PIN KDS (12345)
 // ══════════════════════════════════════════════
 function showView(view) {
-  const resolved = view === 'kitchen' ? 'kitchen' : 'client';
+  const resolved = view === 'kitchen' ? 'kitchen' : (view === 'hub' ? 'hub' : 'client');
   currentView = resolved;
+  const hubEl     = document.getElementById('view-crowed-hub');
   const clientEl  = document.getElementById('view-client');
   const kitchenEl = document.getElementById('view-kitchen');
+  if (hubEl)     hubEl.classList.add('hidden');
   if (clientEl)  clientEl.classList.add('hidden');
   if (kitchenEl) kitchenEl.classList.add('hidden');
 
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('crowed-hub-active', resolved === 'hub');
+  }
+
   if (resolved === 'kitchen') {
     if (kitchenEl) kitchenEl.classList.remove('hidden');
+    applyTenantBranding();
     initKitchenView();
+  } else if (resolved === 'hub') {
+    if (hubEl) hubEl.classList.remove('hidden');
+    if (typeof document !== 'undefined') {
+      document.title = 'Crowed — Tu perfil y restaurantes';
+    }
+    if (window.CrowedHub && typeof window.CrowedHub.render === 'function') {
+      window.CrowedHub.render();
+    }
   } else {
     if (clientEl) clientEl.classList.remove('hidden');
+    applyTenantBranding();
     initClientView();
   }
 }
+
+window.openCrowedHub = function () {
+  showView('hub');
+};
+
+window.openRestaurantFromHub = function (slug, opts) {
+  const targetSlug = String(slug || 'escandon').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'escandon';
+  const options = opts || {};
+  if (window.CrowedHub && typeof window.CrowedHub.closeScanSheet === 'function') {
+    window.CrowedHub.closeScanSheet(true);
+  }
+
+  if (targetSlug === tenantId) {
+    if (options.table) {
+      const mesa = normalizeMesaInputParam(options.table);
+      if (mesa) {
+        presetTableFromURL = mesa;
+        try { localStorage.setItem(storageKey('last-table'), mesa); } catch (e) {}
+        try { sessionStorage.setItem(storageKey('unified-seated-table'), mesa); } catch (e) {}
+        try { sessionStorage.setItem(storageKey('unified-mode-chosen'), 'dine_in'); } catch (e) {}
+      }
+      setFulfillmentMode('dine_in');
+    } else if (options.mode) {
+      setFulfillmentMode(options.mode);
+    }
+
+    if (options.tracker) {
+      clientMode = 'tracker';
+    } else if (clientMode === 'tracker') {
+      clientMode = 'menu';
+    }
+    showView('client');
+    return;
+  }
+
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.set('restaurante', targetSlug);
+  nextUrl.searchParams.delete('vista');
+  nextUrl.searchParams.delete('view');
+  if (options.table) {
+    const mesa = normalizeMesaInputParam(options.table);
+    if (mesa) nextUrl.searchParams.set('mesa', mesa);
+  }
+  window.location.href = nextUrl.toString();
+};
 
 function handleClientBack() {
   if (clientMode === 'tracker') {
@@ -14074,6 +14169,11 @@ function closeDishDetailModal() {
       ? chosenRemote
       : 'delivery';
     setFulfillmentMode(initialMode);
+  }
+
+  if (shouldStartInCrowedHub()) {
+    showView('hub');
+    return;
   }
 
   // Si el cliente recarga mientras espera su pedido activo y no abrió un link de modo distinto, ir directo al rastreador

@@ -466,9 +466,18 @@
   }
 
   function computeMorphVars(sheet) {
+    if (!sheet) return;
     var btn = document.getElementById('btn-client-avatar');
-    if (!btn || !sheet) return;
-    var btnRect = btn.getBoundingClientRect();
+    var btnRect = btn ? btn.getBoundingClientRect() : null;
+    if (!btnRect || btnRect.width === 0) {
+      var hubBtn = document.getElementById('chub-hero-avatar');
+      btnRect = hubBtn ? hubBtn.getBoundingClientRect() : null;
+    }
+    if (!btnRect || btnRect.width === 0) {
+      sheet.style.setProperty('--cp-morph-dx', '0px');
+      sheet.style.setProperty('--cp-morph-dy', '0px');
+      return;
+    }
     var btnCx = btnRect.left + btnRect.width / 2;
     var btnCy = btnRect.top + btnRect.height / 2;
     var sheetCx = window.innerWidth / 2;

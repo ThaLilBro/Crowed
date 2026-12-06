@@ -223,6 +223,9 @@
     if (typeof window.renderStorefront === 'function') {
       window.renderStorefront();
     }
+    if (window.CrowedHub && typeof window.CrowedHub.render === 'function') {
+      window.CrowedHub.render();
+    }
   }
 
   function fetchCloudProfile(uid) {

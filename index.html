@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261206v81" />
-  <link rel="stylesheet" href="pro-modules.css?v=20261206v81" />
+  <link rel="stylesheet" href="style.css?v=20261206v82" />
+  <link rel="stylesheet" href="pro-modules.css?v=20261206v82" />
 </head>
 <body class="apple-warm-theme">
 
@@ -21,6 +21,9 @@
     <span class="push-message" id="push-message">Tu pedido está en preparación</span>
   </div>
 </div>
+
+<!-- VISTA PRINCIPAL SOCIAL HUB CROWED (crowed.app) -->
+<div id="view-crowed-hub" class="view hidden crowed-hub-view" aria-label="Crowed Hub"></div>
 
 <!-- VISTA CLIENTE (MENÚ INTERACTIVO PINCH KITCHEN+BAR · MOBILE-FIRST) -->
 <div id="view-client" class="view hidden guest-clean-mode">
@@ -43,7 +46,7 @@
       </button>
     </div>
 
-    <div class="nav-brand-center client-brand-minimal">
+    <div class="nav-brand-center client-brand-minimal" role="button" tabindex="0" onclick="if(typeof openCrowedHub==='function')openCrowedHub()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();if(typeof openCrowedHub==='function')openCrowedHub();}" title="Volver a Crowed Hub">
       <img src="assets/crowed-logo.png?v=20261124v46" alt="Crowed" class="client-crowed-mark" />
       <div class="client-crowed-brand-row">
         <span class="client-crowed-wordmark">Crowed</span>
@@ -3014,19 +3017,24 @@
 <div class="ca-overlay hidden" id="crowed-auth-overlay" onclick="if(window.CrowedAuth)CrowedAuth.closeModal()"></div>
 <div class="ca-modal hidden" id="crowed-auth-modal" role="dialog" aria-modal="true" aria-label="Cuenta Crowed"></div>
 
+<!-- HOJA SCAN TO ORDER (FASE 2 · PREPARADA PARA CÁMARA QR FASE 3) -->
+<div class="cs-overlay hidden" id="crowed-scan-overlay" onclick="if(window.CrowedHub)CrowedHub.closeScanSheet()"></div>
+<section class="cs-sheet hidden" id="crowed-scan-sheet" role="dialog" aria-modal="true" aria-label="Scan to order"></section>
+
 <!-- Sincronización multi-dispositivo y Firebase Auth -->
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="app.js?v=20261206v81"></script>
-<script src="pro-modules.js?v=20261206v81"></script>
-<script src="client-experience.js?v=20261206v81"></script>
-<script src="crowed-auth.js?v=20261206v81"></script>
-<script src="crowed-profile.js?v=20261206v81"></script>
-<script src="crowed-info-sheets.js?v=20261206v81"></script>
-<script src="crowed-passport.js?v=20261206v81"></script>
-<script src="crowed-menu.js?v=20261206v81"></script>
-<script src="skeleton-watch.js?v=20261206v81"></script>
-<script src="dynamic-island.js?v=20261206v81"></script>
+<script src="app.js?v=20261206v83"></script>
+<script src="pro-modules.js?v=20261206v82"></script>
+<script src="client-experience.js?v=20261206v82"></script>
+<script src="crowed-auth.js?v=20261206v82"></script>
+<script src="crowed-profile.js?v=20261206v82"></script>
+<script src="crowed-info-sheets.js?v=20261206v82"></script>
+<script src="crowed-passport.js?v=20261206v82"></script>
+<script src="crowed-menu.js?v=20261206v82"></script>
+<script src="crowed-hub.js?v=20261206v83"></script>
+<script src="skeleton-watch.js?v=20261206v82"></script>
+<script src="dynamic-island.js?v=20261206v82"></script>
 </body>
 </html>
