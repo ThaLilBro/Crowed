@@ -20,6 +20,14 @@ const CLOUD_CONFIG = {
   ],
   // Base de datos en la nube (Firebase Realtime Database)
   firebaseDatabaseURL: 'https://escandon-taquerias-default-rtdb.firebaseio.com/',
+  // Firebase Authentication (Proyecto Crowed · crowedapp)
+  firebaseAuthConfig: {
+    apiKey: 'AIzaSyBaMSvBY0-YH_rqVACaCvn-Uxug33fXYBE',
+    authDomain: 'crowedapp.firebaseapp.com',
+    databaseURL: 'https://escandon-taquerias-default-rtdb.firebaseio.com/',
+    projectId: 'crowedapp',
+    appId: '1:266286033900:web:2e19906e89c6c2093baec9',
+  },
 };
 
 // Catálogo de inquilinos (Multi-Tenant SaaS). Cualquier slug nuevo también se aísla automáticamente.
@@ -1735,6 +1743,7 @@ function verifyKDSPin() {
     initQRGeneratorView();
     checkAndNotifyNewServiceCalls();
     renderDailySales();
+    playKDSIntroChoreography({ force: true });
     startClock();
     startTimers();
     retryUnsyncedCloud();
@@ -5141,6 +5150,165 @@ function showToast(msg) {
 // ══════════════════════════════════════════════
 let clockInterval = null;
 let timerInterval = null;
+let kdsIntroPlayedThisBoot = false;
+let kdsIntroCleanupTimer = null;
+let kdsIntroIrisRaf = null;
+let kdsIntroCountRaf = null;
+
+function animateKDSIntroNumbers(delayMs = 1120, durationMs = 1080) {
+  if (kdsIntroCountRaf) {
+    cancelAnimationFrame(kdsIntroCountRaf);
+    kdsIntroCountRaf = null;
+  }
+  setTimeout(() => {
+    const specs = [
+      { id: 'kds-kpi-active', pad: true, money: false },
+      { id: 'dineos-kpi-avail', pad: true, money: false },
+      { id: 'dineos-kpi-low-stock', pad: true, money: false },
+      { id: 'dineos-units-sold', pad: false, money: false },
+      { id: 'dineos-obs-total-num', pad: false, money: false },
+      { id: 'dineos-gauge-total', pad: false, money: false },
+      { id: 'kds-kpi-sales', pad: false, money: true },
+    ];
+    const targets = specs.map(sp => {
+      const el = document.getElementById(sp.id);
+      if (!el) return null;
+      const raw = String(el.textContent || '').replace(/[^0-9.]/g, '');
+      const val = Number(raw) || 0;
+      return { ...sp, el, val };
+    }).filter(Boolean);
+
+    if (!targets.length) return;
+    const t0 = performance.now();
+    const step = (now) => {
+      const p = Math.min(1, Math.max(0, (now - t0) / durationMs));
+      const ease = 1 - Math.pow(1 - p, 3.6);
+      targets.forEach(t => {
+        const cur = Math.round(t.val * ease);
+        if (t.money) {
+          t.el.textContent = formatMoney(cur);
+        } else if (t.pad) {
+          t.el.textContent = pad2(cur);
+        } else {
+          t.el.textContent = String(cur);
+        }
+      });
+      if (p < 1) {
+        kdsIntroCountRaf = requestAnimationFrame(step);
+      } else {
+        kdsIntroCountRaf = null;
+        if (typeof renderKDSLiveKPIs === 'function') renderKDSLiveKPIs();
+      }
+    };
+    kdsIntroCountRaf = requestAnimationFrame(step);
+  }, delayMs);
+}
+
+function playKDSIntroChoreography(opts = {}) {
+  const force = Boolean(opts && opts.force);
+  if (kdsIntroPlayedThisBoot && !force) return;
+  const unlockedEl = document.getElementById('kds-unlocked-content');
+  const curtainEl  = document.getElementById('kds-intro-curtain');
+  if (!unlockedEl) return;
+
+  kdsIntroPlayedThisBoot = true;
+
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (curtainEl) curtainEl.classList.add('hidden');
+    unlockedEl.classList.remove('kds-intro-active');
+    return;
+  }
+
+  const labelEl = document.getElementById('kds-intro-tenant-label');
+  if (labelEl) {
+    const profile = typeof getActiveTenantProfile === 'function' ? getActiveTenantProfile() : null;
+    const restTitle = profile && profile.name ? profile.name : 'Cocina';
+    labelEl.textContent = `${restTitle} · Cocina en vivo`;
+  }
+
+  if (kdsIntroCleanupTimer) {
+    clearTimeout(kdsIntroCleanupTimer);
+    kdsIntroCleanupTimer = null;
+  }
+  if (kdsIntroIrisRaf) {
+    cancelAnimationFrame(kdsIntroIrisRaf);
+    kdsIntroIrisRaf = null;
+  }
+
+  const holeEl = document.getElementById('kds-iris-hole');
+  const rimEl  = document.getElementById('kds-iris-rim');
+  const haloEl = document.getElementById('kds-iris-halo');
+  if (holeEl) holeEl.setAttribute('r', '0');
+  if (rimEl)  { rimEl.setAttribute('r', '0'); rimEl.setAttribute('opacity', '0'); }
+  if (haloEl) { haloEl.setAttribute('r', '0'); haloEl.setAttribute('opacity', '0'); }
+
+  unlockedEl.classList.remove('kds-intro-active');
+  if (curtainEl) {
+    curtainEl.classList.remove('hidden', 'is-running', 'is-pass-through');
+  }
+  void unlockedEl.offsetWidth;
+
+  unlockedEl.classList.add('kds-intro-active');
+  if (curtainEl) {
+    curtainEl.classList.add('is-running');
+  }
+
+  // Disparo sincronizado del reloj mecánico (gira engranes y manecillas hasta la hora real)
+  if (window.CrowedSkeletonWatch && typeof window.CrowedSkeletonWatch.triggerCalibrationSpin === 'function') {
+    window.CrowedSkeletonWatch.triggerCalibrationSpin(1020);
+  }
+  animateKDSIntroNumbers(1120, 1080);
+
+  // Acto 2: Apertura Iris Circular en SVG (1000ms -> 1920ms) a 60-120fps
+  const irisStartDelay = 1000;
+  const irisDuration   = 920;
+  const maxRadius      = 1280;
+  const bootTime       = performance.now();
+
+  const tickIris = (now) => {
+    const elapsed = now - bootTime;
+    if (elapsed < irisStartDelay) {
+      kdsIntroIrisRaf = requestAnimationFrame(tickIris);
+      return;
+    }
+    if (curtainEl && !curtainEl.classList.contains('is-pass-through')) {
+      curtainEl.classList.add('is-pass-through');
+    }
+    const t = Math.min(1, (elapsed - irisStartDelay) / irisDuration);
+    // Curva cinematográfica de apertura de lente: arranque suave + expansión veloz
+    const ease = t < 0.22
+      ? 2.2 * t * t
+      : 1 - Math.pow(1 - t, 3.3);
+    const r = (maxRadius * Math.min(1, ease)).toFixed(1);
+    const rimOpacity = t < 0.12 ? (t / 0.12) : Math.max(0, 1 - Math.pow((t - 0.12) / 0.88, 1.8));
+
+    if (holeEl) holeEl.setAttribute('r', r);
+    if (rimEl) {
+      rimEl.setAttribute('r', r);
+      rimEl.setAttribute('opacity', rimOpacity.toFixed(3));
+    }
+    if (haloEl) {
+      haloEl.setAttribute('r', r);
+      haloEl.setAttribute('opacity', (rimOpacity * 0.85).toFixed(3));
+    }
+
+    if (t < 1) {
+      kdsIntroIrisRaf = requestAnimationFrame(tickIris);
+    } else {
+      kdsIntroIrisRaf = null;
+    }
+  };
+  kdsIntroIrisRaf = requestAnimationFrame(tickIris);
+
+  kdsIntroCleanupTimer = setTimeout(() => {
+    unlockedEl.classList.remove('kds-intro-active');
+    if (curtainEl) {
+      curtainEl.classList.remove('is-running', 'is-pass-through');
+      curtainEl.classList.add('hidden');
+    }
+    kdsIntroCleanupTimer = null;
+  }, 2620);
+}
 
 function initKitchenView() {
   loadPersistedOrders();
@@ -5157,6 +5325,7 @@ function initKitchenView() {
     renderKDSServiceAlerts();
     checkAndNotifyNewServiceCalls();
     renderDailySales();
+    playKDSIntroChoreography();
     startClock();
     startTimers();
     retryUnsyncedCloud();

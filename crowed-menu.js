@@ -123,13 +123,31 @@
       ? proReservations.filter(function (r) { return r && r.status === 'confirmed'; }).length
       : 0;
     var unpaidSplits = menuState.splits.filter(function (s) { return !s.settled; }).length;
+    var authProf = (window.CrowedAuth && typeof window.CrowedAuth.getActiveProfile === 'function')
+      ? window.CrowedAuth.getActiveProfile()
+      : null;
+
+    var profileStripHtml = authProf
+      ? '<div class="amd-profile-strip" onclick="closeAppMenuDrawer();if(typeof openClientProfileDemo===\'function\')openClientProfileDemo();">' +
+          '<div class="amd-ps-av"><img src="' + esc(authProf.photoURL || 'assets/crowed-logo.png?v=20261124v46') + '" alt="' + esc(authProf.username) + '" /></div>' +
+          '<div class="amd-ps-copy"><strong>' + esc(authProf.displayName) + ' · ' + esc(authProf.username) + '</strong><span>Cuenta activa · Passport ' + esc(authProf.passportCode) + '</span></div>' +
+          '<span class="amd-row-chev" aria-hidden="true">' + CM_SVG.chev + '</span>' +
+        '</div>'
+      : '<div class="amd-profile-strip is-cta" onclick="closeAppMenuDrawer();if(window.CrowedAuth){CrowedAuth.openModal(\'login\');}else if(typeof openClientProfileDemo===\'function\'){openClientProfileDemo();}">' +
+          '<div class="amd-ps-av"><img src="assets/crowed-logo.png?v=20261124v46" alt="Crowed" /></div>' +
+          '<div class="amd-ps-copy"><strong>Iniciar sesión o crear cuenta</strong><span>Guarda tus puntos, pedidos y Crowed Passport con Google o correo</span></div>' +
+          '<span class="amd-row-chev" aria-hidden="true">' + CM_SVG.chev + '</span>' +
+        '</div>';
 
     return (
-      '<div class="amd-profile-strip" onclick="closeAppMenuDrawer();if(typeof openClientProfileDemo===\'function\')openClientProfileDemo();">' +
-        '<div class="amd-ps-av"><img src="assets/crowed-logo.png?v=20261124v46" alt="@bowlandcrow" /></div>' +
-        '<div class="amd-ps-copy"><strong>Bowl &amp; Crow · @bowlandcrow</strong><span>Perfil demo · Nivel Gourmet · Passport CRW-000123</span></div>' +
-        '<span class="amd-row-chev" aria-hidden="true">' + CM_SVG.chev + '</span>' +
-      '</div>' +
+      profileStripHtml +
+
+      (authProf
+        ? '<div class="amd-auth-quick-bar">' +
+            '<button type="button" class="amd-btn-ghost" onclick="closeAppMenuDrawer();if(window.CrowedAuth)CrowedAuth.openModal(\'edit\');">Editar perfil</button>' +
+            '<button type="button" class="amd-btn-ghost is-danger" onclick="if(window.CrowedAuth)CrowedAuth.signOut();">Cerrar sesión</button>' +
+          '</div>'
+        : '') +
 
       (activeOrd
         ? '<button type="button" class="amd-live-order-card" onclick="closeAppMenuDrawer();if(typeof openActiveTracker===\'function\')openActiveTracker();">' +

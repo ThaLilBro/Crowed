@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261204v77" />
-  <link rel="stylesheet" href="pro-modules.css?v=20261204v77" />
+  <link rel="stylesheet" href="style.css?v=20261206v81" />
+  <link rel="stylesheet" href="pro-modules.css?v=20261206v81" />
 </head>
 <body class="apple-warm-theme">
 
@@ -1211,6 +1211,67 @@
 
   <!-- PANEL DE COMANDAS KDS & DASHBOARD (Visible tras desbloquear PIN) -->
   <div id="kds-unlocked-content" class="kds-unlocked-content hidden">
+
+    <!-- COREOGRAFÍA DE ENTRADA KDS (OBSIDIAN IRIS + STUDIO HORIZON · 2.5s) -->
+    <div id="kds-intro-curtain" class="kds-intro-curtain hidden no-print" aria-hidden="true">
+      <svg class="kds-intro-iris-svg" id="kds-intro-iris-svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="kds-obsidian-bg" cx="50%" cy="50%" r="70%">
+            <stop offset="0%" stop-color="#13151f" />
+            <stop offset="52%" stop-color="#090a0f" />
+            <stop offset="100%" stop-color="#050508" />
+          </radialGradient>
+          <linearGradient id="kds-iris-rim-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fef08a" />
+            <stop offset="48%" stop-color="#fb923c" />
+            <stop offset="100%" stop-color="#ea580c" />
+          </linearGradient>
+          <mask id="kds-iris-mask">
+            <rect x="-400" y="-400" width="2400" height="1800" fill="#ffffff" />
+            <circle id="kds-iris-hole" cx="800" cy="500" r="0" fill="#000000" />
+          </mask>
+        </defs>
+        <g mask="url(#kds-iris-mask)">
+          <rect x="-400" y="-400" width="2400" height="1800" fill="url(#kds-obsidian-bg)" />
+          <circle cx="800" cy="500" r="240" fill="none" stroke="rgba(255,255,255,0.035)" stroke-width="1" />
+          <circle cx="800" cy="500" r="410" fill="none" stroke="rgba(255,255,255,0.025)" stroke-width="1" stroke-dasharray="4 8" />
+          <line x1="0" y1="500" x2="1600" y2="500" stroke="rgba(255,255,255,0.03)" stroke-width="1" />
+          <line x1="800" y1="0" x2="800" y2="1000" stroke="rgba(255,255,255,0.025)" stroke-width="1" />
+        </g>
+        <circle id="kds-iris-halo" cx="800" cy="500" r="0" fill="none" stroke="rgba(251,146,60,0.28)" stroke-width="28" opacity="0" />
+        <circle id="kds-iris-rim" cx="800" cy="500" r="0" fill="none" stroke="url(#kds-iris-rim-grad)" stroke-width="3.2" opacity="0" />
+      </svg>
+
+      <!-- Haz de luz horizontal Studio Horizon -->
+      <div class="kds-intro-horizon-stage">
+        <div class="kds-intro-ambient"></div>
+        <div class="kds-intro-horizon-beam">
+          <span class="kds-intro-horizon-flare"></span>
+        </div>
+      </div>
+
+      <!-- Emblema central Obsidiana + Anillos de calibración -->
+      <div class="kds-intro-center">
+        <div class="kds-intro-emblem-wrap">
+          <svg class="kds-intro-orbit" viewBox="0 0 124 124" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="62" cy="62" r="57" stroke="rgba(255,255,255,0.08)" stroke-width="1.2" />
+            <circle class="kds-intro-orbit-inner" cx="62" cy="62" r="48" stroke="rgba(251,191,36,0.28)" stroke-width="1" stroke-dasharray="3 6" />
+            <circle class="kds-intro-orbit-arc" cx="62" cy="62" r="57" stroke="url(#kds-iris-rim-grad)" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+          <div class="kds-intro-squircle">
+            <img src="assets/crowed-logo.png?v=20261124v46" alt="" class="kds-intro-logo" />
+          </div>
+        </div>
+        <div class="kds-intro-wordmark">CROWED</div>
+        <div class="kds-intro-pill">
+          <span class="kds-intro-dot"></span>
+          <span id="kds-intro-tenant-label">Cocina en vivo · Calibrando sistema</span>
+        </div>
+        <div class="kds-intro-track">
+          <span class="kds-intro-bar"></span>
+        </div>
+      </div>
+    </div>
 
     <!-- BARRA SUPERIOR MINIMALISTA RÉPLICA EXACTA DINEOS -->
     <header class="dineos-topbar no-print">
@@ -2949,16 +3010,23 @@
 <div class="amd-overlay hidden" id="app-menu-overlay" onclick="closeAppMenuDrawer()"></div>
 <aside class="amd-drawer hidden" id="app-menu-drawer" role="dialog" aria-modal="true" aria-label="Menú principal de Crowed"></aside>
 
-<!-- Sincronización multi-dispositivo en tiempo real -->
+<!-- MODAL DE CUENTA REAL CROWED (GOOGLE / CORREO / RECUPERACIÓN / EDICIÓN DE PERFIL) -->
+<div class="ca-overlay hidden" id="crowed-auth-overlay" onclick="if(window.CrowedAuth)CrowedAuth.closeModal()"></div>
+<div class="ca-modal hidden" id="crowed-auth-modal" role="dialog" aria-modal="true" aria-label="Cuenta Crowed"></div>
+
+<!-- Sincronización multi-dispositivo y Firebase Auth -->
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="app.js?v=20261204v77"></script>
-<script src="pro-modules.js?v=20261204v77"></script>
-<script src="client-experience.js?v=20261204v77"></script>
-<script src="crowed-profile.js?v=20261204v77"></script>
-<script src="crowed-info-sheets.js?v=20261204v77"></script>
-<script src="crowed-passport.js?v=20261204v77"></script>
-<script src="crowed-menu.js?v=20261204v77"></script>
-<script src="skeleton-watch.js?v=20261204v77"></script>
-<script src="dynamic-island.js?v=20261204v77"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="app.js?v=20261206v81"></script>
+<script src="pro-modules.js?v=20261206v81"></script>
+<script src="client-experience.js?v=20261206v81"></script>
+<script src="crowed-auth.js?v=20261206v81"></script>
+<script src="crowed-profile.js?v=20261206v81"></script>
+<script src="crowed-info-sheets.js?v=20261206v81"></script>
+<script src="crowed-passport.js?v=20261206v81"></script>
+<script src="crowed-menu.js?v=20261206v81"></script>
+<script src="skeleton-watch.js?v=20261206v81"></script>
+<script src="dynamic-island.js?v=20261206v81"></script>
 </body>
 </html>

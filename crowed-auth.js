@@ -1,0 +1,1002 @@
+(function () {
+  'use strict';
+
+  var STORAGE_WEB_CONFIG_KEY = 'crowed-firebase-web-config';
+  var STORAGE_PROFILE_KEY = 'crowed-auth-profile-v1';
+  var DEFAULT_RTDB_URL = 'https://escandon-taquerias-default-rtdb.firebaseio.com';
+
+  var CA_SVG = {
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    googleColor: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
+  };
+
+  var ALLERGY_OPTIONS = [
+    'Sin cebolla',
+    'Sin cilantro',
+    'Sin lácteos',
+    'Sin gluten',
+    'Sin picante',
+    'Sin nueces'
+  ];
+
+  var authState = {
+    view: 'login', // 'login' | 'register' | 'reset' | 'edit' | 'firebase_setup'
+    isOpen: false,
+    busy: false,
+    error: '',
+    notice: '',
+    firebaseApp: null,
+    firebaseAuth: null,
+    firebaseUser: null,
+    profile: null,
+    isLocalSession: false,
+    needsHandleOnboarding: false,
+    pendingDraft: {
+      name: '',
+      username: '',
+      email: ''
+    }
+  };
+
+  var closeTimer = null;
+
+  function esc(v) {
+    if (typeof window.escapeHTML === 'function') return window.escapeHTML(v);
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getFirebaseConfig() {
+    var base = (typeof CLOUD_CONFIG !== 'undefined' && CLOUD_CONFIG && CLOUD_CONFIG.firebaseAuthConfig)
+      ? CLOUD_CONFIG.firebaseAuthConfig
+      : {};
+    var saved = {};
+    try {
+      var raw = localStorage.getItem(STORAGE_WEB_CONFIG_KEY);
+      if (raw) saved = JSON.parse(raw) || {};
+    } catch (e) {}
+
+    var dbUrl = saved.databaseURL || base.databaseURL || (typeof CLOUD_CONFIG !== 'undefined' && CLOUD_CONFIG.firebaseDatabaseURL) || DEFAULT_RTDB_URL;
+    dbUrl = String(dbUrl || DEFAULT_RTDB_URL).trim().replace(/\/$/, '');
+
+    return {
+      apiKey: String(saved.apiKey || base.apiKey || '').trim(),
+      authDomain: String(saved.authDomain || base.authDomain || 'crowedapp.firebaseapp.com').trim(),
+      databaseURL: dbUrl,
+      projectId: String(saved.projectId || base.projectId || 'crowedapp').trim(),
+      appId: String(saved.appId || base.appId || '').trim()
+    };
+  }
+
+  function isFirebaseConfigured() {
+    var cfg = getFirebaseConfig();
+    return Boolean(cfg.apiKey && cfg.apiKey.length >= 20);
+  }
+
+  function getRtdbBaseUrl() {
+    return getFirebaseConfig().databaseURL;
+  }
+
+  function normalizeUsername(raw, fallbackName) {
+    var clean = String(raw || '').trim().toLowerCase();
+    if (clean.indexOf('@') === 0) clean = clean.slice(1);
+    clean = clean
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9_]/g, '');
+
+    if (!clean && fallbackName) {
+      clean = String(fallbackName || '')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9_]/g, '');
+    }
+    if (!clean) clean = 'comensal';
+    if (clean.length < 3) clean = (clean + 'crw').slice(0, 5);
+    clean = clean.slice(0, 20);
+    return '@' + clean;
+  }
+
+  function cleanHandleKey(username) {
+    return String(username || '').replace(/^@+/, '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+  }
+
+  function formatMemberSince(ts) {
+    var months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    var d = ts ? new Date(ts) : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    return months[d.getMonth()] + ' ' + d.getFullYear();
+  }
+
+  function generatePassportCode(uid) {
+    var src = String(uid || (Date.now() + '' + Math.random()));
+    var hash = 0;
+    for (var i = 0; i < src.length; i++) {
+      hash = ((hash * 31) + src.charCodeAt(i)) % 900000;
+    }
+    var num = 100000 + Math.abs(hash);
+    return 'CRW-' + String(num);
+  }
+
+  function buildDefaultProfile(opts) {
+    opts = opts || {};
+    var now = Date.now();
+    var displayName = String(opts.displayName || 'Comensal Crowed').trim() || 'Comensal Crowed';
+    var email = String(opts.email || '').trim();
+    var suggestedHandle = opts.username
+      ? normalizeUsername(opts.username, displayName)
+      : normalizeUsername('', displayName || (email ? email.split('@')[0] : 'comensal'));
+
+    return {
+      uid: opts.uid || ('local_' + now),
+      email: email,
+      authProvider: opts.authProvider || 'email',
+      displayName: displayName,
+      username: suggestedHandle,
+      memberSince: formatMemberSince(opts.createdAt || now),
+      verified: true,
+      title: 'Miembro Crowed',
+      bio: 'Explorando mesas, sabores y experiencias en Crowed.',
+      passportCode: opts.passportCode || generatePassportCode(opts.uid || email || displayName),
+      photoURL: String(opts.photoURL || ''),
+      avatarMode: opts.photoURL ? 'photo' : 'letter',
+      theme: 'obsidian',
+      frame: 'gold',
+      banner: 'escandon',
+      isPublic: true,
+      favoriteTable: 'Terraza · Mesa tranquila',
+      birthday: '',
+      tastes: ['Tacos', 'Hot Dogs', 'Cafeterías'],
+      allergies: [],
+      createdAt: opts.createdAt || now,
+      updatedAt: now
+    };
+  }
+
+  function persistLocalProfile(profile) {
+    try {
+      if (profile) {
+        localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(profile));
+      } else {
+        localStorage.removeItem(STORAGE_PROFILE_KEY);
+      }
+    } catch (e) {}
+  }
+
+  function readPersistedLocalProfile() {
+    try {
+      var raw = localStorage.getItem(STORAGE_PROFILE_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      return (parsed && parsed.uid) ? parsed : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function syncAppIdentityFromProfile(profile) {
+    if (!profile) return;
+    try {
+      var label = profile.username || profile.displayName || '';
+      if (label) {
+        if (typeof window.currentGuestName !== 'undefined') {
+          window.currentGuestName = label;
+        }
+        var guestIn = document.getElementById('guest-name-input');
+        if (guestIn) guestIn.value = label;
+        if (typeof writeTenantStorage === 'function') {
+          writeTenantStorage('guest-name', label);
+        }
+        if (typeof syncLoyaltyProfileIdentity === 'function') {
+          syncLoyaltyProfileIdentity(profile.displayName || label, '');
+        }
+      }
+    } catch (e) {}
+  }
+
+  function notifyProfileUpdated() {
+    syncAppIdentityFromProfile(authState.profile);
+    if (typeof window.refreshCrowedProfileUI === 'function') {
+      window.refreshCrowedProfileUI();
+    }
+    if (typeof window.renderAppMenuDrawer === 'function') {
+      window.renderAppMenuDrawer();
+    }
+    if (typeof window.renderCrowedPassportModal === 'function') {
+      var ppModal = document.getElementById('passport-demo-modal');
+      if (ppModal && !ppModal.classList.contains('hidden')) {
+        window.renderCrowedPassportModal();
+      }
+    }
+    if (typeof window.renderStorefront === 'function') {
+      window.renderStorefront();
+    }
+  }
+
+  function fetchCloudProfile(uid) {
+    var base = getRtdbBaseUrl();
+    if (!base || !uid) return Promise.resolve(null);
+    return fetch(base + '/crowed_users/' + encodeURIComponent(uid) + '.json')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  }
+
+  function checkUsernameAvailable(username, currentUid) {
+    var key = cleanHandleKey(username);
+    if (!key || key.length < 3) {
+      return Promise.resolve({ ok: false, reason: 'El @username debe tener al menos 3 caracteres.' });
+    }
+    var base = getRtdbBaseUrl();
+    if (!base || authState.isLocalSession) {
+      return Promise.resolve({ ok: true });
+    }
+    return fetch(base + '/crowed_usernames/' + encodeURIComponent(key) + '.json')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (record) {
+        if (!record || !record.uid || record.uid === currentUid) {
+          return { ok: true };
+        }
+        return { ok: false, reason: 'Ese @username ya está en uso. Prueba con otro.' };
+      })
+      .catch(function () {
+        return { ok: true };
+      });
+  }
+
+  function saveCloudProfile(profile, previousHandle) {
+    if (!profile || !profile.uid) return Promise.resolve(profile);
+    profile.updatedAt = Date.now();
+    persistLocalProfile(profile);
+
+    if (authState.isLocalSession || String(profile.uid).indexOf('local_') === 0) {
+      return Promise.resolve(profile);
+    }
+
+    var base = getRtdbBaseUrl();
+    if (!base) return Promise.resolve(profile);
+
+    var tasks = [
+      fetch(base + '/crowed_users/' + encodeURIComponent(profile.uid) + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(profile)
+      }).catch(function () {})
+    ];
+
+    var newKey = cleanHandleKey(profile.username);
+    var oldKey = cleanHandleKey(previousHandle);
+    if (newKey) {
+      tasks.push(
+        fetch(base + '/crowed_usernames/' + encodeURIComponent(newKey) + '.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ uid: profile.uid, username: profile.username, updatedAt: Date.now() })
+        }).catch(function () {})
+      );
+    }
+    if (oldKey && oldKey !== newKey) {
+      tasks.push(
+        fetch(base + '/crowed_usernames/' + encodeURIComponent(oldKey) + '.json', {
+          method: 'DELETE'
+        }).catch(function () {})
+      );
+    }
+
+    return Promise.all(tasks).then(function () { return profile; });
+  }
+
+  function translateAuthError(err) {
+    var code = (err && err.code) ? String(err.code) : '';
+    var map = {
+      'auth/invalid-email': 'El formato del correo electrónico no es válido.',
+      'auth/user-disabled': 'Esta cuenta se encuentra deshabilitada.',
+      'auth/user-not-found': 'No existe una cuenta registrada con ese correo.',
+      'auth/wrong-password': 'Contraseña incorrecta. Intenta de nuevo o restablécela.',
+      'auth/invalid-credential': 'Correo o contraseña incorrectos.',
+      'auth/email-already-in-use': 'Ya existe una cuenta registrada con ese correo.',
+      'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
+      'auth/popup-closed-by-user': 'Se cerró la ventana de Google antes de completar el acceso.',
+      'auth/cancelled-popup-request': 'Se canceló la solicitud anterior de acceso.',
+      'auth/popup-blocked': 'Tu navegador bloqueó la ventana emergente. Intentando redirección...',
+      'auth/unauthorized-domain': 'Este dominio aún no está autorizado en Firebase Authentication → Authorized domains.',
+      'auth/operation-not-allowed': 'Activa este método de acceso (Google o Correo) en Firebase Authentication.',
+      'auth/too-many-requests': 'Demasiados intentos seguidos. Espera un momento antes de intentar de nuevo.',
+      'auth/network-request-failed': 'Sin conexión estable con Firebase. Revisa tu internet.'
+    };
+    return map[code] || (err && err.message ? String(err.message) : 'No se pudo completar la operación.');
+  }
+
+  function ensureFirebaseInitialized() {
+    if (!isFirebaseConfigured()) return null;
+    if (typeof window.firebase === 'undefined' || !window.firebase.auth) return null;
+
+    var cfg = getFirebaseConfig();
+    if (!authState.firebaseApp) {
+      try {
+        var existing = (window.firebase.apps || []).find(function (a) { return a && a.name === 'crowedAuth'; });
+        authState.firebaseApp = existing || window.firebase.initializeApp(cfg, 'crowedAuth');
+        authState.firebaseAuth = authState.firebaseApp.auth();
+        authState.firebaseAuth.languageCode = 'es';
+        attachAuthListener();
+      } catch (e) {
+        if (typeof console !== 'undefined' && console.warn) {
+          console.warn('[CrowedAuth] Firebase init warning:', e);
+        }
+        return null;
+      }
+    }
+    return authState.firebaseAuth;
+  }
+
+  function attachAuthListener() {
+    if (!authState.firebaseAuth || authState.firebaseAuth._crowedBound) return;
+    authState.firebaseAuth._crowedBound = true;
+
+    authState.firebaseAuth.onAuthStateChanged(function (user) {
+      authState.firebaseUser = user || null;
+      if (!user) {
+        if (!authState.isLocalSession) {
+          authState.profile = null;
+          persistLocalProfile(null);
+          notifyProfileUpdated();
+        }
+        return;
+      }
+
+      authState.isLocalSession = false;
+      fetchCloudProfile(user.uid).then(function (cloudProf) {
+        if (cloudProf && cloudProf.uid) {
+          authState.profile = Object.assign(buildDefaultProfile({
+            uid: user.uid,
+            email: user.email || '',
+            displayName: user.displayName || 'Comensal Crowed',
+            photoURL: user.photoURL || ''
+          }), cloudProf);
+          if (user.photoURL && !authState.profile.photoURL) {
+            authState.profile.photoURL = user.photoURL;
+          }
+          persistLocalProfile(authState.profile);
+          notifyProfileUpdated();
+          return;
+        }
+
+        // Usuario nuevo (por Google o primer login): crear ficha inicial y pedir confirmar @username si fue por Google
+        var providerId = (user.providerData && user.providerData[0] && user.providerData[0].providerId) || 'password';
+        var draftName = authState.pendingDraft.name || user.displayName || (user.email ? user.email.split('@')[0] : 'Comensal Crowed');
+        var draftHandle = authState.pendingDraft.username || normalizeUsername('', draftName);
+        var created = buildDefaultProfile({
+          uid: user.uid,
+          email: user.email || '',
+          authProvider: providerId.indexOf('google') !== -1 ? 'google' : 'email',
+          displayName: draftName,
+          username: draftHandle,
+          photoURL: user.photoURL || ''
+        });
+        authState.pendingDraft = { name: '', username: '', email: '' };
+        authState.profile = created;
+        saveCloudProfile(created, '').then(function () {
+          notifyProfileUpdated();
+          if (providerId.indexOf('google') !== -1) {
+            authState.needsHandleOnboarding = true;
+            window.CrowedAuth.openModal('edit');
+          }
+        });
+      });
+    });
+  }
+
+  function renderModalContent() {
+    var modal = document.getElementById('crowed-auth-modal');
+    if (!modal) return;
+
+    var v = authState.view;
+    var prof = authState.profile;
+    var errHtml = authState.error ? '<div class="ca-alert is-error">' + esc(authState.error) + '</div>' : '';
+    var okHtml = authState.notice ? '<div class="ca-alert is-ok">' + esc(authState.notice) + '</div>' : '';
+
+    var bodyHtml = '';
+
+    if (v === 'firebase_setup') {
+      var curCfg = getFirebaseConfig();
+      bodyHtml =
+        '<div class="ca-head">' +
+          '<div>' +
+            '<span class="ca-kicker">CONFIGURACIÓN ÚNICA · FIREBASE AUTH</span>' +
+            '<h3 class="ca-title">Conectar Google y Correo</h3>' +
+          '</div>' +
+          '<button type="button" class="ca-close" onclick="CrowedAuth.closeModal()" aria-label="Cerrar">' + CA_SVG.close + '</button>' +
+        '</div>' +
+        '<p class="ca-lead">Falta agregar tu <strong>API Key pública Web</strong> del proyecto Firebase (<code>' + esc(curCfg.projectId) + '</code>) para activar Google y correos reales.</p>' +
+        '<ol class="ca-steps-list">' +
+          '<li>En Firebase Console entra a <strong>Authentication → Sign-in method</strong> y activa <strong>Google</strong> y <strong>Correo electrónico/contraseña</strong>.</li>' +
+          '<li>En <strong>Authentication → Settings → Authorized domains</strong> agrega <code>crowed.app</code> (y tus subdominios).</li>' +
+          '<li>En <strong>Configuración del proyecto → Tus apps → App web</strong> copia tu <code>apiKey</code> y pégala abajo (o en <code>app.js</code>):</li>' +
+        '</ol>' +
+        errHtml + okHtml +
+        '<form class="ca-form" onsubmit="event.preventDefault(); CrowedAuth.submitFirebaseConfig();">' +
+          '<label class="ca-field">' +
+            '<span>FIREBASE WEB API KEY</span>' +
+            '<input type="text" id="ca-cfg-apikey" value="' + esc(curCfg.apiKey) + '" placeholder="AIzaSy..." autocomplete="off" />' +
+          '</label>' +
+          '<label class="ca-field">' +
+            '<span>APP ID (OPCIONAL)</span>' +
+            '<input type="text" id="ca-cfg-appid" value="' + esc(curCfg.appId) + '" placeholder="1:...:web:..." autocomplete="off" />' +
+          '</label>' +
+          '<button type="submit" class="ca-btn-primary">Guardar y activar Firebase Auth</button>' +
+        '</form>' +
+        '<div class="ca-divider"><span>o prueba el flujo completo ahora mismo</span></div>' +
+        '<button type="button" class="ca-btn-secondary" onclick="CrowedAuth.startLocalDemoAccount()">Crear cuenta de prueba local (sin Firebase Key)</button>';
+    } else if (v === 'reset') {
+      bodyHtml =
+        '<div class="ca-head">' +
+          '<div>' +
+            '<span class="ca-kicker">RECUPERAR ACCESO</span>' +
+            '<h3 class="ca-title">Restablecer contraseña</h3>' +
+          '</div>' +
+          '<button type="button" class="ca-close" onclick="CrowedAuth.closeModal()" aria-label="Cerrar">' + CA_SVG.close + '</button>' +
+        '</div>' +
+        '<p class="ca-lead">Firebase enviará un enlace automático a tu correo para elegir una nueva contraseña.</p>' +
+        errHtml + okHtml +
+        '<form class="ca-form" onsubmit="event.preventDefault(); CrowedAuth.submitPasswordReset();">' +
+          '<label class="ca-field">' +
+            '<span>CORREO ELECTRÓNICO</span>' +
+            '<input type="email" id="ca-reset-email" value="' + esc(authState.pendingDraft.email || '') + '" placeholder="tu@correo.com" required />' +
+          '</label>' +
+          '<button type="submit" class="ca-btn-primary"' + (authState.busy ? ' disabled' : '') + '>' + (authState.busy ? 'Enviando...' : 'Enviar enlace de recuperación') + '</button>' +
+        '</form>' +
+        '<button type="button" class="ca-text-link" onclick="CrowedAuth.switchView(\'login\')">← Volver a Iniciar sesión</button>';
+    } else if (v === 'edit' && prof) {
+      var currentAllergies = Array.isArray(prof.allergies) ? prof.allergies : [];
+      var tastesStr = Array.isArray(prof.tastes) ? prof.tastes.join(', ') : '';
+      bodyHtml =
+        '<div class="ca-head">' +
+          '<div>' +
+            '<span class="ca-kicker">' + (authState.needsHandleOnboarding ? 'BIENVENIDO A CROWED' : 'PERFIL CROWED') + '</span>' +
+            '<h3 class="ca-title">' + (authState.needsHandleOnboarding ? 'Personaliza tu perfil' : 'Editar cuenta') + '</h3>' +
+          '</div>' +
+          '<button type="button" class="ca-close" onclick="CrowedAuth.closeModal()" aria-label="Cerrar">' + CA_SVG.close + '</button>' +
+        '</div>' +
+        (authState.needsHandleOnboarding ? '<p class="ca-lead">Tu cuenta está activa. Elige tu <strong>@username</strong> único para usar en mesas y grupos.</p>' : '') +
+        errHtml + okHtml +
+        '<form class="ca-form" onsubmit="event.preventDefault(); CrowedAuth.submitProfileEdit();">' +
+          '<div class="ca-form-row">' +
+            '<label class="ca-field">' +
+              '<span>NOMBRE</span>' +
+              '<input type="text" id="ca-edit-name" value="' + esc(prof.displayName || '') + '" maxlength="36" required />' +
+            '</label>' +
+            '<label class="ca-field">' +
+              '<span>@USERNAME ÚNICO</span>' +
+              '<input type="text" id="ca-edit-username" value="' + esc(prof.username || '') + '" maxlength="22" placeholder="@tunombre" required />' +
+            '</label>' +
+          '</div>' +
+          '<label class="ca-field">' +
+            '<span>TÍTULO DE PERFIL</span>' +
+            '<input type="text" id="ca-edit-title" value="' + esc(prof.title || '') + '" maxlength="40" placeholder="Ej: Fan de los tacos al pastor" />' +
+          '</label>' +
+          '<label class="ca-field">' +
+            '<span>BIO CORTA</span>' +
+            '<input type="text" id="ca-edit-bio" value="' + esc(prof.bio || '') + '" maxlength="110" />' +
+          '</label>' +
+          '<div class="ca-form-row">' +
+            '<label class="ca-field">' +
+              '<span>MESA FAVORITA</span>' +
+              '<input type="text" id="ca-edit-table" value="' + esc(prof.favoriteTable || '') + '" maxlength="42" />' +
+            '</label>' +
+            '<label class="ca-field">' +
+              '<span>CUMPLEAÑOS</span>' +
+              '<input type="text" id="ca-edit-bday" value="' + esc(prof.birthday || '') + '" maxlength="24" placeholder="Ej: 14 de octubre" />' +
+            '</label>' +
+          '</div>' +
+          '<label class="ca-field">' +
+            '<span>GUSTOS (SEPARADOS POR COMA)</span>' +
+            '<input type="text" id="ca-edit-tastes" value="' + esc(tastesStr) + '" placeholder="Tacos, Hot Dogs, Café..." />' +
+          '</label>' +
+          '<div class="ca-field">' +
+            '<span>ALERGIAS O PREFERENCIAS AL PEDIR</span>' +
+            '<div class="ca-chip-picker" id="ca-edit-allergies">' +
+              ALLERGY_OPTIONS.map(function (al) {
+                var active = currentAllergies.indexOf(al) !== -1;
+                return '<button type="button" class="ca-pick-chip' + (active ? ' active' : '') + '" data-allergy="' + esc(al) + '" onclick="this.classList.toggle(\'active\')">' + esc(al) + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+          '<button type="submit" class="ca-btn-primary"' + (authState.busy ? ' disabled' : '') + '>' + (authState.busy ? 'Guardando...' : 'Guardar cambios') + '</button>' +
+        '</form>';
+    } else {
+      var isReg = v === 'register';
+      bodyHtml =
+        '<div class="ca-head">' +
+          '<div class="ca-brand-lockup">' +
+            '<img src="assets/crowed-logo.png?v=20261124v46" alt="Crowed" />' +
+            '<div>' +
+              '<span class="ca-kicker">CUENTA CROWED</span>' +
+              '<h3 class="ca-title">' + (isReg ? 'Crea tu perfil gratis' : 'Inicia sesión') + '</h3>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" class="ca-close" onclick="CrowedAuth.closeModal()" aria-label="Cerrar">' + CA_SVG.close + '</button>' +
+        '</div>' +
+        '<div class="ca-tabs" role="tablist">' +
+          '<button type="button" class="ca-tab' + (!isReg ? ' active' : '') + '" onclick="CrowedAuth.switchView(\'login\')">Iniciar sesión</button>' +
+          '<button type="button" class="ca-tab' + (isReg ? ' active' : '') + '" onclick="CrowedAuth.switchView(\'register\')">Crear cuenta</button>' +
+        '</div>' +
+        errHtml + okHtml +
+        '<button type="button" class="ca-btn-google" onclick="CrowedAuth.signInWithGoogle()"' + (authState.busy ? ' disabled' : '') + '>' +
+          CA_SVG.googleColor +
+          '<span>Continuar con Google</span>' +
+        '</button>' +
+        '<div class="ca-divider"><span>o con tu correo</span></div>' +
+        (isReg
+          ? '<form class="ca-form" onsubmit="event.preventDefault(); CrowedAuth.submitEmailRegister();">' +
+              '<div class="ca-form-row">' +
+                '<label class="ca-field">' +
+                  '<span>NOMBRE</span>' +
+                  '<input type="text" id="ca-reg-name" placeholder="Tu nombre" maxlength="36" required />' +
+                '</label>' +
+                '<label class="ca-field">' +
+                  '<span>@USERNAME</span>' +
+                  '<input type="text" id="ca-reg-username" placeholder="@usuario" maxlength="22" required />' +
+                '</label>' +
+              '</div>' +
+              '<label class="ca-field">' +
+                '<span>CORREO ELECTRÓNICO</span>' +
+                '<input type="email" id="ca-reg-email" placeholder="tu@correo.com" required />' +
+              '</label>' +
+              '<label class="ca-field">' +
+                '<span>CONTRASEÑA (MÍN. 6 CARACTERES)</span>' +
+                '<input type="password" id="ca-reg-pass" minlength="6" placeholder="••••••••" required />' +
+              '</label>' +
+              '<button type="submit" class="ca-btn-primary"' + (authState.busy ? ' disabled' : '') + '>' + (authState.busy ? 'Creando cuenta...' : 'Crear cuenta y entrar') + '</button>' +
+            '</form>'
+          : '<form class="ca-form" onsubmit="event.preventDefault(); CrowedAuth.submitEmailLogin();">' +
+              '<label class="ca-field">' +
+                '<span>CORREO ELECTRÓNICO</span>' +
+                '<input type="email" id="ca-login-email" placeholder="tu@correo.com" required />' +
+              '</label>' +
+              '<label class="ca-field">' +
+                '<span>CONTRASEÑA</span>' +
+                '<input type="password" id="ca-login-pass" placeholder="••••••••" required />' +
+              '</label>' +
+              '<div class="ca-row-between">' +
+                '<button type="button" class="ca-text-link" onclick="CrowedAuth.switchView(\'reset\')">¿Olvidaste tu contraseña?</button>' +
+                (!isFirebaseConfigured() ? '<button type="button" class="ca-text-link is-muted" onclick="CrowedAuth.switchView(\'firebase_setup\')">' + CA_SVG.settings + ' Conectar Firebase</button>' : '') +
+              '</div>' +
+              '<button type="submit" class="ca-btn-primary"' + (authState.busy ? ' disabled' : '') + '>' + (authState.busy ? 'Entrando...' : 'Entrar con correo') + '</button>' +
+            '</form>') +
+        '<p class="ca-foot-note">' + CA_SVG.shield + ' <span>Guarda tus Puntos Crowed, tu orden habitual y tu Crowed Passport en la nube.</span></p>';
+    }
+
+    modal.innerHTML = bodyHtml;
+  }
+
+  function openModal(initialView, opts) {
+    if (typeof closeAppMenuDrawer === 'function') closeAppMenuDrawer();
+    if (typeof closeHeaderInfoSheet === 'function') closeHeaderInfoSheet();
+    if (closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+
+    authState.error = '';
+    authState.notice = '';
+    authState.view = initialView || (authState.profile ? 'edit' : 'login');
+
+    var ov = document.getElementById('crowed-auth-overlay');
+    var modal = document.getElementById('crowed-auth-modal');
+    if (!ov || !modal) return;
+
+    renderModalContent();
+    ov.classList.remove('hidden');
+    modal.classList.remove('hidden', 'is-closing');
+    void modal.offsetWidth;
+    ov.classList.add('open');
+    modal.classList.add('open');
+    authState.isOpen = true;
+
+    if (opts && opts.triggerGoogle) {
+      signInWithGoogle();
+    }
+  }
+
+  function closeModal() {
+    var ov = document.getElementById('crowed-auth-overlay');
+    var modal = document.getElementById('crowed-auth-modal');
+    if (!ov || !modal || !authState.isOpen) return;
+
+    ov.classList.remove('open');
+    modal.classList.remove('open');
+    modal.classList.add('is-closing');
+    authState.isOpen = false;
+    authState.needsHandleOnboarding = false;
+
+    closeTimer = setTimeout(function () {
+      ov.classList.add('hidden');
+      modal.classList.add('hidden');
+      modal.classList.remove('is-closing');
+      closeTimer = null;
+    }, 240);
+  }
+
+  function switchView(nextView) {
+    authState.error = '';
+    authState.notice = '';
+    authState.view = nextView;
+    renderModalContent();
+  }
+
+  function signInWithGoogle() {
+    if (!isFirebaseConfigured()) {
+      authState.error = '';
+      authState.notice = '';
+      authState.view = 'firebase_setup';
+      renderModalContent();
+      return;
+    }
+    var auth = ensureFirebaseInitialized();
+    if (!auth) {
+      authState.error = 'No se pudo cargar Firebase Auth en este momento. Recarga la página.';
+      renderModalContent();
+      return;
+    }
+
+    authState.busy = true;
+    authState.error = '';
+    renderModalContent();
+
+    var provider = new window.firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+
+    auth.signInWithPopup(provider)
+      .then(function () {
+        authState.busy = false;
+        closeModal();
+        if (typeof showToast === 'function') showToast('Sesión iniciada con Google');
+      })
+      .catch(function (err) {
+        if (err && err.code === 'auth/popup-blocked') {
+          auth.signInWithRedirect(provider).catch(function (err2) {
+            authState.busy = false;
+            authState.error = translateAuthError(err2);
+            renderModalContent();
+          });
+          return;
+        }
+        authState.busy = false;
+        authState.error = translateAuthError(err);
+        renderModalContent();
+      });
+  }
+
+  function submitEmailRegister() {
+    var nameEl = document.getElementById('ca-reg-name');
+    var userEl = document.getElementById('ca-reg-username');
+    var emailEl = document.getElementById('ca-reg-email');
+    var passEl = document.getElementById('ca-reg-pass');
+    var name = nameEl ? nameEl.value.trim() : '';
+    var username = normalizeUsername(userEl ? userEl.value : '', name);
+    var email = emailEl ? emailEl.value.trim() : '';
+    var pass = passEl ? passEl.value : '';
+
+    if (!name || !email || pass.length < 6) {
+      authState.error = 'Completa tu nombre, correo y una contraseña de al menos 6 caracteres.';
+      renderModalContent();
+      return;
+    }
+
+    if (!isFirebaseConfigured()) {
+      authState.pendingDraft = { name: name, username: username, email: email };
+      authState.view = 'firebase_setup';
+      authState.error = '';
+      renderModalContent();
+      return;
+    }
+
+    var auth = ensureFirebaseInitialized();
+    if (!auth) {
+      authState.error = 'No se pudo inicializar Firebase Auth.';
+      renderModalContent();
+      return;
+    }
+
+    authState.busy = true;
+    authState.error = '';
+    renderModalContent();
+
+    checkUsernameAvailable(username, '').then(function (check) {
+      if (!check.ok) {
+        authState.busy = false;
+        authState.error = check.reason;
+        renderModalContent();
+        return;
+      }
+
+      authState.pendingDraft = { name: name, username: username, email: email };
+      auth.createUserWithEmailAndPassword(email, pass)
+        .then(function (cred) {
+          var u = cred && cred.user;
+          if (u && typeof u.updateProfile === 'function') {
+            return u.updateProfile({ displayName: name }).then(function () { return cred; });
+          }
+          return cred;
+        })
+        .then(function (cred) {
+          var u = cred && cred.user;
+          if (u && typeof u.sendEmailVerification === 'function') {
+            u.sendEmailVerification().catch(function () {});
+          }
+          authState.busy = false;
+          closeModal();
+          if (typeof showToast === 'function') showToast('Cuenta creada · Bienvenido ' + username);
+        })
+        .catch(function (err) {
+          authState.busy = false;
+          authState.error = translateAuthError(err);
+          renderModalContent();
+        });
+    });
+  }
+
+  function submitEmailLogin() {
+    var emailEl = document.getElementById('ca-login-email');
+    var passEl = document.getElementById('ca-login-pass');
+    var email = emailEl ? emailEl.value.trim() : '';
+    var pass = passEl ? passEl.value : '';
+
+    if (!email || !pass) {
+      authState.error = 'Escribe tu correo y contraseña.';
+      renderModalContent();
+      return;
+    }
+
+    if (!isFirebaseConfigured()) {
+      authState.pendingDraft.email = email;
+      authState.view = 'firebase_setup';
+      renderModalContent();
+      return;
+    }
+
+    var auth = ensureFirebaseInitialized();
+    if (!auth) {
+      authState.error = 'No se pudo inicializar Firebase Auth.';
+      renderModalContent();
+      return;
+    }
+
+    authState.busy = true;
+    authState.error = '';
+    renderModalContent();
+
+    auth.signInWithEmailAndPassword(email, pass)
+      .then(function () {
+        authState.busy = false;
+        closeModal();
+        if (typeof showToast === 'function') showToast('Bienvenido de vuelta a Crowed');
+      })
+      .catch(function (err) {
+        authState.busy = false;
+        authState.pendingDraft.email = email;
+        authState.error = translateAuthError(err);
+        renderModalContent();
+      });
+  }
+
+  function submitPasswordReset() {
+    var emailEl = document.getElementById('ca-reset-email');
+    var email = emailEl ? emailEl.value.trim() : '';
+    if (!email) {
+      authState.error = 'Escribe tu correo para enviarte el enlace.';
+      renderModalContent();
+      return;
+    }
+    if (!isFirebaseConfigured()) {
+      authState.pendingDraft.email = email;
+      authState.view = 'firebase_setup';
+      renderModalContent();
+      return;
+    }
+    var auth = ensureFirebaseInitialized();
+    if (!auth) {
+      authState.error = 'No se pudo inicializar Firebase Auth.';
+      renderModalContent();
+      return;
+    }
+
+    authState.busy = true;
+    authState.error = '';
+    authState.notice = '';
+    renderModalContent();
+
+    auth.sendPasswordResetEmail(email)
+      .then(function () {
+        authState.busy = false;
+        authState.notice = 'Listo. Te enviamos un correo automático para restablecer tu contraseña.';
+        renderModalContent();
+      })
+      .catch(function (err) {
+        authState.busy = false;
+        authState.error = translateAuthError(err);
+        renderModalContent();
+      });
+  }
+
+  function submitProfileEdit() {
+    if (!authState.profile) return;
+    var nameEl = document.getElementById('ca-edit-name');
+    var userEl = document.getElementById('ca-edit-username');
+    var titleEl = document.getElementById('ca-edit-title');
+    var bioEl = document.getElementById('ca-edit-bio');
+    var tableEl = document.getElementById('ca-edit-table');
+    var bdayEl = document.getElementById('ca-edit-bday');
+    var tastesEl = document.getElementById('ca-edit-tastes');
+    var allergyNodes = document.querySelectorAll('#ca-edit-allergies .ca-pick-chip.active');
+
+    var nextName = nameEl ? nameEl.value.trim() : authState.profile.displayName;
+    var nextUsername = normalizeUsername(userEl ? userEl.value : '', nextName);
+    var prevUsername = authState.profile.username;
+    var nextAllergies = Array.prototype.map.call(allergyNodes, function (n) {
+      return n.getAttribute('data-allergy');
+    }).filter(Boolean);
+    var nextTastes = (tastesEl ? tastesEl.value : '')
+      .split(',')
+      .map(function (s) { return s.trim(); })
+      .filter(Boolean)
+      .slice(0, 8);
+
+    authState.busy = true;
+    authState.error = '';
+    renderModalContent();
+
+    checkUsernameAvailable(nextUsername, authState.profile.uid).then(function (check) {
+      if (!check.ok) {
+        authState.busy = false;
+        authState.error = check.reason;
+        renderModalContent();
+        return;
+      }
+
+      authState.profile.displayName = nextName || authState.profile.displayName;
+      authState.profile.username = nextUsername;
+      authState.profile.title = (titleEl ? titleEl.value.trim() : '') || 'Miembro Crowed';
+      authState.profile.bio = (bioEl ? bioEl.value.trim() : '') || '';
+      authState.profile.favoriteTable = (tableEl ? tableEl.value.trim() : '') || '';
+      authState.profile.birthday = (bdayEl ? bdayEl.value.trim() : '') || '';
+      authState.profile.tastes = nextTastes;
+      authState.profile.allergies = nextAllergies;
+
+      saveCloudProfile(authState.profile, prevUsername).then(function () {
+        authState.busy = false;
+        authState.needsHandleOnboarding = false;
+        notifyProfileUpdated();
+        closeModal();
+        if (typeof showToast === 'function') showToast('Perfil actualizado (' + nextUsername + ')');
+      });
+    });
+  }
+
+  function submitFirebaseConfig() {
+    var apiEl = document.getElementById('ca-cfg-apikey');
+    var appEl = document.getElementById('ca-cfg-appid');
+    var apiKey = apiEl ? apiEl.value.trim() : '';
+    var appId = appEl ? appEl.value.trim() : '';
+
+    if (!apiKey || apiKey.length < 20) {
+      authState.error = 'Pega una Firebase Web API Key válida (empieza con AIza...).';
+      renderModalContent();
+      return;
+    }
+
+    try {
+      var cur = getFirebaseConfig();
+      cur.apiKey = apiKey;
+      if (appId) cur.appId = appId;
+      localStorage.setItem(STORAGE_WEB_CONFIG_KEY, JSON.stringify(cur));
+      authState.firebaseApp = null;
+      authState.firebaseAuth = null;
+      ensureFirebaseInitialized();
+      authState.error = '';
+      authState.notice = 'Firebase Auth conectado correctamente. Ya puedes entrar con Google o correo.';
+      authState.view = 'login';
+      renderModalContent();
+    } catch (e) {
+      authState.error = 'No se pudo guardar la configuración en este navegador.';
+      renderModalContent();
+    }
+  }
+
+  function startLocalDemoAccount() {
+    var name = authState.pendingDraft.name || 'Comensal Demo';
+    var handle = authState.pendingDraft.username || normalizeUsername('', name);
+    var email = authState.pendingDraft.email || 'invitado@crowed.app';
+    authState.isLocalSession = true;
+    authState.profile = buildDefaultProfile({
+      uid: 'local_' + Date.now(),
+      email: email,
+      authProvider: 'local',
+      displayName: name,
+      username: handle
+    });
+    authState.pendingDraft = { name: '', username: '', email: '' };
+    persistLocalProfile(authState.profile);
+    notifyProfileUpdated();
+    authState.needsHandleOnboarding = true;
+    authState.view = 'edit';
+    renderModalContent();
+    if (typeof showToast === 'function') showToast('Perfil local creado · Personaliza tu @username');
+  }
+
+  function saveProfilePatch(patch) {
+    if (!authState.profile || !patch) return Promise.resolve(null);
+    var prev = authState.profile.username;
+    Object.assign(authState.profile, patch);
+    return saveCloudProfile(authState.profile, prev).then(function (saved) {
+      notifyProfileUpdated();
+      return saved;
+    });
+  }
+
+  function signOut() {
+    authState.isLocalSession = false;
+    authState.profile = null;
+    persistLocalProfile(null);
+    var finalize = function () {
+      notifyProfileUpdated();
+      if (typeof showToast === 'function') showToast('Sesión cerrada');
+    };
+    if (authState.firebaseAuth) {
+      return authState.firebaseAuth.signOut().then(finalize).catch(finalize);
+    }
+    finalize();
+    return Promise.resolve();
+  }
+
+  function bootCrowedAuth() {
+    var cached = readPersistedLocalProfile();
+    if (cached) {
+      authState.profile = cached;
+      authState.isLocalSession = String(cached.uid || '').indexOf('local_') === 0;
+      notifyProfileUpdated();
+    }
+    ensureFirebaseInitialized();
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && authState.isOpen) {
+        closeModal();
+      }
+    });
+  }
+
+  window.CrowedAuth = {
+    openModal: openModal,
+    closeModal: closeModal,
+    switchView: switchView,
+    signInWithGoogle: signInWithGoogle,
+    submitEmailRegister: submitEmailRegister,
+    submitEmailLogin: submitEmailLogin,
+    submitPasswordReset: submitPasswordReset,
+    submitProfileEdit: submitProfileEdit,
+    submitFirebaseConfig: submitFirebaseConfig,
+    startLocalDemoAccount: startLocalDemoAccount,
+    saveProfilePatch: saveProfilePatch,
+    signOut: signOut,
+    isFirebaseConfigured: isFirebaseConfigured,
+    isSignedIn: function () { return Boolean(authState.profile); },
+    getActiveProfile: function () { return authState.profile; }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootCrowedAuth);
+  } else {
+    bootCrowedAuth();
+  }
+})();

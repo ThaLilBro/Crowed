@@ -670,7 +670,10 @@
     observer: null,
     isIntersecting: true,
     reducedMotion: false,
-    started: false
+    started: false,
+    calibStartMs: 0,
+    calibDurationMs: 1450,
+    calibTimerId: null
   };
 
   function collectRefs(svgEl) {
@@ -705,7 +708,19 @@
     var m = now.getMinutes();
     var s = now.getSeconds();
     var ms = simpleTick ? 0 : now.getMilliseconds();
-    var S = h * 3600 + m * 60 + s + ms / 1000;
+    var calibOffsetSec = 0;
+    if (!simpleTick && state.calibStartMs > 0 && typeof performance !== 'undefined') {
+      var elapsed = performance.now() - state.calibStartMs;
+      if (elapsed >= 0 && elapsed < state.calibDurationMs) {
+        var ct = elapsed / state.calibDurationMs;
+        var ease = 1 - Math.pow(1 - ct, 4);
+        calibOffsetSec = (1 - ease) * 4200;
+      } else if (elapsed >= state.calibDurationMs) {
+        state.calibStartMs = 0;
+      }
+    }
+    var S = h * 3600 + m * 60 + s + ms / 1000 - calibOffsetSec;
+    while (S < 0) S += 86400;
 
     var Sstep;
     var balance;
@@ -847,9 +862,29 @@
     }
   }
 
+  function triggerCalibrationSpin(delayMs) {
+    if (state.reducedMotion) return;
+    if (state.calibTimerId) {
+      clearTimeout(state.calibTimerId);
+      state.calibTimerId = null;
+    }
+    var fire = function () {
+      state.isIntersecting = true;
+      if (!state.started) start();
+      state.calibStartMs = typeof performance !== 'undefined' ? performance.now() : 0;
+      syncRunState();
+    };
+    if (delayMs && delayMs > 0) {
+      state.calibTimerId = setTimeout(fire, delayMs);
+    } else {
+      fire();
+    }
+  }
+
   window.CrowedSkeletonWatch = {
     start: start,
-    stop: stop
+    stop: stop,
+    triggerCalibrationSpin: triggerCalibrationSpin
   };
 
   if (document.readyState === 'loading') {

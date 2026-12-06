@@ -50,16 +50,16 @@
     loyaltyStamps: 4,
     loyaltyStampsMax: 5,
     usualOrder: {
-      name: 'Pinch Burger + Agua de Jamaica',
-      note: 'Término medio · sin cebolla cruda',
-      img: 'assets/pinch-burger-hero.jpg'
+      name: 'Taco de bistec con queso + Hot dog con tocino',
+      note: 'Con todo · cebolla morada, cilantro y salsa',
+      img: 'assets/escandon-hero-logo.jpg'
     },
     favoriteTable: 'Terraza · Mesa tranquila con sombra',
     birthday: '14 de octubre',
-    tastes: ['Burgers de autor', 'Cocina Mexicana', 'Ramen', 'Café de especialidad', 'Postres artesanales'],
+    tastes: ['Tacos de bistec', 'Gringas', 'Alambres', 'Hot Dogs', 'Café de especialidad'],
     allergies: ['Sin nueces', 'Poco picante', 'Leche deslactosada'],
     favorites: [
-      { name: 'Escandon', cuisine: 'Cocina de Autor & Burgers', visits: 6 },
+      { name: 'Escandon', cuisine: 'Tacos y Hot Dogs', visits: 6 },
       { name: 'Tacos Rey', cuisine: 'Taquería Tradicional', visits: 5 },
       { name: 'Café Onda', cuisine: 'Café de Especialidad', visits: 4 }
     ],
@@ -126,17 +126,53 @@
     return 'Escandon';
   }
 
+  function getAuthProfile() {
+    if (window.CrowedAuth && typeof window.CrowedAuth.getActiveProfile === 'function') {
+      return window.CrowedAuth.getActiveProfile();
+    }
+    return null;
+  }
+
+  function getEffectiveProfile() {
+    var authProf = getAuthProfile();
+    var livePts = (typeof loyaltyProfile !== 'undefined' && loyaltyProfile && typeof loyaltyProfile.points === 'number')
+      ? loyaltyProfile.points
+      : DEMO_PROFILE.loyaltyPoints;
+
+    if (!authProf) {
+      return Object.assign({}, DEMO_PROFILE, { isSignedIn: false });
+    }
+
+    var loyPts = livePts > 0 ? livePts : 0;
+    var loyGoal = 500;
+    var loyTier = loyPts >= 600 ? 'Oro VIP' : (loyPts >= 200 ? 'Plata Frecuente' : 'Miembro Club');
+    return Object.assign({}, DEMO_PROFILE, authProf, {
+      isSignedIn: true,
+      loyaltyPoints: loyPts,
+      loyaltyGoal: loyGoal,
+      loyaltyTier: loyTier,
+      loyaltyRingPct: Math.min(100, Math.max(12, Math.round((loyPts / loyGoal) * 100))),
+      tastes: Array.isArray(authProf.tastes) ? authProf.tastes : [],
+      allergies: Array.isArray(authProf.allergies) ? authProf.allergies : []
+    });
+  }
+
   function renderAvatarFaceHTML(sizeClass) {
-    if (previewState.avatarMode === 'photo') {
-      return '<img src="assets/pinch-burger-hero.jpg" alt="Avatar demo" class="cp-av-photo ' + (sizeClass || '') + '" />';
+    var prof = getEffectiveProfile();
+    var mode = prof.isSignedIn ? (prof.avatarMode || 'letter') : previewState.avatarMode;
+    if (mode === 'photo') {
+      var photo = (prof.isSignedIn && prof.photoURL) ? prof.photoURL : 'assets/escandon-hero-logo.jpg';
+      return '<img src="' + esc(photo) + '" alt="' + esc(prof.displayName || 'Avatar') + '" class="cp-av-photo ' + (sizeClass || '') + '" />';
     }
-    if (previewState.avatarMode === 'letter') {
-      return '<span class="cp-av-letter ' + (sizeClass || '') + '">B</span>';
+    if (mode === 'letter') {
+      var ch = String(prof.displayName || prof.username || 'C').replace(/^@/, '').charAt(0).toUpperCase() || 'C';
+      return '<span class="cp-av-letter ' + (sizeClass || '') + '">' + esc(ch) + '</span>';
     }
-    return '<img src="assets/crowed-logo.png?v=20261124v46" alt="Bowl & Crow" class="cp-av-crow ' + (sizeClass || '') + '" />';
+    return '<img src="assets/crowed-logo.png?v=20261124v46" alt="' + esc(prof.displayName || 'Crowed') + '" class="cp-av-crow ' + (sizeClass || '') + '" />';
   }
 
   function syncTopbarAvatar() {
+    var prof = getEffectiveProfile();
     var inner = document.getElementById('client-avatar-inner');
     var ring = document.getElementById('client-avatar-ring-prog');
     if (inner) {
@@ -144,7 +180,7 @@
     }
     if (ring) {
       var circ = 2 * Math.PI * 19;
-      var offset = circ * (1 - DEMO_PROFILE.loyaltyRingPct / 100);
+      var offset = circ * (1 - (prof.loyaltyRingPct || 68) / 100);
       ring.style.strokeDasharray = circ.toFixed(2);
       ring.style.strokeDashoffset = offset.toFixed(2);
     }
@@ -154,31 +190,76 @@
     var sheet = document.getElementById('profile-demo-sheet');
     if (!sheet) return;
     var restName = getRestaurantName();
+    var prof = getEffectiveProfile();
+    var isSignedIn = Boolean(prof.isSignedIn);
+    var activeTheme = isSignedIn ? (prof.theme || 'obsidian') : previewState.theme;
+    var activeFrame = isSignedIn ? (prof.frame || 'gold') : previewState.frame;
+    var activeBanner = isSignedIn ? (prof.banner || 'escandon') : previewState.banner;
+    var activeAvatarMode = isSignedIn ? (prof.avatarMode || 'letter') : previewState.avatarMode;
+    var activePublic = isSignedIn ? (prof.isPublic !== false) : previewState.isPublic;
 
     sheet.classList.remove('theme-obsidian', 'theme-terracotta', 'theme-sage', 'theme-sapphire');
-    sheet.classList.add('theme-' + previewState.theme);
+    sheet.classList.add('theme-' + activeTheme);
 
     var frameLabels = {
       classic: 'Marco Clásico Crowed',
-      gold: 'Marco Oro · 5 visitas completadas',
-      burger_challenge: 'Marco Reto · Visita Escandon y pide Pinch Burger',
+      gold: 'Marco Oro · Miembro frecuente',
+      burger_challenge: 'Marco Reto · Visita Escandón',
       winter: 'Marco Temporada · Edición Invierno'
     };
 
     var stampsHtml = '';
-    for (var s = 1; s <= DEMO_PROFILE.loyaltyStampsMax; s++) {
-      var filled = s <= DEMO_PROFILE.loyaltyStamps;
+    for (var s = 1; s <= prof.loyaltyStampsMax; s++) {
+      var filled = s <= prof.loyaltyStamps;
       stampsHtml += '<span class="cp-loy-stamp' + (filled ? ' is-filled' : '') + '">' + (filled ? CP_SVG.check : s) + '</span>';
     }
 
-    var loyPct = Math.round((DEMO_PROFILE.loyaltyPoints / DEMO_PROFILE.loyaltyGoal) * 100);
+    var loyPct = Math.min(100, Math.round((prof.loyaltyPoints / Math.max(1, prof.loyaltyGoal)) * 100));
+    var tastesList = prof.tastes || [];
+    var allergiesList = prof.allergies || [];
+    var firstInitial = String(prof.displayName || prof.username || 'C').replace(/^@/, '').charAt(0).toUpperCase() || 'C';
+
+    var authBannerTop = !isSignedIn
+      ? '<section class="cp-card cp-auth-callout">' +
+          '<div class="cp-auth-callout-copy">' +
+            '<strong>Guarda tu perfil en Crowed</strong>' +
+            '<span>Inicia sesión con Google o correo para conservar tus puntos, alergias, orden habitual y Crowed Passport en cualquier restaurante.</span>' +
+          '</div>' +
+          '<div class="cp-auth-callout-btns">' +
+            '<button type="button" class="cp-auth-btn is-google" onclick="if(window.CrowedAuth)CrowedAuth.openModal(\'login\', { triggerGoogle: true })">' + CP_SVG.google + '<span>Continuar con Google</span></button>' +
+            '<button type="button" class="cp-auth-btn is-outline" onclick="if(window.CrowedAuth)CrowedAuth.openModal(\'register\')"><span>Crear con correo</span></button>' +
+          '</div>' +
+        '</section>'
+      : '';
+
+    var footerHtml = isSignedIn
+      ? '<div class="cp-demo-footer">' +
+          '<div class="cp-demo-footer-copy">' +
+            '<strong>' + esc(prof.username) + ' · ' + esc(prof.passportCode) + '</strong>' +
+            '<span>Sesión iniciada' + (prof.email ? ' como ' + esc(prof.email) : '') + '</span>' +
+          '</div>' +
+          '<div class="cp-demo-auth-btns">' +
+            '<button type="button" class="cp-auth-btn is-outline-dark" onclick="if(window.CrowedAuth)CrowedAuth.openModal(\'edit\')">' + CP_SVG.edit + '<span>Editar</span></button>' +
+            '<button type="button" class="cp-auth-btn is-danger" onclick="if(window.CrowedAuth)CrowedAuth.signOut()"><span>Salir</span></button>' +
+          '</div>' +
+        '</div>'
+      : '<div class="cp-demo-footer">' +
+          '<div class="cp-demo-footer-copy">' +
+            '<strong>Crea tu cuenta gratis en Crowed</strong>' +
+            '<span>Entra en segundos con Google o tu correo para guardar tu Crowed Passport.</span>' +
+          '</div>' +
+          '<div class="cp-demo-auth-btns">' +
+            '<button type="button" class="cp-auth-btn is-google" onclick="if(window.CrowedAuth)CrowedAuth.openModal(\'login\', { triggerGoogle: true })">' + CP_SVG.google + '<span>Google</span></button>' +
+            '<button type="button" class="cp-auth-btn is-apple" onclick="if(window.CrowedAuth)CrowedAuth.openModal(\'login\')"><span>Correo</span></button>' +
+          '</div>' +
+        '</div>';
 
     sheet.innerHTML =
       '<div class="cp-scroll">' +
-        '<div class="cp-banner is-ban-' + esc(previewState.banner) + '">' +
+        '<div class="cp-banner is-ban-' + esc(activeBanner) + '">' +
           '<div class="cp-banner-pattern" aria-hidden="true"></div>' +
           '<div class="cp-banner-top">' +
-            '<span class="cp-demo-chip">PERFIL DEMO</span>' +
+            '<span class="cp-demo-chip">' + (isSignedIn ? 'CUENTA CROWED ACTIVA' : 'VISTA PREVIA · INVITADO') + '</span>' +
             '<div class="cp-banner-btns">' +
               '<button type="button" class="cp-circle-btn" onclick="triggerDemoProfileAction(\'share\')" aria-label="Compartir tarjeta de perfil" title="Compartir tarjeta">' + CP_SVG.share + '</button>' +
               '<button type="button" class="cp-circle-btn" onclick="triggerDemoProfileAction(\'edit\')" aria-label="Editar perfil" title="Editar perfil">' + CP_SVG.edit + '</button>' +
@@ -189,27 +270,27 @@
 
         '<div class="cp-identity-wrap">' +
           '<div class="cp-avatar-hero-row">' +
-            '<div class="cp-avatar-frame is-frame-' + esc(previewState.frame) + '">' +
+            '<div class="cp-avatar-frame is-frame-' + esc(activeFrame) + '">' +
               '<div class="cp-avatar-hero-inner">' + renderAvatarFaceHTML('is-lg') + '</div>' +
             '</div>' +
             '<button type="button" class="cp-privacy-pill" onclick="toggleDemoProfilePrivacy()">' +
-              (previewState.isPublic ? CP_SVG.globe : CP_SVG.lock) +
-              '<span>' + (previewState.isPublic ? 'Perfil público' : 'Perfil privado') + '</span>' +
+              (activePublic ? CP_SVG.globe : CP_SVG.lock) +
+              '<span>' + (activePublic ? 'Perfil público' : 'Perfil privado') + '</span>' +
             '</button>' +
           '</div>' +
 
           '<div class="cp-name-row">' +
-            '<h2 class="cp-display-name">' + esc(DEMO_PROFILE.displayName) + '</h2>' +
+            '<h2 class="cp-display-name">' + esc(prof.displayName) + '</h2>' +
             '<span class="cp-verified-ico" title="Cuenta verificada">' + CP_SVG.verified + '</span>' +
           '</div>' +
           '<div class="cp-handle-row">' +
-            '<strong>' + esc(DEMO_PROFILE.username) + '</strong>' +
+            '<strong>' + esc(prof.username) + '</strong>' +
             '<span class="cp-dot">·</span>' +
-            '<span>Miembro desde ' + esc(DEMO_PROFILE.memberSince) + '</span>' +
+            '<span>Miembro desde ' + esc(prof.memberSince) + '</span>' +
           '</div>' +
 
-          '<div class="cp-title-badge">' + CP_SVG.burger + '<span>' + esc(DEMO_PROFILE.title) + '</span></div>' +
-          '<p class="cp-bio">' + esc(DEMO_PROFILE.bio) + '</p>' +
+          '<div class="cp-title-badge">' + CP_SVG.taco + '<span>' + esc(prof.title) + '</span></div>' +
+          '<p class="cp-bio">' + esc(prof.bio) + '</p>' +
 
           '<div class="cp-pinned-row">' +
             DEMO_PROFILE.pinnedBadges.map(function (b) {
@@ -219,45 +300,46 @@
 
           '<div class="cp-metrics-bar">' +
             '<div class="cp-metric">' +
-              '<div class="cp-metric-val">' + CP_SVG.flame + '<strong>' + DEMO_PROFILE.streakWeeks + ' sem.</strong></div>' +
+              '<div class="cp-metric-val">' + CP_SVG.flame + '<strong>' + prof.streakWeeks + ' sem.</strong></div>' +
               '<span>Racha activa</span>' +
             '</div>' +
             '<div class="cp-metric-sep"></div>' +
             '<div class="cp-metric">' +
-              '<div class="cp-metric-val"><strong>' + DEMO_PROFILE.visitsTotal + '</strong></div>' +
+              '<div class="cp-metric-val"><strong>' + prof.visitsTotal + '</strong></div>' +
               '<span>Visitas</span>' +
             '</div>' +
             '<div class="cp-metric-sep"></div>' +
             '<div class="cp-metric">' +
-              '<div class="cp-metric-val"><strong>' + DEMO_PROFILE.cuisinesCount + '</strong></div>' +
+              '<div class="cp-metric-val"><strong>' + prof.cuisinesCount + '</strong></div>' +
               '<span>Cocinas</span>' +
             '</div>' +
           '</div>' +
         '</div>' +
 
         '<div class="cp-body">' +
+          authBannerTop +
           '<section class="cp-card cp-loyalty-card">' +
             '<div class="cp-loy-head">' +
               '<div>' +
                 '<span class="cp-loy-kicker">TARJETA DE LEALTAD · RESTAURANTE ACTUAL</span>' +
                 '<h3 class="cp-loy-rest">' + esc(restName) + '</h3>' +
               '</div>' +
-              '<span class="cp-loy-tier">' + esc(DEMO_PROFILE.loyaltyTier) + '</span>' +
+              '<span class="cp-loy-tier">' + esc(prof.loyaltyTier) + '</span>' +
             '</div>' +
             '<div class="cp-loy-pts-row">' +
-              '<strong>' + DEMO_PROFILE.loyaltyPoints + ' <span>/ ' + DEMO_PROFILE.loyaltyGoal + ' pts</span></strong>' +
+              '<strong>' + prof.loyaltyPoints + ' <span>/ ' + prof.loyaltyGoal + ' pts</span></strong>' +
               '<span class="cp-loy-pct">' + loyPct + '%</span>' +
             '</div>' +
             '<div class="cp-loy-bar"><div class="cp-loy-fill" style="width:' + loyPct + '%"></div></div>' +
             '<div class="cp-loy-stamps">' + stampsHtml + '</div>' +
-            '<p class="cp-loy-foot">Próxima recompensa: <strong>Pinch Burger o postre gratis</strong> · Tus demás restaurantes se mostrarán en el menú.</p>' +
+            '<p class="cp-loy-foot">Próxima recompensa: <strong>Taco o Hot dog gratis</strong> · Canjea tus puntos al pagar.</p>' +
           '</section>' +
 
           '<section class="cp-card cp-passport-teaser" onclick="if(typeof openCrowedPassportModal===\'function\'){openCrowedPassportModal(\'cover\');}else{triggerDemoProfileAction(\'passport\');}">' +
             '<div class="cp-pp-left">' +
               '<span class="cp-pp-ico">' + CP_SVG.passport + '</span>' +
               '<div>' +
-                '<span class="cp-pp-code">' + esc(DEMO_PROFILE.passportCode) + '</span>' +
+                '<span class="cp-pp-code">' + esc(prof.passportCode) + '</span>' +
                 '<strong>Crowed Passport</strong>' +
                 '<p>18 sellos · 9 cocinas · Rutas y retos de temporada</p>' +
               '</div>' +
@@ -268,38 +350,38 @@
           '<section class="cp-card">' +
             '<div class="cp-sec-head">' +
               '<h4>Personalización del perfil</h4>' +
-              '<span class="cp-mini-tag">Vista previa</span>' +
+              '<span class="cp-mini-tag">' + (isSignedIn ? 'Guardado en cuenta' : 'Vista previa') + '</span>' +
             '</div>' +
             '<div class="cp-custom-group">' +
               '<span class="cp-custom-lbl">Tema de color</span>' +
               '<div class="cp-swatch-row">' +
-                '<button type="button" class="cp-swatch is-obsidian' + (previewState.theme === 'obsidian' ? ' active' : '') + '" onclick="setDemoProfileTheme(\'obsidian\')">Obsidiana</button>' +
-                '<button type="button" class="cp-swatch is-terracotta' + (previewState.theme === 'terracotta' ? ' active' : '') + '" onclick="setDemoProfileTheme(\'terracotta\')">Terracota</button>' +
-                '<button type="button" class="cp-swatch is-sage' + (previewState.theme === 'sage' ? ' active' : '') + '" onclick="setDemoProfileTheme(\'sage\')">Salvia</button>' +
-                '<button type="button" class="cp-swatch is-sapphire' + (previewState.theme === 'sapphire' ? ' active' : '') + '" onclick="setDemoProfileTheme(\'sapphire\')">Zafiro</button>' +
+                '<button type="button" class="cp-swatch is-obsidian' + (activeTheme === 'obsidian' ? ' active' : '') + '" onclick="setDemoProfileTheme(\'obsidian\')">Obsidiana</button>' +
+                '<button type="button" class="cp-swatch is-terracotta' + (activeTheme === 'terracotta' ? ' active' : '') + '" onclick="setDemoProfileTheme(\'terracotta\')">Terracota</button>' +
+                '<button type="button" class="cp-swatch is-sage' + (activeTheme === 'sage' ? ' active' : '') + '" onclick="setDemoProfileTheme(\'sage\')">Salvia</button>' +
+                '<button type="button" class="cp-swatch is-sapphire' + (activeTheme === 'sapphire' ? ' active' : '') + '" onclick="setDemoProfileTheme(\'sapphire\')">Zafiro</button>' +
               '</div>' +
             '</div>' +
             '<div class="cp-custom-group">' +
               '<span class="cp-custom-lbl">Marco exclusivo (por reto o temporada)</span>' +
               '<div class="cp-pill-row">' +
-                '<button type="button" class="cp-opt-pill' + (previewState.frame === 'classic' ? ' active' : '') + '" onclick="setDemoProfileFrame(\'classic\')">Clásico</button>' +
-                '<button type="button" class="cp-opt-pill' + (previewState.frame === 'gold' ? ' active' : '') + '" onclick="setDemoProfileFrame(\'gold\')">Oro · 5 visitas</button>' +
-                '<button type="button" class="cp-opt-pill' + (previewState.frame === 'burger_challenge' ? ' active' : '') + '" onclick="setDemoProfileFrame(\'burger_challenge\')">Reto Burger</button>' +
-                '<button type="button" class="cp-opt-pill' + (previewState.frame === 'winter' ? ' active' : '') + '" onclick="setDemoProfileFrame(\'winter\')">Invierno</button>' +
+                '<button type="button" class="cp-opt-pill' + (activeFrame === 'classic' ? ' active' : '') + '" onclick="setDemoProfileFrame(\'classic\')">Clásico</button>' +
+                '<button type="button" class="cp-opt-pill' + (activeFrame === 'gold' ? ' active' : '') + '" onclick="setDemoProfileFrame(\'gold\')">Oro · 5 visitas</button>' +
+                '<button type="button" class="cp-opt-pill' + (activeFrame === 'burger_challenge' ? ' active' : '') + '" onclick="setDemoProfileFrame(\'burger_challenge\')">Reto Local</button>' +
+                '<button type="button" class="cp-opt-pill' + (activeFrame === 'winter' ? ' active' : '') + '" onclick="setDemoProfileFrame(\'winter\')">Invierno</button>' +
               '</div>' +
-              '<p class="cp-frame-hint">' + esc(frameLabels[previewState.frame] || '') + '</p>' +
+              '<p class="cp-frame-hint">' + esc(frameLabels[activeFrame] || '') + '</p>' +
             '</div>' +
             '<div class="cp-custom-group">' +
               '<span class="cp-custom-lbl">Banner y estilo de avatar</span>' +
               '<div class="cp-pill-row">' +
-                '<button type="button" class="cp-opt-pill' + (previewState.banner === 'escandon' ? ' active' : '') + '" onclick="setDemoProfileBanner(\'escandon\')">Banner Escandón</button>' +
-                '<button type="button" class="cp-opt-pill' + (previewState.banner === 'midnight' ? ' active' : '') + '" onclick="setDemoProfileBanner(\'midnight\')">Medianoche</button>' +
-                '<button type="button" class="cp-opt-pill' + (previewState.banner === 'botanical' ? ' active' : '') + '" onclick="setDemoProfileBanner(\'botanical\')">Botánico</button>' +
+                '<button type="button" class="cp-opt-pill' + (activeBanner === 'escandon' ? ' active' : '') + '" onclick="setDemoProfileBanner(\'escandon\')">Banner Terracota</button>' +
+                '<button type="button" class="cp-opt-pill' + (activeBanner === 'midnight' ? ' active' : '') + '" onclick="setDemoProfileBanner(\'midnight\')">Medianoche</button>' +
+                '<button type="button" class="cp-opt-pill' + (activeBanner === 'botanical' ? ' active' : '') + '" onclick="setDemoProfileBanner(\'botanical\')">Botánico</button>' +
               '</div>' +
               '<div class="cp-pill-row" style="margin-top:6px;">' +
-                '<button type="button" class="cp-opt-pill' + (previewState.avatarMode === 'crow' ? ' active' : '') + '" onclick="setDemoProfileAvatarStyle(\'crow\')">Avatar Cuervo</button>' +
-                '<button type="button" class="cp-opt-pill' + (previewState.avatarMode === 'letter' ? ' active' : '') + '" onclick="setDemoProfileAvatarStyle(\'letter\')">Inicial B</button>' +
-                '<button type="button" class="cp-opt-pill' + (previewState.avatarMode === 'photo' ? ' active' : '') + '" onclick="setDemoProfileAvatarStyle(\'photo\')">Foto</button>' +
+                '<button type="button" class="cp-opt-pill' + (activeAvatarMode === 'crow' ? ' active' : '') + '" onclick="setDemoProfileAvatarStyle(\'crow\')">Avatar Cuervo</button>' +
+                '<button type="button" class="cp-opt-pill' + (activeAvatarMode === 'letter' ? ' active' : '') + '" onclick="setDemoProfileAvatarStyle(\'letter\')">Inicial ' + esc(firstInitial) + '</button>' +
+                '<button type="button" class="cp-opt-pill' + (activeAvatarMode === 'photo' ? ' active' : '') + '" onclick="setDemoProfileAvatarStyle(\'photo\')">Foto</button>' +
               '</div>' +
             '</div>' +
           '</section>' +
@@ -307,16 +389,16 @@
           '<section class="cp-card">' +
             '<div class="cp-sec-head"><h4>Mi estilo en mesa</h4></div>' +
             '<div class="cp-usual-box">' +
-              '<img src="' + esc(DEMO_PROFILE.usualOrder.img) + '" alt="Orden habitual" />' +
+              '<img src="' + esc(prof.usualOrder.img) + '" alt="Orden habitual" />' +
               '<div>' +
                 '<span class="cp-mini-kicker">MI ORDEN DE SIEMPRE</span>' +
-                '<strong>' + esc(DEMO_PROFILE.usualOrder.name) + '</strong>' +
-                '<span>' + esc(DEMO_PROFILE.usualOrder.note) + '</span>' +
+                '<strong>' + esc(prof.usualOrder.name) + '</strong>' +
+                '<span>' + esc(prof.usualOrder.note) + '</span>' +
               '</div>' +
             '</div>' +
             '<div class="cp-detail-grid">' +
-              '<div class="cp-detail-item">' + CP_SVG.table + '<div><span>Mesa y zona favorita</span><strong>' + esc(DEMO_PROFILE.favoriteTable) + '</strong></div></div>' +
-              '<div class="cp-detail-item">' + CP_SVG.gift + '<div><span>Cumpleaños</span><strong>' + esc(DEMO_PROFILE.birthday) + '</strong></div></div>' +
+              '<div class="cp-detail-item">' + CP_SVG.table + '<div><span>Mesa y zona favorita</span><strong>' + esc(prof.favoriteTable || 'Sin definir') + '</strong></div></div>' +
+              '<div class="cp-detail-item">' + CP_SVG.gift + '<div><span>Cumpleaños</span><strong>' + esc(prof.birthday || 'Sin definir') + '</strong></div></div>' +
             '</div>' +
           '</section>' +
 
@@ -324,11 +406,11 @@
             '<div class="cp-sec-head"><h4>Gustos, alergias y especificaciones</h4></div>' +
             '<span class="cp-custom-lbl">Cocinas y favoritos</span>' +
             '<div class="cp-tag-cloud">' +
-              DEMO_PROFILE.tastes.map(function (t) { return '<span class="cp-tag">' + esc(t) + '</span>'; }).join('') +
+              (tastesList.length ? tastesList.map(function (t) { return '<span class="cp-tag">' + esc(t) + '</span>'; }).join('') : '<span class="cp-tag">Sin preferencias guardadas</span>') +
             '</div>' +
             '<span class="cp-custom-lbl" style="margin-top:10px;">Alergias y restricciones</span>' +
             '<div class="cp-tag-cloud">' +
-              DEMO_PROFILE.allergies.map(function (a) { return '<span class="cp-tag is-alert">' + CP_SVG.shield + '<span>' + esc(a) + '</span></span>'; }).join('') +
+              (allergiesList.length ? allergiesList.map(function (a) { return '<span class="cp-tag is-alert">' + CP_SVG.shield + '<span>' + esc(a) + '</span></span>'; }).join('') : '<span class="cp-tag">Sin alergias registradas</span>') +
             '</div>' +
           '</section>' +
 
@@ -380,16 +462,7 @@
         '</div>' +
       '</div>' +
 
-      '<div class="cp-demo-footer">' +
-        '<div class="cp-demo-footer-copy">' +
-          '<strong>Próximamente: perfiles</strong>' +
-          '<span>Muy pronto podrás crear tu cuenta con Google o Apple y guardar tu Crowed Passport.</span>' +
-        '</div>' +
-        '<div class="cp-demo-auth-btns">' +
-          '<button type="button" class="cp-auth-btn is-apple" onclick="triggerDemoProfileAction(\'auth\')">' + CP_SVG.apple + '<span>Apple</span></button>' +
-          '<button type="button" class="cp-auth-btn is-google" onclick="triggerDemoProfileAction(\'auth\')">' + CP_SVG.google + '<span>Google</span></button>' +
-        '</div>' +
-      '</div>';
+      footerHtml;
   }
 
   function computeMorphVars(sheet) {
@@ -449,27 +522,56 @@
   };
 
   window.setDemoProfileTheme = function (theme) {
-    previewState.theme = ['obsidian', 'terracotta', 'sage', 'sapphire'].indexOf(theme) !== -1 ? theme : 'obsidian';
+    var next = ['obsidian', 'terracotta', 'sage', 'sapphire'].indexOf(theme) !== -1 ? theme : 'obsidian';
+    previewState.theme = next;
+    if (getAuthProfile() && window.CrowedAuth) {
+      window.CrowedAuth.saveProfilePatch({ theme: next });
+      return;
+    }
     renderProfileSheetContent();
   };
 
   window.setDemoProfileFrame = function (frame) {
-    previewState.frame = ['classic', 'gold', 'burger_challenge', 'winter'].indexOf(frame) !== -1 ? frame : 'gold';
+    var next = ['classic', 'gold', 'burger_challenge', 'winter'].indexOf(frame) !== -1 ? frame : 'gold';
+    previewState.frame = next;
+    if (getAuthProfile() && window.CrowedAuth) {
+      window.CrowedAuth.saveProfilePatch({ frame: next });
+      return;
+    }
     renderProfileSheetContent();
   };
 
   window.setDemoProfileBanner = function (banner) {
-    previewState.banner = ['escandon', 'midnight', 'botanical'].indexOf(banner) !== -1 ? banner : 'escandon';
+    var next = ['escandon', 'midnight', 'botanical'].indexOf(banner) !== -1 ? banner : 'escandon';
+    previewState.banner = next;
+    if (getAuthProfile() && window.CrowedAuth) {
+      window.CrowedAuth.saveProfilePatch({ banner: next });
+      return;
+    }
     renderProfileSheetContent();
   };
 
   window.setDemoProfileAvatarStyle = function (mode) {
-    previewState.avatarMode = ['crow', 'letter', 'photo'].indexOf(mode) !== -1 ? mode : 'crow';
+    var next = ['crow', 'letter', 'photo'].indexOf(mode) !== -1 ? mode : 'crow';
+    previewState.avatarMode = next;
+    if (getAuthProfile() && window.CrowedAuth) {
+      window.CrowedAuth.saveProfilePatch({ avatarMode: next });
+      return;
+    }
     syncTopbarAvatar();
     renderProfileSheetContent();
   };
 
   window.toggleDemoProfilePrivacy = function () {
+    var prof = getAuthProfile();
+    if (prof && window.CrowedAuth) {
+      var nextVal = !(prof.isPublic !== false);
+      window.CrowedAuth.saveProfilePatch({ isPublic: nextVal });
+      if (typeof showToast === 'function') {
+        showToast(nextVal ? 'Perfil público guardado' : 'Perfil privado guardado');
+      }
+      return;
+    }
     previewState.isPublic = !previewState.isPublic;
     renderProfileSheetContent();
     if (typeof showToast === 'function') {
@@ -478,15 +580,43 @@
   };
 
   window.triggerDemoProfileAction = function (kind) {
+    var prof = getAuthProfile();
+    if (kind === 'edit') {
+      if (window.CrowedAuth) {
+        window.CrowedAuth.openModal(prof ? 'edit' : 'login');
+        return;
+      }
+    }
+    if (kind === 'auth') {
+      if (window.CrowedAuth) {
+        window.CrowedAuth.openModal('login');
+        return;
+      }
+    }
+    if (kind === 'share') {
+      var eff = getEffectiveProfile();
+      var shareTxt = eff.displayName + ' (' + eff.username + ') · Crowed Passport ' + eff.passportCode;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(shareTxt).catch(function () {});
+      }
+      if (typeof showToast === 'function') {
+        showToast('Tarjeta copiada: ' + eff.username);
+      }
+      return;
+    }
     var msgs = {
-      edit: 'Modo demo · Próximamente podrás editar y guardar tu perfil',
-      share: 'Vista previa · Tarjeta compartible de @bowlandcrow lista pronto',
-      passport: 'Crowed Passport completo se desbloqueará en la siguiente fase',
-      social: 'Modo demo · Podrás vincular tus redes al crear tu perfil',
-      auth: 'Próximamente: registro e inicio de sesión con Apple y Google'
+      passport: 'Crowed Passport',
+      social: 'Vinculación de redes disponible al editar cuenta'
     };
     if (typeof showToast === 'function') {
-      showToast(msgs[kind] || 'Modo demo · Próximamente perfiles');
+      showToast(msgs[kind] || 'Crowed');
+    }
+  };
+
+  window.refreshCrowedProfileUI = function () {
+    syncTopbarAvatar();
+    if (isProfileOpen) {
+      renderProfileSheetContent();
     }
   };
 

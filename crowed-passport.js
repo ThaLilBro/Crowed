@@ -135,6 +135,14 @@
     var p = ppState.page;
 
     if (p === 'cover') {
+      var authProf = (window.CrowedAuth && typeof window.CrowedAuth.getActiveProfile === 'function')
+        ? window.CrowedAuth.getActiveProfile()
+        : null;
+      var ppName = authProf ? authProf.displayName : 'Bowl & Crow';
+      var ppUser = authProf ? authProf.username : '@bowlandcrow';
+      var ppCode = authProf ? authProf.passportCode : 'CRW-000123';
+      var ppSince = authProf ? String(authProf.memberSince || '2026').toUpperCase() : '18 ENE 2026';
+      var ppAv = (authProf && authProf.photoURL) ? authProf.photoURL : 'assets/crowed-logo.png?v=20261124v46';
       return (
         '<div class="pp-cover-card">' +
           '<div class="pp-cover-inner">' +
@@ -143,23 +151,23 @@
               '<div><span>CROWED PASSPORT</span><strong>EDICIÓN MÉXICO</strong></div>' +
             '</div>' +
             '<div class="pp-cover-identity">' +
-              '<div class="pp-cover-av"><img src="assets/crowed-logo.png?v=20261124v46" alt="@bowlandcrow" /></div>' +
+              '<div class="pp-cover-av"><img src="' + esc(ppAv) + '" alt="' + esc(ppUser) + '" /></div>' +
               '<div class="pp-cover-user">' +
-                '<h2>Bowl &amp; Crow</h2>' +
-                '<strong>@bowlandcrow</strong>' +
-                '<span>Nivel Gourmet · Titular</span>' +
+                '<h2>' + esc(ppName) + '</h2>' +
+                '<strong>' + esc(ppUser) + '</strong>' +
+                '<span>' + (authProf ? esc(authProf.title || 'Miembro Crowed') : 'Nivel Gourmet · Titular') + '</span>' +
               '</div>' +
             '</div>' +
             '<div class="pp-cover-meta">' +
-              '<div><span>PASAPORTE NO.</span><strong>CRW-000123</strong></div>' +
-              '<div><span>EMISIÓN</span><strong>18 ENE 2026</strong></div>' +
+              '<div><span>PASAPORTE NO.</span><strong>' + esc(ppCode) + '</strong></div>' +
+              '<div><span>EMISIÓN</span><strong>' + esc(ppSince) + '</strong></div>' +
               '<div><span>SELLOS</span><strong>' + (13 + ppState.stamps.length) + ' TOTALES</strong></div>' +
               '<div><span>COCINAS</span><strong>9 DISTINTAS</strong></div>' +
             '</div>' +
             '<div class="pp-cover-qr-row">' +
               '<div class="pp-qr-box" aria-label="Código QR de pasaporte">' + PP_SVG.qr + '</div>' +
               '<div class="pp-qr-copy">' +
-                '<strong>Credencial verificable (demo)</strong>' +
+                '<strong>' + (authProf ? 'Credencial activa verificada' : 'Credencial verificable (demo)') + '</strong>' +
                 '<span>Los sellos se estampan al completar una orden o reservación.</span>' +
               '</div>' +
             '</div>' +
@@ -362,12 +370,17 @@
     if (!modal) return;
     var idx = PP_PAGES.findIndex(function (pg) { return pg.id === ppState.page; });
     if (idx < 0) idx = 0;
+    var authProf = (window.CrowedAuth && typeof window.CrowedAuth.getActiveProfile === 'function')
+      ? window.CrowedAuth.getActiveProfile()
+      : null;
+    var tbCode = authProf ? authProf.passportCode : 'CRW-000123';
+    var tbUser = authProf ? authProf.username : '@bowlandcrow';
 
     modal.innerHTML =
       '<div class="pp-topbar">' +
         '<div class="pp-tb-left">' +
           '<span class="pp-tb-kicker">CROWED PASSPORT · ' + esc(ppState.page === 'cover' ? 'PORTADA' : ('PÁG ' + idx + ' DE 9')) + '</span>' +
-          '<strong>CRW-000123 · @bowlandcrow</strong>' +
+          '<strong>' + esc(tbCode) + ' · ' + esc(tbUser) + '</strong>' +
         '</div>' +
         '<button type="button" class="pp-close-btn" onclick="closeCrowedPassportModal()" aria-label="Cerrar Pasaporte">' + PP_SVG.close + '</button>' +
       '</div>' +
@@ -383,7 +396,7 @@
       '</div>' +
       '<div class="pp-footer">' +
         '<button type="button" class="pp-pager-btn" onclick="stepCrowedPassportPage(-1)"' + (idx === 0 ? ' disabled' : '') + '>← Anterior</button>' +
-        '<span class="pp-pager-ind">' + (idx + 1) + ' / ' + PP_PAGES.length + ' · Modo demo</span>' +
+        '<span class="pp-pager-ind">' + (idx + 1) + ' / ' + PP_PAGES.length + (authProf ? ' · Cuenta activa' : ' · Vista previa') + '</span>' +
         '<button type="button" class="pp-pager-btn is-dark" onclick="stepCrowedPassportPage(1)"' + (idx === PP_PAGES.length - 1 ? ' disabled' : '') + '>Siguiente →</button>' +
       '</div>';
 
