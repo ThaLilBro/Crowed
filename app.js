@@ -35,6 +35,7 @@ const TENANT_PROFILES = {
   'escandon': {
     id: 'escandon',
     name: 'Escandon',
+    authorizedKdsEmails: ['vegocdp@gmail.com', 'yvglezz@gmail.com'],
     accent: '#ff6b1a',
     accentSoft: 'rgba(255, 107, 26, 0.12)',
     pin: '12345',
@@ -1754,6 +1755,7 @@ function showView(view) {
     if (kitchenEl) kitchenEl.classList.remove('hidden');
     applyTenantBranding();
     initKitchenView();
+    ensureKdsAuthGate();
   } else if (resolved === 'hub') {
     if (hubEl) hubEl.classList.remove('hidden');
     if (typeof document !== 'undefined') {
@@ -1775,6 +1777,64 @@ function showView(view) {
     applyTenantBranding();
     initClientView();
   }
+}
+
+function ensureKdsAuthGate() {
+  const kitchenEl = document.getElementById('view-kitchen');
+  if (!kitchenEl) return;
+  const prof = typeof getActiveTenantProfile === 'function' ? getActiveTenantProfile() : null;
+  const allowed = (prof && Array.isArray(prof.authorizedKdsEmails))
+    ? prof.authorizedKdsEmails.map(e => String(e || '').trim().toLowerCase()).filter(Boolean)
+    : [];
+  let gate = document.getElementById('kds-auth-gate');
+
+  if (!allowed.length || currentView !== 'kitchen') {
+    if (gate) gate.remove();
+    return;
+  }
+
+  const authProf = (window.CrowedAuth && typeof window.CrowedAuth.getActiveProfile === 'function')
+    ? window.CrowedAuth.getActiveProfile()
+    : null;
+  const userEmail = authProf ? String(authProf.email || '').trim().toLowerCase() : '';
+  const isAuthorized = Boolean(authProf && userEmail && allowed.includes(userEmail));
+
+  if (isAuthorized) {
+    if (gate) gate.remove();
+    return;
+  }
+
+  if (!gate) {
+    gate = document.createElement('div');
+    gate.id = 'kds-auth-gate';
+    gate.style.cssText = 'position:fixed;inset:0;z-index:950;background:rgba(12,12,15,0.96);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:24px;color:#fff;';
+    kitchenEl.appendChild(gate);
+  }
+
+  const restName = (prof && prof.name) ? prof.name : 'Escandón';
+  gate.innerHTML = `
+    <div style="width:100%;max-width:380px;background:#18181c;border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:26px 22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.5);">
+      <div style="width:48px;height:48px;margin:0 auto 14px;border-radius:14px;background:rgba(255,107,26,0.16);color:#ff6b1a;display:flex;align-items:center;justify-content:center;">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <h2 style="margin:0 0 8px;font-size:19px;font-weight:700;">Acceso a Cocina · ${escapeHTML(restName)}</h2>
+      ${authProf
+        ? `<p style="margin:0 0 18px;font-size:13px;line-height:1.5;color:#a1a1aa;">La cuenta <strong>${escapeHTML(authProf.email || authProf.username || '')}</strong> no está autorizada para operar el KDS de ${escapeHTML(restName)}.</p>
+           <button type="button" onclick="if(window.CrowedAuth){CrowedAuth.signOut();CrowedAuth.openModal('login',{triggerGoogle:true});}" style="width:100%;padding:12px 16px;border:0;border-radius:12px;background:#ff6b1a;color:#fff;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:10px;">Cambiar de cuenta</button>`
+        : `<p style="margin:0 0 18px;font-size:13px;line-height:1.5;color:#a1a1aa;">Inicia sesión con la cuenta de Google autorizada del restaurante para abrir el KDS.</p>
+           <button type="button" onclick="if(window.CrowedAuth)CrowedAuth.openModal('login',{triggerGoogle:true});" style="width:100%;padding:12px 16px;border:0;border-radius:12px;background:#ffffff;color:#111114;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:10px;">Continuar con Google</button>
+           <button type="button" onclick="if(window.CrowedAuth)CrowedAuth.openModal('login');" style="width:100%;padding:11px 16px;border:1px solid rgba(255,255,255,0.16);border-radius:12px;background:transparent;color:#fff;font-weight:600;font-size:13px;cursor:pointer;margin-bottom:10px;">Iniciar con correo</button>`}
+      <button type="button" onclick="showView('client')" style="width:100%;padding:10px 14px;border:0;border-radius:10px;background:transparent;color:#71717a;font-size:13px;cursor:pointer;">Volver al menú</button>
+    </div>
+  `;
+}
+
+if (typeof window !== 'undefined') {
+  const _origRefreshKdsGate = window.refreshCrowedProfileUI;
+  window.refreshCrowedProfileUI = function () {
+    if (typeof _origRefreshKdsGate === 'function') _origRefreshKdsGate.apply(this, arguments);
+    if (currentView === 'kitchen') ensureKdsAuthGate();
+  };
 }
 
 window.openCrowedHub = function () {
