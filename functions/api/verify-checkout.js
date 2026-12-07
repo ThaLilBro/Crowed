@@ -36,16 +36,25 @@ export async function onRequestGet(context) {
 
   const reqUrl = new URL(context.request.url);
   const sessionId = String(reqUrl.searchParams.get('session_id') || '').trim();
+  const accountId = String(reqUrl.searchParams.get('account_id') || '').trim();
   if (!/^cs_(test|live)_[a-zA-Z0-9_]+$/.test(sessionId)) {
     return jsonResponse({ ok: false, error: 'Identificador de sesión inválido.' }, 400);
+  }
+  if (accountId && !/^acct_[a-zA-Z0-9]{8,40}$/.test(accountId)) {
+    return jsonResponse({ ok: false, error: 'Identificador de cuenta conectada inválido.' }, 400);
+  }
+
+  const stripeHeaders = {
+    Authorization: `Bearer ${secretKey}`,
+  };
+  if (accountId) {
+    stripeHeaders['Stripe-Account'] = accountId;
   }
 
   try {
     const stripeRes = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, {
       method: 'GET',
-      headers: {
-        Authorization: `Bearer ${secretKey}`,
-      },
+      headers: stripeHeaders,
     });
 
     const data = await stripeRes.json();

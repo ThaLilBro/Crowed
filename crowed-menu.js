@@ -29,30 +29,32 @@
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
   };
 
+  function loadMenuStorage(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveMenuStorage(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (_) {}
+  }
+
   var menuState = {
     panel: 'home', // 'home' | subpanel id
-    wallet: [
-      { id: 'escandon', name: 'Escandon', tier: 'Nivel Oro', pts: 340, goal: 500, pct: 68, reward: 'Agua fresca artesanal gratis', expires: 'Vence en 12 días' },
-      { id: 'tacos-rey', name: 'Tacos Rey', tier: 'Nivel Plata', pts: 210, goal: 300, pct: 70, reward: 'Orden de 3 tacos al pastor gratis', expires: 'Vence en 25 días' },
-      { id: 'cafe-onda', name: 'Café Onda', tier: 'Nivel Bronce', pts: 4, goal: 5, pct: 80, isStamps: true, reward: 'Tu 5° café de especialidad es gratis', expires: 'Sin vencimiento' },
-      { id: 'bistro-roma', name: 'Bistro Roma', tier: 'Explorador', pts: 120, goal: 400, pct: 30, reward: 'Entrada de cortesía en 280 pts', expires: 'Vence en 40 días' },
-      { id: 'ramen-ko', name: 'Ramen Kō', tier: 'Explorador', pts: 65, goal: 400, pct: 16, reward: 'Gyozas de cortesía en 335 pts', expires: 'Vence en 55 días' }
-    ],
-    splits: [
-      { id: 'sp_1', person: '@carlos', type: 'owed_to_me', amount: 125, place: 'Escandon · Mesa 4', settled: false },
-      { id: 'sp_2', person: '@ana', type: 'i_owe', amount: 85, place: 'Café Onda', settled: false },
-      { id: 'sp_3', person: '@sofia', type: 'owed_to_me', amount: 60, place: 'Tacos Rey', settled: true }
-    ],
+    wallet: [],
+    splits: [],
     allergies: ['Sin nueces', 'Mariscos', 'Lácteos', 'Gluten'],
-    selectedAllergies: ['Sin nueces'],
+    selectedAllergies: [],
     diet: 'Omnívoro',
     spice: 'Medio',
     paymentMethod: 'apple_pay',
-    addresses: [
-      { id: 'addr_home', label: 'Casa', street: 'Av. Benjamín Franklin 88, Int 4, Col. Escandón' },
-      { id: 'addr_work', label: 'Oficina', street: 'Paseo de la Reforma 222, Piso 8, Col. Juárez' }
-    ],
-    selectedAddressId: 'addr_home',
+    addresses: loadMenuStorage('crowed_saved_addresses_v1', []),
+    selectedAddressId: '',
     notifs: {
       orderStatus: true,
       resReminders: true,
@@ -167,10 +169,10 @@
 
       '<div class="amd-sec-group">' +
         '<span class="amd-sec-title">LEALTAD Y RECOMPENSAS</span>' +
-        rowHTML('crown', 'Monedero de lealtad', 'Todos tus restaurantes visitados y progreso', 'loyalty_wallet', '5 lugares') +
-        rowHTML('tag', 'Cupones y promociones', 'BIENVENIDA $5.00 OFF y beneficios activos', 'coupons', '3 activos') +
+        rowHTML('crown', 'Monedero de lealtad', 'Tus restaurantes visitados y progreso', 'loyalty_wallet', '') +
+        rowHTML('tag', 'Cupones y promociones', 'Beneficios y promociones de tus restaurantes', 'coupons', '') +
         rowHTML('gift', 'Tarjetas de regalo y saldo', 'Saldo actual $0.00 MXN · Canjear código', 'gift_cards', '') +
-        rowHTML('share', 'Referidos', 'Código CROWED-BNC26 · Gana 100 pts', 'referrals', '') +
+        rowHTML('share', 'Referidos', 'Invita amigos cuando quieras compartir tu código', 'referrals', '') +
       '</div>' +
 
       '<div class="amd-sec-group">' +
@@ -228,11 +230,24 @@
     }
 
     if (panelId === 'order_history') {
+      var histPool = [];
+      if (typeof orders !== 'undefined' && Array.isArray(orders)) histPool = histPool.concat(orders);
+      if (typeof completedOrders !== 'undefined' && Array.isArray(completedOrders)) histPool = histPool.concat(completedOrders);
+      var myHistIds = (typeof myOrderIds !== 'undefined' && myOrderIds && typeof myOrderIds.has === 'function') ? myOrderIds : null;
+      var myHist = histPool.filter(function (o) {
+        return o && myHistIds && myHistIds.size > 0 && myHistIds.has(o.id);
+      });
       return backHdr('Historial de pedidos', 'Repite cualquiera de tus órdenes anteriores.') +
         '<div class="amd-card-list">' +
-          '<div class="amd-info-card"><strong>Escandon · 02 Dic</strong><span>1× Taco de bistec con queso, 1× Hot dog con tocino · $81.00</span><button type="button" class="amd-btn-solid" onclick="repeatCrowedOrder(\'escandon_combo\')">Repetir pedido al carrito</button></div>' +
-          '<div class="amd-info-card"><strong>Tacos Rey · 28 Nov</strong><span>4× Tacos al Pastor Especial, 1× Horchata · $240.00</span><button type="button" class="amd-btn-ghost" onclick="if(typeof showToast===\'function\')showToast(\'Este restaurante es demostración de historial\')">Ver detalle (demo)</button></div>' +
-          '<div class="amd-info-card"><strong>Café Onda · 21 Nov</strong><span>2× Flat White de Origen · $130.00</span></div>' +
+          (myHist.length
+            ? myHist.slice(0, 10).map(function (o) {
+                var summary = Array.isArray(o.items)
+                  ? o.items.map(function (it) { return (it.qty || 1) + '× ' + it.name; }).join(', ')
+                  : '';
+                var totalFmt = typeof formatMenuPrice === 'function' ? formatMenuPrice(o.total || 0) : '$' + Number(o.total || 0).toFixed(2);
+                return '<div class="amd-info-card"><strong>' + esc(o.tenantName || restName) + ' · Orden #' + esc(o.num || '') + '</strong><span>' + esc(summary) + ' · ' + esc(totalFmt) + '</span></div>';
+              }).join('')
+            : '<div class="amd-info-card"><strong>Sin pedidos anteriores</strong><span>Tus órdenes completadas aparecerán aquí para repetirlas con un toque.</span></div>') +
         '</div>';
     }
 
@@ -254,62 +269,81 @@
     }
 
     if (panelId === 'invoices') {
-      return backHdr('Facturas y recibos (CFDI)', 'Datos fiscales guardados para facturación rápida en México.') +
+      var cfdi = loadMenuStorage('crowed_cfdi_profile_v1', { rfc: '', businessName: '', cp: '' });
+      return backHdr('Facturas y recibos (CFDI)', 'Guarda tus datos fiscales para facturación rápida en México.') +
         '<div class="amd-info-card">' +
-          '<strong>Perfil fiscal demo</strong>' +
-          '<span>RFC: BWC260118ABC · Razón: Bowl &amp; Crow S.A. · Uso CFDI: G03 · CP 11800</span>' +
-          '<button type="button" class="amd-btn-solid" onclick="if(typeof showToast===\'function\')showToast(\'Solicitud de CFDI enviada (vista previa demo)\')">Solicitar factura / descargar recibo</button>' +
+          '<strong>Perfil fiscal</strong>' +
+          '<span>' + (cfdi.rfc ? ('RFC: ' + esc(cfdi.rfc) + (cfdi.businessName ? ' · ' + esc(cfdi.businessName) : '') + (cfdi.cp ? ' · CP ' + esc(cfdi.cp) : '')) : 'Aún sin datos fiscales guardados.') + '</span>' +
+          '<input class="amd-inp" id="amd-cfdi-rfc" type="text" placeholder="RFC (Ej: XAXX010101000)" value="' + esc(cfdi.rfc || '') + '" />' +
+          '<input class="amd-inp" id="amd-cfdi-name" type="text" placeholder="Razón social" value="' + esc(cfdi.businessName || '') + '" />' +
+          '<input class="amd-inp" id="amd-cfdi-cp" type="text" placeholder="Código Postal fiscal" value="' + esc(cfdi.cp || '') + '" />' +
+          '<button type="button" class="amd-btn-solid" onclick="saveCrowedCfdiProfile()">Guardar datos fiscales</button>' +
         '</div>';
     }
 
     if (panelId === 'loyalty_wallet') {
+      var visitsRaw = loadMenuStorage('crowed_verified_visits_v1', {});
+      var visitedSlugs = Object.keys(visitsRaw || {}).filter(function (s) { return visitsRaw[s] && (visitsRaw[s].count || 0) > 0; });
+      var activePts = (visitedSlugs.indexOf('escandon') !== -1 && typeof loyaltyProfile !== 'undefined' && loyaltyProfile) ? Number(loyaltyProfile.points || 0) : 0;
+      var walletCards = visitedSlugs.map(function (slug) {
+        var cnt = Number(visitsRaw[slug].count || 1);
+        var pts = slug === 'escandon' ? activePts : cnt * 50;
+        var goal = 500;
+        var pct = Math.min(100, Math.round((pts / goal) * 100));
+        return '<div class="amd-wallet-card">' +
+          '<div class="amd-wc-top"><strong>' + esc(slug === 'escandon' ? restName : slug) + '</strong><span>' + cnt + (cnt === 1 ? ' visita' : ' visitas') + '</span></div>' +
+          '<div class="amd-wc-pts"><strong>' + pts + ' / ' + goal + ' pts</strong><span>' + pct + '%</span></div>' +
+          '<div class="amd-wc-bar"><div style="width:' + pct + '%"></div></div>' +
+          '<div class="amd-wc-foot"><span>Acumula puntos con cada pedido</span></div>' +
+        '</div>';
+      });
       return backHdr('Monedero de lealtad', 'Tu progreso individual en cada restaurante Crowed visitado.') +
         '<div class="amd-card-list">' +
-          menuState.wallet.map(function (w) {
-            return (
-              '<div class="amd-wallet-card">' +
-                '<div class="amd-wc-top"><strong>' + esc(w.id === 'escandon' ? restName : w.name) + '</strong><span>' + esc(w.tier) + '</span></div>' +
-                '<div class="amd-wc-pts"><strong>' + w.pts + (w.isStamps ? ' / ' + w.goal + ' sellos' : ' / ' + w.goal + ' pts') + '</strong><span>' + w.pct + '%</span></div>' +
-                '<div class="amd-wc-bar"><div style="width:' + w.pct + '%"></div></div>' +
-                '<div class="amd-wc-foot"><span>' + esc(w.reward) + '</span><em>' + esc(w.expires) + '</em></div>' +
-              '</div>'
-            );
-          }).join('') +
+          (walletCards.length
+            ? walletCards.join('')
+            : '<div class="amd-info-card"><strong>Monedero vacío</strong><span>Tus puntos y visitas aparecerán aquí conforme ordenes en restaurantes Crowed.</span></div>') +
         '</div>';
     }
 
     if (panelId === 'coupons') {
       return backHdr('Cupones y promociones', 'Beneficios disponibles para aplicar en tu pedido.') +
         '<div class="amd-card-list">' +
-          '<div class="amd-info-card"><strong>BIENVENIDA · $5.00 OFF en $30+</strong><span>Válido en ' + esc(restName) + ' hoy · Aplicable al carrito</span><button type="button" class="amd-btn-solid" onclick="if(typeof applyStorefrontPromo===\'function\')applyStorefrontPromo(\'promo_welcome\');closeAppMenuDrawer();">Aplicar ahora</button></div>' +
-          '<div class="amd-info-card"><strong>JUEVES2X1 · Aguas Frescas Artesanales</strong><span>Aplica automáticamente en salón todos los jueves</span></div>' +
-          '<div class="amd-info-card"><strong>ENVIOGRATIS · Nivel Oro</strong><span>Desbloqueado al alcanzar 500 pts en ' + esc(restName) + '</span></div>' +
+          '<div class="amd-info-card"><strong>Sin cupones activos por ahora</strong><span>Aquí aparecerán promociones y beneficios de los restaurantes que visites.</span></div>' +
         '</div>';
     }
 
     if (panelId === 'gift_cards') {
       return backHdr('Tarjetas de regalo y saldo', 'Administra tus tarjetas y envía crédito a amigos.') +
-        '<div class="amd-info-card"><strong>Saldo disponible: $0.00 MXN</strong><span>Ingresa un código de regalo o envía una tarjeta digital.</span>' +
+        '<div class="amd-info-card"><strong>Saldo disponible: $0.00 MXN</strong><span>Ingresa un código de regalo cuando tengas uno.</span>' +
           '<input class="amd-inp" id="amd-gift-inp" type="text" placeholder="Ej: CRW-GIFT-2026" />' +
-          '<button type="button" class="amd-btn-solid" onclick="if(typeof showToast===\'function\')showToast(\'Función de tarjetas de regalo lista en lanzamiento\')">Canjear código (demo)</button>' +
+          '<button type="button" class="amd-btn-solid" onclick="if(typeof showToast===\'function\')showToast(\'Función de tarjetas de regalo lista en lanzamiento\')">Canjear código</button>' +
         '</div>';
     }
 
     if (panelId === 'referrals') {
-      return backHdr('Invita amigos', 'Comparte tu código; ambos ganan 100 pts en su primer consumo.') +
+      var refProf = (window.CrowedAuth && typeof window.CrowedAuth.getActiveProfile === 'function')
+        ? window.CrowedAuth.getActiveProfile()
+        : null;
+      var refCode = refProf ? (refProf.passportCode || 'CROWED') : 'SIN CÓDIGO AÚN';
+      return backHdr('Invita amigos', 'Comparte tu código cuando quieras invitar a tus amigos a Crowed.') +
         '<div class="amd-info-card">' +
-          '<span class="amd-code-box">CROWED-BNC26</span>' +
-          '<span>3 amigos invitados · 300 pts ganados en historial demo</span>' +
-          '<button type="button" class="amd-btn-solid" onclick="copyCrowedReferralCode()">Copiar código de invitación</button>' +
+          '<span class="amd-code-box">' + esc(refCode) + '</span>' +
+          '<span>' + (refProf ? 'Tu código personal de pasaporte Crowed.' : 'Inicia sesión para generar tu código personal.') + '</span>' +
+          '<button type="button" class="amd-btn-solid" onclick="copyCrowedReferralCode()">' + (refProf ? 'Copiar código de invitación' : 'Iniciar sesión') + '</button>' +
         '</div>';
     }
 
     if (panelId === 'friends') {
-      return backHdr('Mis grupos y amigos', 'Personas con las que más compartes mesa en Crowed.') +
+      var friendsList = (window.CrowedFriends && typeof window.CrowedFriends.getState === 'function')
+        ? (window.CrowedFriends.getState().friends || [])
+        : [];
+      return backHdr('Mis grupos y amigos', 'Personas con las que compartes mesa en Crowed.') +
         '<div class="amd-card-list">' +
-          '<div class="amd-info-card"><strong>@ana</strong><span>7 mesas compartidas · Subgrupo habitual</span></div>' +
-          '<div class="amd-info-card"><strong>@carlos</strong><span>5 mesas compartidas</span></div>' +
-          '<div class="amd-info-card"><strong>@sofia</strong><span>4 mesas compartidas</span></div>' +
+          (friendsList.length
+            ? friendsList.map(function (f) {
+                return '<div class="amd-info-card"><strong>' + esc(f.username) + '</strong><span>' + esc(f.displayName || 'Amigo Crowed') + '</span></div>';
+              }).join('')
+            : '<div class="amd-info-card"><strong>Aún sin amigos conectados</strong><span>Agrega amigos por @usuario desde el Hub de Crowed.</span></div>') +
         '</div>' +
         '<button type="button" class="amd-btn-solid" style="margin-top:10px;" onclick="closeAppMenuDrawer();if(typeof openClientGroupHubModal===\'function\')openClientGroupHubModal(\'group\');">Abrir Group Hub de esta mesa →</button>';
     }
@@ -317,12 +351,14 @@
     if (panelId === 'pending_splits') {
       return backHdr('Cuentas divididas pendientes', 'Control transparente de te debo / me deben en subgrupos.') +
         '<div class="amd-card-list">' +
-          menuState.splits.map(function (sp) {
-            var dirLbl = sp.type === 'owed_to_me' ? (sp.person + ' te debe $' + sp.amount + '.00') : ('Debes $' + sp.amount + '.00 a ' + sp.person);
-            return '<div class="amd-info-card"><strong>' + esc(dirLbl) + '</strong><span>' + esc(sp.place) + '</span>' +
-              '<button type="button" class="' + (sp.settled ? 'amd-btn-ghost' : 'amd-btn-solid') + '" onclick="toggleCrowedSplitSettled(\'' + esc(sp.id) + '\')">' + (sp.settled ? 'Saldado (tocar para revertir)' : 'Marcar saldado (demo)') + '</button>' +
-            '</div>';
-          }).join('') +
+          (menuState.splits.length
+            ? menuState.splits.map(function (sp) {
+                var dirLbl = sp.type === 'owed_to_me' ? (sp.person + ' te debe $' + sp.amount + '.00') : ('Debes $' + sp.amount + '.00 a ' + sp.person);
+                return '<div class="amd-info-card"><strong>' + esc(dirLbl) + '</strong><span>' + esc(sp.place) + '</span>' +
+                  '<button type="button" class="' + (sp.settled ? 'amd-btn-ghost' : 'amd-btn-solid') + '" onclick="toggleCrowedSplitSettled(\'' + esc(sp.id) + '\')">' + (sp.settled ? 'Saldado (tocar para revertir)' : 'Marcar saldado') + '</button>' +
+                '</div>';
+              }).join('')
+            : '<div class="amd-info-card"><strong>Sin cuentas divididas pendientes</strong><span>Cuando dividas una cuenta en mesa aparecerá aquí.</span></div>') +
         '</div>';
     }
 
@@ -352,11 +388,11 @@
     }
 
     if (panelId === 'payments') {
-      return backHdr('Métodos de pago', 'Elige tu método preferido (demo).') +
+      return backHdr('Métodos de pago', 'Elige tu método preferido al ordenar.') +
         '<div class="amd-card-list">' +
           [
             { id: 'apple_pay', title: 'Apple Pay', sub: 'Pago biométrico instantáneo' },
-            { id: 'visa_4242', title: 'Visa •••• 4242', sub: 'Expira 09/28 · Personal' },
+            { id: 'card_stripe', title: 'Tarjeta bancaria', sub: 'Crédito o débito vía Stripe al pagar' },
             { id: 'spei', title: 'Transferencia SPEI', sub: 'Confirmación en tiempo real' }
           ].map(function (m) {
             var active = menuState.paymentMethod === m.id;
@@ -371,9 +407,17 @@
     if (panelId === 'addresses') {
       return backHdr('Direcciones guardadas', 'Úsalas con un toque cuando pidas a domicilio.') +
         '<div class="amd-card-list">' +
-          menuState.addresses.map(function (ad) {
-            return '<div class="amd-info-card"><strong>' + esc(ad.label) + '</strong><span>' + esc(ad.street) + '</span><button type="button" class="amd-btn-solid" onclick="useCrowedSavedAddress(\'' + esc(ad.id) + '\')">Usar para delivery</button></div>';
-          }).join('') +
+          (menuState.addresses.length
+            ? menuState.addresses.map(function (ad) {
+                return '<div class="amd-info-card"><strong>' + esc(ad.label) + '</strong><span>' + esc(ad.street) + '</span><button type="button" class="amd-btn-solid" onclick="useCrowedSavedAddress(\'' + esc(ad.id) + '\')">Usar para delivery</button></div>';
+              }).join('')
+            : '<div class="amd-info-card"><strong>Sin direcciones guardadas</strong><span>Agrega tu domicilio cuando quieras agilizar tus envíos.</span></div>') +
+          '<div class="amd-info-card">' +
+            '<strong>Agregar dirección</strong>' +
+            '<input class="amd-inp" id="amd-addr-label" type="text" placeholder="Etiqueta (Ej: Casa, Oficina)" />' +
+            '<input class="amd-inp" id="amd-addr-street" type="text" placeholder="Calle, número, colonia y CP" />' +
+            '<button type="button" class="amd-btn-solid" onclick="addCrowedSavedAddress()">Guardar dirección</button>' +
+          '</div>' +
         '</div>';
     }
 
@@ -435,9 +479,8 @@
       return backHdr('Privacidad y datos', 'Tu información está protegida conforme a la LFPDPPP en México.') +
         '<div class="amd-info-card">' +
           '<strong>Cada restaurante solo ve sus propias visitas</strong>' +
-          '<span>Tus sellos globales del Crowed Passport y gustos viven en tu cuenta personal cuando lances perfiles.</span>' +
-          '<button type="button" class="amd-btn-solid" onclick="if(typeof showToast===\'function\')showToast(\'Resumen de datos listo para descarga (demo)\')">Descargar mis datos (demo)</button>' +
-          '<button type="button" class="amd-btn-ghost" onclick="if(typeof showToast===\'function\')showToast(\'En cuentas reales podrás borrar tu cuenta al instante\')">Solicitar borrado de cuenta</button>' +
+          '<span>Tus sellos globales del Crowed Passport y gustos viven en tu cuenta personal.</span>' +
+          '<button type="button" class="amd-btn-ghost" onclick="resetCrowedLocalDeviceData()">Reiniciar datos locales en este dispositivo</button>' +
         '</div>';
     }
 
@@ -541,10 +584,62 @@
   };
 
   window.copyCrowedReferralCode = function () {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      navigator.clipboard.writeText('CROWED-BNC26').catch(function () {});
+    var prof = (window.CrowedAuth && typeof window.CrowedAuth.getActiveProfile === 'function')
+      ? window.CrowedAuth.getActiveProfile()
+      : null;
+    if (!prof || !prof.passportCode) {
+      if (window.CrowedAuth) window.CrowedAuth.openModal('login');
+      return;
     }
-    if (typeof showToast === 'function') showToast('Código CROWED-BNC26 copiado');
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(prof.passportCode).catch(function () {});
+    }
+    if (typeof showToast === 'function') showToast('Código ' + prof.passportCode + ' copiado');
+  };
+
+  window.saveCrowedCfdiProfile = function () {
+    var rfc = (document.getElementById('amd-cfdi-rfc') || {}).value || '';
+    var name = (document.getElementById('amd-cfdi-name') || {}).value || '';
+    var cp = (document.getElementById('amd-cfdi-cp') || {}).value || '';
+    saveMenuStorage('crowed_cfdi_profile_v1', {
+      rfc: rfc.trim().toUpperCase(),
+      businessName: name.trim(),
+      cp: cp.trim()
+    });
+    if (typeof showToast === 'function') showToast('Datos fiscales guardados');
+    window.renderAppMenuDrawer();
+  };
+
+  window.addCrowedSavedAddress = function () {
+    var lblEl = document.getElementById('amd-addr-label');
+    var stEl = document.getElementById('amd-addr-street');
+    var label = (lblEl ? lblEl.value : '').trim() || 'Mi dirección';
+    var street = (stEl ? stEl.value : '').trim();
+    if (!street) {
+      if (typeof showToast === 'function') showToast('Escribe la calle y número');
+      if (stEl) stEl.focus();
+      return;
+    }
+    menuState.addresses.push({ id: 'addr_' + Date.now(), label: label, street: street });
+    saveMenuStorage('crowed_saved_addresses_v1', menuState.addresses);
+    if (typeof showToast === 'function') showToast('Dirección guardada');
+    window.renderAppMenuDrawer();
+  };
+
+  window.resetCrowedLocalDeviceData = function () {
+    try {
+      var toRemove = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k) continue;
+        if (k.indexOf('crowed') !== -1 || k.indexOf('escandon') !== -1 || k.indexOf('pro-') !== -1 || k.indexOf('dineos') !== -1 || k.indexOf('pinch') !== -1) {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach(function (k) { localStorage.removeItem(k); });
+    } catch (_) {}
+    if (typeof showToast === 'function') showToast('Datos locales reiniciados');
+    setTimeout(function () { window.location.reload(); }, 250);
   };
 
   window.toggleCrowedSplitSettled = function (splitId) {

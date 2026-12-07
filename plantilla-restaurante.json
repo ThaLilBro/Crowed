@@ -1,0 +1,73 @@
+{
+  "_instrucciones": "Llena una copia de este archivo por cada restaurante nuevo que desees dar de alta en Crowed y envíamelo cuando esté listo.",
+  "restaurante": {
+    "slug": "mi-restaurante",
+    "name": "Nombre del Restaurante",
+    "fullName": "Nombre Completo del Restaurante",
+    "zone": "CDMX · Colonia o Zona",
+    "cuisine": "Ej. Taquería / Café / Bistro / Mariscos",
+    "tagline": "Frase corta que describe al restaurante",
+    "address": "Calle #123, Colonia, Ciudad, CP",
+    "hours": "Lun–Dom 13:00–23:00",
+    "etaText": "15–20 min",
+    "phone": "+52 55 0000 0000",
+    "instagram": "@turestaurante",
+    "accentColor": "#9d401e",
+    "logoPath": "assets/mi-restaurante-logo.jpg",
+    "bannerImage": "assets/mi-restaurante-banner.jpg",
+    "deliveryFee": 25,
+    "prepMinutes": 15,
+    "live": true,
+    "nearby": true,
+    "moods": ["rapido", "compartir"],
+    "stripeConnect": {
+      "accountId_opcional": "acct_... (o se configura desde el botón Configurar pagos en el KDS)",
+      "currency": "mxn",
+      "platformFeePct": 4
+    }
+  },
+  "categorias_menu": [
+    {
+      "id": "categoria_1",
+      "title": "Nombre de Categoría",
+      "subtitle": "Descripción o notas generales de esta sección",
+      "priceRange": "$50–$180",
+      "palette": ["#faf6f0", "#f1e7d8", "#8a5a2b"]
+    }
+  ],
+  "platillos_menu": [
+    {
+      "id": "platillo_1",
+      "category": "categoria_1",
+      "name": "Nombre del Platillo",
+      "price": 120.00,
+      "monogram": "NP",
+      "badges": ["Especialidad", "Recomendado"],
+      "shortDesc": "Descripción breve para la tarjeta del menú.",
+      "fullDesc": "Descripción completa con detalles de preparación e ingredientes.",
+      "ingredients": ["Ingrediente 1", "Ingrediente 2", "Ingrediente 3"],
+      "imageUrl": "assets/food/platillo_1.jpg",
+      "videoUrl": "",
+      "modificadores": [
+        {
+          "titulo": "Elige tu salsa o término",
+          "requerido": false,
+          "opciones": ["Opción A", "Opción B"]
+        }
+      ]
+    }
+  ],
+  "clips_discover": [
+    {
+      "id": "clip_1",
+      "dishId": "platillo_1",
+      "dishName": "Nombre del Platillo",
+      "dishPrice": "$120",
+      "kicker": "ESPECIALIDAD DE LA CASA",
+      "caption": "Texto atractivo que describe el plato o bebida en el feed vertical.",
+      "creator": "@turestaurante",
+      "image": "assets/food/platillo_1.jpg",
+      "videoUrl": ""
+    }
+  ]
+}

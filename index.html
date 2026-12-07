@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261206v87" />
-  <link rel="stylesheet" href="pro-modules.css?v=20261206v87" />
+  <link rel="stylesheet" href="style.css?v=20261206v88" />
+  <link rel="stylesheet" href="pro-modules.css?v=20261206v88" />
 </head>
 <body class="apple-warm-theme">
 
@@ -32,7 +32,7 @@
 <div id="view-client" class="view hidden guest-clean-mode">
   <header class="topnav">
     <div class="topnav-left">
-      <button type="button" class="client-avatar-btn" id="btn-client-avatar" onclick="openClientProfileDemo()" aria-label="Abrir perfil @bowlandcrow" title="Perfil demo · @bowlandcrow">
+      <button type="button" class="client-avatar-btn" id="btn-client-avatar" onclick="openClientProfileDemo()" aria-label="Abrir tu perfil Crowed" title="Tu perfil Crowed">
         <svg class="cab-ring" viewBox="0 0 44 44" aria-hidden="true">
           <circle class="cab-ring-bg" cx="22" cy="22" r="19" />
           <circle class="cab-ring-prog" id="client-avatar-ring-prog" cx="22" cy="22" r="19" />
@@ -1356,6 +1356,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
             <span class="dineos-notif-badge" id="dineos-alerts-badge">0</span>
           </button>
+          <button type="button" class="kds-stripe-pill" id="btn-kds-stripe-connect" onclick="if(window.CrowedConnect)CrowedConnect.openModal()" title="Configurar cuenta bancaria del restaurante con Stripe Connect">
+            <span class="kds-stripe-dot" id="kds-stripe-status-dot" aria-hidden="true"></span>
+            <span id="kds-stripe-btn-label">Conectar Stripe</span>
+          </button>
           <button type="button" class="dineos-admin-chip" onclick="lockKDSAndExit()" title="Bloquear pantalla y salir">
             <span class="dineos-admin-avatar">E</span>
             <span class="dineos-admin-meta">
@@ -1860,6 +1864,9 @@
           </div>
           <div class="sales-header-actions">
             <span class="sales-tenant-badge"><span class="brand-escandon">Escandon</span> · Corte Activo</span>
+            <button type="button" class="btn-export-quick kds-sales-stripe-btn" id="btn-sales-stripe-connect" onclick="if(window.CrowedConnect)CrowedConnect.openModal()">
+              <span id="sales-stripe-btn-label">Conectar Banco (Stripe)</span>
+            </button>
             <button type="button" class="btn-export-quick" onclick="exportCurrentShiftOrMonthExcel()">
               Exportar Excel (.xlsx)
             </button>
@@ -3022,9 +3029,9 @@
   <div id="family-host-modal-body" class="family-host-modal-body"></div>
 </div>
 
-<!-- HOJA DE PERFIL DEMO (@bowlandcrow · ANIMACIÓN MORPH DESDE AVATAR) -->
+<!-- HOJA DE PERFIL CROWED (ANIMACIÓN MORPH DESDE AVATAR) -->
 <div class="cp-overlay hidden" id="profile-demo-overlay" onclick="closeClientProfileDemo()"></div>
-<aside class="cp-sheet hidden theme-obsidian" id="profile-demo-sheet" role="dialog" aria-modal="true" aria-label="Perfil demo de @bowlandcrow"></aside>
+<aside class="cp-sheet hidden theme-obsidian" id="profile-demo-sheet" role="dialog" aria-modal="true" aria-label="Tu perfil Crowed"></aside>
 
 <!-- HOJA INFERIOR DE DATOS INTERACTIVOS DEL ENCABEZADO (FASE D) -->
 <div class="ies-overlay hidden" id="info-egg-overlay" onclick="closeHeaderInfoSheet()"></div>
@@ -3032,7 +3039,7 @@
 
 <!-- CROWED PASSPORT COMPLETO (FASE E · PORTADA + 9 PÁGINAS DEMO) -->
 <div class="pp-overlay hidden" id="passport-demo-overlay" onclick="closeCrowedPassportModal()"></div>
-<div class="pp-modal hidden" id="passport-demo-modal" role="dialog" aria-modal="true" aria-label="Crowed Passport de @bowlandcrow"></div>
+<div class="pp-modal hidden" id="passport-demo-modal" role="dialog" aria-modal="true" aria-label="Crowed Passport"></div>
 
 <!-- MENÚ LATERAL EXTENSO DE 3 BARRAS (FASE F) -->
 <div class="amd-overlay hidden" id="app-menu-overlay" onclick="closeAppMenuDrawer()"></div>
@@ -3058,25 +3065,30 @@
 <div class="crev-overlay hidden" id="crowed-reviews-overlay" onclick="if(window.CrowedReviews)CrowedReviews.closeSheet()"></div>
 <section class="crev-sheet hidden" id="crowed-reviews-sheet" role="dialog" aria-modal="true" aria-label="Reseñas verificadas"></section>
 
+<!-- MODAL CONFIGURACIÓN BANCARIA DEL RESTAURANTE (STRIPE CONNECT) -->
+<div class="sc-overlay hidden" id="stripe-connect-overlay" onclick="if(window.CrowedConnect)CrowedConnect.closeModal()"></div>
+<section class="sc-modal hidden" id="stripe-connect-modal" role="dialog" aria-modal="true" aria-label="Configurar cuenta bancaria con Stripe Connect"></section>
+
 <!-- Sincronización multi-dispositivo, Firebase Auth y lector QR -->
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-<script src="app.js?v=20261206v87"></script>
-<script src="pro-modules.js?v=20261206v87"></script>
-<script src="crowed-stripe.js?v=20261206v87"></script>
+<script src="app.js?v=20261206v88"></script>
+<script src="pro-modules.js?v=20261206v88"></script>
+<script src="crowed-connect.js?v=20261206v88"></script>
+<script src="crowed-stripe.js?v=20261206v88"></script>
 <script src="client-experience.js?v=20261206v87"></script>
-<script src="crowed-auth.js?v=20261206v86"></script>
+<script src="crowed-auth.js?v=20261206v89"></script>
 <script src="crowed-friends.js?v=20261206v86"></script>
 <script src="crowed-scanner.js?v=20261206v86"></script>
 <script src="crowed-reviews.js?v=20261206v86"></script>
 <script src="crowed-discover.js?v=20261206v86"></script>
-<script src="crowed-profile.js?v=20261206v86"></script>
+<script src="crowed-profile.js?v=20261206v90"></script>
 <script src="crowed-info-sheets.js?v=20261206v86"></script>
-<script src="crowed-passport.js?v=20261206v86"></script>
-<script src="crowed-menu.js?v=20261206v86"></script>
-<script src="crowed-hub.js?v=20261206v86"></script>
+<script src="crowed-passport.js?v=20261206v90"></script>
+<script src="crowed-menu.js?v=20261206v90"></script>
+<script src="crowed-hub.js?v=20261206v89"></script>
 <script src="skeleton-watch.js?v=20261206v86"></script>
 <script src="dynamic-island.js?v=20261206v86"></script>
 </body>

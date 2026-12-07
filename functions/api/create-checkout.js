@@ -18,6 +18,18 @@ function jsonResponse(payload, status = 200) {
   });
 }
 
+function isValidConnectedAccountId(id) {
+  return /^acct_[a-zA-Z0-9]{8,40}$/.test(String(id || '').trim());
+}
+
+function computePlatformFeeCents(totalCents, env) {
+  if (!env || totalCents <= 0) return 0;
+  const pct = Math.max(0, Math.min(50, Number(env.CROWED_FEE_PERCENT) || 0));
+  const fixedMxn = Math.max(0, Number(env.CROWED_FEE_FIXED_MXN) || 0);
+  const fee = Math.round((totalCents * pct) / 100) + Math.round(fixedMxn * 100);
+  return Math.max(0, Math.min(Math.floor(totalCents * 0.5), fee));
+}
+
 function sanitizeReturnUrl(rawUrl, fallbackOrigin, tenantId) {
   let base;
   try {
@@ -27,6 +39,7 @@ function sanitizeReturnUrl(rawUrl, fallbackOrigin, tenantId) {
   }
   base.searchParams.delete('stripe_status');
   base.searchParams.delete('session_id');
+  base.searchParams.delete('stripe_acct');
   if (tenantId && !base.searchParams.get('restaurante') && !base.searchParams.get('r')) {
     const host = (base.hostname || '').toLowerCase();
     if (!host.startsWith(`${tenantId}.`)) {
@@ -130,8 +143,15 @@ export async function onRequestPost(context) {
   }
 
   const reqOrigin = new URL(context.request.url).origin;
+  const connectedAccountId = isValidConnectedAccountId(body.connectedAccountId)
+    ? String(body.connectedAccountId).trim()
+    : '';
+
   const successUrl = sanitizeReturnUrl(body.returnUrl, reqOrigin, tenantId);
   successUrl.searchParams.set('stripe_status', 'success');
+  if (connectedAccountId) {
+    successUrl.searchParams.set('stripe_acct', connectedAccountId);
+  }
   // Stripe requiere el marcador literal {CHECKOUT_SESSION_ID} sin codificar
   const successHref = `${successUrl.toString()}&session_id={CHECKOUT_SESSION_ID}`;
 
@@ -146,13 +166,25 @@ export async function onRequestPost(context) {
   if (table) params.set('metadata[table]', table);
   if (guestName) params.set('metadata[guestName]', guestName);
 
+  if (connectedAccountId) {
+    const feeCents = computePlatformFeeCents(totalCents, context.env);
+    if (feeCents > 0) {
+      params.set('payment_intent_data[application_fee_amount]', String(feeCents));
+    }
+  }
+
+  const stripeHeaders = {
+    Authorization: `Bearer ${secretKey}`,
+    'Content-Type': 'application/x-www-form-urlencoded',
+  };
+  if (connectedAccountId) {
+    stripeHeaders['Stripe-Account'] = connectedAccountId;
+  }
+
   try {
     const stripeRes = await fetch('https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${secretKey}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
+      headers: stripeHeaders,
       body: params.toString(),
     });
 
@@ -167,6 +199,7 @@ export async function onRequestPost(context) {
       id: data.id,
       url: data.url,
       livemode: Boolean(data.livemode),
+      connectedAccountId: connectedAccountId || null,
     });
   } catch (err) {
     return jsonResponse(

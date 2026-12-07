@@ -38,84 +38,223 @@
     { id: 'moments', label: 'Momentos' }
   ];
 
-  var EXTRA_DEMO_STAMPS = [
-    { place: 'Mariscos Pacífico', zone: 'Col. Nápoles', visits: '1 visita', date: '04 DIC', ink: 'indigo', rot: 3.5 },
-    { place: 'Cantina Norte', zone: 'Col. Condesa', visits: '1 visita', date: '04 DIC', ink: 'emerald', rot: -2.8 },
-    { place: 'Trattoria Vela', zone: 'Col. Roma', visits: '1 visita', date: '04 DIC', ink: 'rose', rot: 2.2 }
-  ];
+  var VENDOR_PASSPORT_META = {
+    'escandon': { place: 'Escandón', cuisine: 'Tacos y Hot Dogs', zone: 'Col. Escandón', ink: 'terracotta' },
+    'tacos-rey': { place: 'Tacos Rey', cuisine: 'Taquería Tradicional', zone: 'Roma Norte', ink: 'ink' },
+    'cafe-onda': { place: 'Café Onda', cuisine: 'Café de Especialidad', zone: 'Col. Juárez', ink: 'emerald' },
+    'bistro-roma': { place: 'Bistro Roma', cuisine: 'Fuego & Brasa', zone: 'Roma Sur', ink: 'indigo' },
+    'ramen-ko': { place: 'Ramen Kō', cuisine: 'Izakaya Nocturno', zone: 'Cuauhtémoc', ink: 'rose' },
+    'barra-pacifico': { place: 'Barra Pacífico', cuisine: 'Aguachile & Tostadas', zone: 'Narvarte', ink: 'indigo' }
+  };
+
+  function loadFavDishesMap() {
+    try {
+      var raw = localStorage.getItem('crowed_passport_fav_dishes_v1');
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveFavDishesMap(map) {
+    try {
+      localStorage.setItem('crowed_passport_fav_dishes_v1', JSON.stringify(map || {}));
+    } catch (_) {}
+  }
+
+  function readVerifiedVisits() {
+    try {
+      var raw = localStorage.getItem('crowed_verified_visits_v1');
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function formatStampDate(ts) {
+    if (!ts) return 'HOY';
+    try {
+      var d = new Date(ts);
+      var months = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+      return String(d.getDate()).padStart(2, '0') + ' ' + (months[d.getMonth()] || 'ENE');
+    } catch (_) {
+      return 'HOY';
+    }
+  }
+
+  function buildDynamicPassportData(authProf) {
+    var vMap = readVerifiedVisits();
+    var favDishes = loadFavDishesMap();
+    var stamps = [];
+    var cuisineMap = {};
+    var totalVisits = 0;
+
+    Object.keys(vMap).forEach(function (slug, idx) {
+      var entry = vMap[slug];
+      var cnt = entry && typeof entry.count === 'number' ? entry.count : (entry ? 1 : 0);
+      if (cnt <= 0) return;
+      totalVisits += cnt;
+      var meta = VENDOR_PASSPORT_META[slug] || { place: slug, cuisine: 'Restaurante Crowed', zone: 'CDMX', ink: 'terracotta' };
+      stamps.push({
+        id: 'st_' + slug,
+        slug: slug,
+        place: meta.place,
+        zone: meta.zone,
+        countNum: cnt,
+        visits: cnt + (cnt === 1 ? ' visita' : ' visitas'),
+        date: formatStampDate(entry && entry.visitedAt),
+        ink: meta.ink,
+        rot: idx % 2 === 0 ? -2.8 : 2.5
+      });
+      cuisineMap[meta.cuisine] = (cuisineMap[meta.cuisine] || 0) + cnt;
+    });
+
+    stamps.sort(function (a, b) { return b.countNum - a.countNum; });
+
+    var cuisines = Object.keys(cuisineMap).map(function (name) {
+      return { name: name, count: cuisineMap[name], top: false };
+    }).sort(function (a, b) { return b.count - a.count; });
+    if (cuisines.length) cuisines[0].top = true;
+
+    var dishCounts = {};
+    var pool = [];
+    if (typeof orders !== 'undefined' && Array.isArray(orders)) pool = pool.concat(orders);
+    if (typeof completedOrders !== 'undefined' && Array.isArray(completedOrders)) pool = pool.concat(completedOrders);
+    var myIds = (typeof myOrderIds !== 'undefined' && myOrderIds && typeof myOrderIds.has === 'function') ? myOrderIds : null;
+    pool.forEach(function (o) {
+      if (!o || !Array.isArray(o.items)) return;
+      if (!myIds || myIds.size === 0 || !myIds.has(o.id)) return;
+      var placeName = (o.tenantName || (VENDOR_PASSPORT_META[o.tenantId] && VENDOR_PASSPORT_META[o.tenantId].place) || 'Escandón');
+      o.items.forEach(function (it) {
+        if (!it || !it.name) return;
+        var key = it.name;
+        if (!dishCounts[key]) dishCounts[key] = { id: 'pd_' + key.toLowerCase().replace(/[^a-z0-9]+/g, '_'), name: key, place: placeName, qtyNum: 0 };
+        dishCounts[key].qtyNum += (it.qty || 1);
+      });
+    });
+
+    var dishes = Object.keys(dishCounts).map(function (k) {
+      var d = dishCounts[k];
+      return {
+        id: d.id,
+        name: d.name,
+        place: d.place,
+        qtyNum: d.qtyNum,
+        qty: d.qtyNum + '×',
+        fav: Boolean(favDishes[d.id])
+      };
+    }).sort(function (a, b) { return b.qtyNum - a.qtyNum; });
+
+    var savedSlugs = (window.CrowedDiscover && typeof window.CrowedDiscover.getSavedSlugs === 'function')
+      ? window.CrowedDiscover.getSavedSlugs()
+      : [];
+    var discVenues = (window.CrowedDiscover && typeof window.CrowedDiscover.getAllVenues === 'function')
+      ? window.CrowedDiscover.getAllVenues()
+      : [];
+    var wishlist = savedSlugs.map(function (slug) {
+      var dv = discVenues.find(function (v) { return v.slug === slug; });
+      var meta = VENDOR_PASSPORT_META[slug];
+      return {
+        place: (dv && dv.name) || (meta && meta.place) || slug,
+        cuisine: (dv && dv.cuisine) || (meta && meta.cuisine) || 'Restaurante',
+        zone: (dv && dv.zone) || (meta && meta.zone) || 'CDMX'
+      };
+    });
+
+    var friendsCount = (window.CrowedFriends && typeof window.CrowedFriends.getCounts === 'function')
+      ? (window.CrowedFriends.getCounts().friends || 0)
+      : 0;
+    var maxPlaceVisits = stamps.length ? stamps[0].countNum : 0;
+
+    var routes = [
+      {
+        title: 'Ruta CDMX · 3 Lugares',
+        cur: Math.min(stamps.length, 3),
+        max: 3,
+        reward: 'Banner Botánico Exclusivo',
+        stops: [
+          stamps[0] ? stamps[0].place : 'Pendiente',
+          stamps[1] ? stamps[1].place : 'Pendiente',
+          stamps[2] ? stamps[2].place : 'Pendiente'
+        ]
+      },
+      {
+        title: 'Frecuente Crowed · 5 Visitas',
+        cur: Math.min(totalVisits, 5),
+        max: 5,
+        reward: 'Marco Oro + Nivel Plata',
+        stops: ['Visita 1', 'Visita 2', 'Visita 3', 'Visita 4', 'Visita 5']
+      },
+      {
+        title: 'Explorador · 10 Visitas',
+        cur: Math.min(totalVisits, 10),
+        max: 10,
+        reward: 'Insignia Gourmet',
+        stops: ['2 visitas', '4 visitas', '6 visitas', '8 visitas', '10 visitas']
+      }
+    ];
+
+    var badges = [
+      { label: 'Explorador', sub: totalVisits >= 1 ? '1+ visita · Desbloqueado' : '0 / 1 visita', icon: 'compass', unlocked: totalVisits >= 1, pct: totalVisits >= 1 ? 100 : 0 },
+      { label: 'Comensal', sub: totalVisits >= 5 ? '5+ visitas · Desbloqueado' : totalVisits + ' / 5 visitas', icon: 'star', unlocked: totalVisits >= 5, pct: Math.min(100, Math.round((totalVisits / 5) * 100)) },
+      { label: 'Gourmet', sub: totalVisits >= 15 ? '15+ visitas · Desbloqueado' : totalVisits + ' / 15 visitas', icon: 'crown', unlocked: totalVisits >= 15, pct: Math.min(100, Math.round((totalVisits / 15) * 100)) },
+      { label: 'Leyenda', sub: totalVisits + ' / 30 visitas', icon: 'spark', unlocked: totalVisits >= 30, pct: Math.min(100, Math.round((totalVisits / 30) * 100)) },
+      { label: 'Ruta Local', sub: stamps.length + ' / 3 lugares', icon: 'taco', unlocked: stamps.length >= 3, pct: Math.min(100, Math.round((stamps.length / 3) * 100)) },
+      { label: 'Anfitrión', sub: friendsCount >= 1 ? '1+ amigo · Desbloqueado' : '0 / 1 amigo', icon: 'gift', unlocked: friendsCount >= 1, pct: friendsCount >= 1 ? 100 : 0 },
+      { label: 'Fiel al Lugar', sub: maxPlaceVisits + ' / 5 en un lugar', icon: 'heart', unlocked: maxPlaceVisits >= 5, pct: Math.min(100, Math.round((maxPlaceVisits / 5) * 100)) },
+      { label: 'Noctámbulo', sub: 'Cenas después 21:00 h', icon: 'moon', unlocked: false, pct: 0 },
+      { label: 'Aficionado Café', sub: 'Próximamente', icon: 'coffee', unlocked: false, pct: 0 },
+      { label: 'Postres', sub: 'Próximamente', icon: 'cake', unlocked: false, pct: 0 },
+      { label: 'Experto Burgers', sub: 'Próximamente', icon: 'burger', unlocked: false, pct: 0 },
+      { label: 'Guía Local', sub: 'Verificado + reseñas', icon: 'verified', unlocked: false, pct: 0 }
+    ];
+
+    var cosmetics = [
+      { type: 'frame', key: 'classic', name: 'Marco Clásico', rule: 'Disponible desde tu inicio en Crowed', unlocked: true },
+      { type: 'frame', key: 'gold', name: 'Marco Oro', rule: '5 visitas completadas (' + Math.min(totalVisits, 5) + '/5)', unlocked: totalVisits >= 5 },
+      { type: 'frame', key: 'burger_challenge', name: 'Marco Reto Local', rule: 'Visita Escandón y ordena directo en mesa', unlocked: Boolean(vMap.escandon) },
+      { type: 'frame', key: 'winter', name: 'Marco Leyenda (30 visitas)', rule: totalVisits + ' / 30 visitas para desbloquear', unlocked: totalVisits >= 30 },
+      { type: 'banner', key: 'escandon', name: 'Banner Terracota', rule: 'Disponible desde tu inicio', unlocked: true },
+      { type: 'banner', key: 'midnight', name: 'Banner Medianoche', rule: 'Conecta con 1 amigo en Crowed', unlocked: friendsCount >= 1 },
+      { type: 'banner', key: 'botanical', name: 'Banner Botánico', rule: 'Visita 3 lugares distintos', unlocked: stamps.length >= 3 }
+    ];
+
+    var moments = [];
+    if (authProf) {
+      moments.push({
+        date: String(authProf.memberSince || 'HOY').toUpperCase(),
+        title: 'Cuenta creada en Crowed',
+        desc: 'Pasaporte asignado · Folio ' + (authProf.passportCode || 'CRW') + '.'
+      });
+    }
+    stamps.forEach(function (st) {
+      moments.push({
+        date: st.date,
+        title: 'Visita confirmada en ' + st.place,
+        desc: st.visits + ' · ' + st.zone
+      });
+    });
+
+    return {
+      totalVisits: totalVisits,
+      stamps: stamps,
+      cuisines: cuisines,
+      dishes: dishes,
+      wishlist: wishlist,
+      routes: routes,
+      badges: badges,
+      cosmetics: cosmetics,
+      moments: moments,
+      friendsCount: friendsCount
+    };
+  }
 
   var ppState = {
     page: 'cover',
     dir: 1,
-    freshStampId: null,
-    demoStampCount: 0,
-    stamps: [
-      { id: 'st_escandon', place: 'Escandon', zone: 'Col. Escandón', visits: '6 visitas', date: '04 DIC', ink: 'terracotta', rot: -3.5 },
-      { id: 'st_tacos', place: 'Tacos Rey', zone: 'Col. Del Valle', visits: '5 visitas', date: '28 NOV', ink: 'ink', rot: 2.8 },
-      { id: 'st_cafe', place: 'Café Onda', zone: 'Col. Escandón', visits: '4 visitas', date: '21 NOV', ink: 'emerald', rot: -2.2 },
-      { id: 'st_bistro', place: 'Bistro Roma', zone: 'Col. Roma', visits: '2 visitas', date: '14 NOV', ink: 'indigo', rot: 3.2 },
-      { id: 'st_ramen', place: 'Ramen Kō', zone: 'Col. Juárez', visits: '1 visita', date: '03 NOV', ink: 'rose', rot: -1.8 }
-    ],
-    cuisines: [
-      { name: 'Burgers de autor', count: 6, top: true },
-      { name: 'Cocina Mexicana', count: 5, top: false },
-      { name: 'Café de especialidad', count: 4, top: false },
-      { name: 'Ramen & Asiática', count: 2, top: false },
-      { name: 'Postres artesanales', count: 2, top: false },
-      { name: 'Bistro contemporáneo', count: 1, top: false },
-      { name: 'Italiana artesanal', count: 1, top: false },
-      { name: 'Mariscos', count: 1, top: false },
-      { name: 'Brunch', count: 1, top: false }
-    ],
-    dishes: [
-      { id: 'pd_1', name: 'Pinch Burger', place: 'Escandon', qty: '6×', fav: true },
-      { id: 'pd_2', name: 'K-town Guac', place: 'Escandon', qty: '4×', fav: true },
-      { id: 'pd_3', name: 'Pinch Croquetas', place: 'Escandon', qty: '3×', fav: false },
-      { id: 'pd_4', name: 'Agua de Jamaica', place: 'Escandon', qty: '5×', fav: true },
-      { id: 'pd_5', name: 'Tacos al Pastor Especial', place: 'Tacos Rey', qty: '5×', fav: false },
-      { id: 'pd_6', name: 'Flat White de Origen', place: 'Café Onda', qty: '4×', fav: true }
-    ],
-    wishlist: [
-      { place: 'Osteria Condesa', cuisine: 'Italiana artesanal', zone: 'Col. Condesa' },
-      { place: 'Barra Omakase', cuisine: 'Sushi de autor', zone: 'Col. Roma' },
-      { place: 'Panadería Nube', cuisine: 'Repostería francesa', zone: 'Col. Escandón' },
-      { place: 'Parrilla del Parque', cuisine: 'Cortes al carbón', zone: 'Col. Nápoles' }
-    ],
-    routes: [
-      { title: 'Ruta de las Hamburguesas', cur: 3, max: 4, reward: 'Marco Reto Burger + 150 pts', stops: ['Escandon', 'Pinch Bar', 'Burger Club', 'Pendiente'] },
-      { title: '5 Postres Distintos', cur: 2, max: 5, reward: 'Insignia Dulce Experto', stops: ['Key Lime Pie', 'Bread Pudding', 'Pendiente', 'Pendiente', 'Pendiente'] },
-      { title: 'Tour Cafeterías Escandón', cur: 2, max: 3, reward: 'Banner Botánico Exclusivo', stops: ['Café Onda', 'Tostador Sur', 'Pendiente'] }
-    ],
-    badges: [
-      { label: 'Explorador', sub: '1 visita · Desbloqueado', icon: 'compass', unlocked: true, pct: 100 },
-      { label: 'Comensal', sub: '5 visitas · Desbloqueado', icon: 'star', unlocked: true, pct: 100 },
-      { label: 'Gourmet', sub: '15 visitas · Desbloqueado', icon: 'crown', unlocked: true, pct: 100 },
-      { label: 'Leyenda', sub: '18 / 30 visitas', icon: 'spark', unlocked: false, pct: 60 },
-      { label: 'Experto Burgers', sub: '6 visitas · Desbloqueado', icon: 'burger', unlocked: true, pct: 100 },
-      { label: 'Experto Tacos', sub: '5 visitas · Desbloqueado', icon: 'taco', unlocked: true, pct: 100 },
-      { label: 'Aficionado Café', sub: '4 visitas · Desbloqueado', icon: 'coffee', unlocked: true, pct: 100 },
-      { label: 'Postres', sub: '2 / 5 pedidos', icon: 'cake', unlocked: false, pct: 40 },
-      { label: 'Fiel al Lugar', sub: '6 visitas en Escandon', icon: 'heart', unlocked: true, pct: 100 },
-      { label: 'Noctámbulo', sub: 'Cenas +21:00 h', icon: 'moon', unlocked: true, pct: 100 },
-      { label: 'Generoso', sub: 'Pagó cuenta grupal', icon: 'gift', unlocked: true, pct: 100 },
-      { label: 'Guía Local', sub: 'Verificado + reseñas', icon: 'verified', unlocked: true, pct: 100 }
-    ],
-    cosmetics: [
-      { type: 'frame', key: 'gold', name: 'Marco Oro', rule: '5 visitas completadas', unlocked: true },
-      { type: 'frame', key: 'burger_challenge', name: 'Marco Reto Burger', rule: 'Visita Escandon y ordena Pinch Burger', unlocked: true },
-      { type: 'frame', key: 'winter', name: 'Marco Invierno 2026', rule: 'Temporada Dic – Feb', unlocked: true },
-      { type: 'frame', key: 'classic', name: 'Marco Leyenda (30 visitas)', rule: '18 / 30 visitas para desbloquear', unlocked: false },
-      { type: 'banner', key: 'escandon', name: 'Banner Escandón', rule: 'Insignia local activa', unlocked: true },
-      { type: 'banner', key: 'midnight', name: 'Banner Medianoche', rule: '3 cenas después de las 21:00 h', unlocked: true },
-      { type: 'banner', key: 'botanical', name: 'Banner Botánico', rule: 'Reto Cafeterías / Naturaleza', unlocked: true }
-    ],
-    moments: [
-      { date: '18 ENE 2026', title: 'Primera visita en Crowed', desc: 'Estreno de tu Pasaporte en Escandon · Folio CRW-000123.' },
-      { date: '02 FEB 2026', title: 'Primera reservación puntual', desc: 'Mesa en Terraza con bebidas listas a las 19:30.' },
-      { date: '19 FEB 2026', title: 'Primer pedido en grupo', desc: 'Mesa dividida con subgrupos junto a @ana y @carlos.' },
-      { date: '04 MAR 2026', title: 'Nivel Oro en Escandon', desc: 'Alcanzaste 340 pts y desbloqueaste el Marco Oro.' },
-      { date: 'ACTIVO', title: 'Racha de 6 semanas seguidas', desc: 'Visitando al menos un restaurante Crowed cada semana.' }
-    ]
+    freshStampId: null
   };
 
   var isOpen = false;
@@ -133,16 +272,17 @@
 
   function renderActivePageBody() {
     var p = ppState.page;
+    var authProf = (window.CrowedAuth && typeof window.CrowedAuth.getActiveProfile === 'function')
+      ? window.CrowedAuth.getActiveProfile()
+      : null;
+    var data = buildDynamicPassportData(authProf);
+    var ppName = authProf ? (authProf.displayName || 'Miembro Crowed') : 'Tu perfil Crowed';
+    var ppUser = authProf ? (authProf.username || '@comensal') : '@invitado';
+    var ppCode = authProf ? (authProf.passportCode || 'CRW-000000') : 'SIN PASAPORTE';
+    var ppSince = authProf ? String(authProf.memberSince || 'HOY').toUpperCase() : 'HOY';
+    var ppAv = (authProf && authProf.photoURL) ? authProf.photoURL : 'assets/crowed-logo.png?v=20261124v46';
 
     if (p === 'cover') {
-      var authProf = (window.CrowedAuth && typeof window.CrowedAuth.getActiveProfile === 'function')
-        ? window.CrowedAuth.getActiveProfile()
-        : null;
-      var ppName = authProf ? authProf.displayName : 'Bowl & Crow';
-      var ppUser = authProf ? authProf.username : '@bowlandcrow';
-      var ppCode = authProf ? authProf.passportCode : 'CRW-000123';
-      var ppSince = authProf ? String(authProf.memberSince || '2026').toUpperCase() : '18 ENE 2026';
-      var ppAv = (authProf && authProf.photoURL) ? authProf.photoURL : 'assets/crowed-logo.png?v=20261124v46';
       return (
         '<div class="pp-cover-card">' +
           '<div class="pp-cover-inner">' +
@@ -155,20 +295,20 @@
               '<div class="pp-cover-user">' +
                 '<h2>' + esc(ppName) + '</h2>' +
                 '<strong>' + esc(ppUser) + '</strong>' +
-                '<span>' + (authProf ? esc(authProf.title || 'Miembro Crowed') : 'Nivel Gourmet · Titular') + '</span>' +
+                '<span>' + (authProf ? esc(authProf.title || 'Miembro Crowed') : 'Inicia sesión para tu Pasaporte') + '</span>' +
               '</div>' +
             '</div>' +
             '<div class="pp-cover-meta">' +
               '<div><span>PASAPORTE NO.</span><strong>' + esc(ppCode) + '</strong></div>' +
               '<div><span>EMISIÓN</span><strong>' + esc(ppSince) + '</strong></div>' +
-              '<div><span>SELLOS</span><strong>' + (13 + ppState.stamps.length) + ' TOTALES</strong></div>' +
-              '<div><span>COCINAS</span><strong>9 DISTINTAS</strong></div>' +
+              '<div><span>SELLOS</span><strong>' + data.stamps.length + ' TOTALES</strong></div>' +
+              '<div><span>COCINAS</span><strong>' + data.cuisines.length + ' DISTINTAS</strong></div>' +
             '</div>' +
             '<div class="pp-cover-qr-row">' +
               '<div class="pp-qr-box" aria-label="Código QR de pasaporte">' + PP_SVG.qr + '</div>' +
               '<div class="pp-qr-copy">' +
-                '<strong>' + (authProf ? 'Credencial activa verificada' : 'Credencial verificable (demo)') + '</strong>' +
-                '<span>Los sellos se estampan al completar una orden o reservación.</span>' +
+                '<strong>' + (authProf ? 'Credencial activa verificada' : 'Pasaporte listo para estrenar') + '</strong>' +
+                '<span>Los sellos se estampan automáticamente al completar un pedido o reservación.</span>' +
               '</div>' +
             '</div>' +
             '<button type="button" class="pp-open-book-btn" onclick="switchCrowedPassportPage(\'stamps\')">Abrir Pasaporte →</button>' +
@@ -181,84 +321,99 @@
       return (
         '<div class="pp-page-head">' +
           '<div><h3>Sellos de lugares</h3><p>Cada visita confirmada deja su tinta en tu pasaporte.</p></div>' +
-          '<button type="button" class="pp-demo-stamp-btn" onclick="triggerDemoPassportStamp()">' + PP_SVG.stamp + '<span>Estampar demo</span></button>' +
         '</div>' +
-        '<div class="pp-stamp-grid">' +
-          ppState.stamps.map(function (st) {
-            var isFresh = ppState.freshStampId === st.id;
-            return (
-              '<div class="pp-stamp-seal is-ink-' + esc(st.ink) + (isFresh ? ' is-fresh-slam' : '') + '" style="--st-rot:' + st.rot + 'deg;">' +
-                (isFresh ? '<span class="pp-ink-ring" aria-hidden="true"></span>' : '') +
-                '<span class="pp-st-top">CROWED · ' + esc(st.date) + '</span>' +
-                '<strong>' + esc(st.place) + '</strong>' +
-                '<span class="pp-st-zone">' + esc(st.zone) + '</span>' +
-                '<span class="pp-st-count">' + esc(st.visits) + '</span>' +
-              '</div>'
-            );
-          }).join('') +
-        '</div>' +
-        '<p class="pp-policy-note">Los sellos oficiales se estampan al completar un pedido o reserva (demo interactiva).</p>'
+        (data.stamps.length
+          ? '<div class="pp-stamp-grid">' +
+              data.stamps.map(function (st) {
+                return (
+                  '<div class="pp-stamp-seal is-ink-' + esc(st.ink) + '" style="--st-rot:' + st.rot + 'deg;">' +
+                    '<span class="pp-st-top">CROWED · ' + esc(st.date) + '</span>' +
+                    '<strong>' + esc(st.place) + '</strong>' +
+                    '<span class="pp-st-zone">' + esc(st.zone) + '</span>' +
+                    '<span class="pp-st-count">' + esc(st.visits) + '</span>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>'
+          : '<div class="pp-stamp-grid">' +
+              '<div class="pp-wish-seal" style="--st-rot:-1.2deg;">' +
+                '<span class="pp-ws-tag">0 SELLOS</span>' +
+                '<strong>Pasaporte en blanco</strong>' +
+                '<span>Haz tu primera orden en cualquier restaurante Crowed para estampar tu primer sello.</span>' +
+              '</div>' +
+            '</div>') +
+        '<p class="pp-policy-note">Los sellos oficiales se estampan al completar un pedido o reserva verificada.</p>'
       );
     }
 
     if (p === 'cuisines') {
-      var maxC = 6;
+      var maxC = data.cuisines.length ? Math.max(1, data.cuisines[0].count) : 1;
       return (
-        '<div class="pp-page-head"><div><h3>Sabores del mundo</h3><p>9 cocinas probadas · Tu favorita histórica en #1.</p></div></div>' +
-        '<div class="pp-cuisine-list">' +
-          ppState.cuisines.map(function (c, idx) {
-            var w = Math.round((c.count / maxC) * 100);
-            return (
-              '<div class="pp-cuisine-row' + (c.top ? ' is-top' : '') + '">' +
-                '<div class="pp-cui-top">' +
-                  '<span><strong>#' + (idx + 1) + '</strong> ' + esc(c.name) + (c.top ? ' · Favorita' : '') + '</span>' +
-                  '<strong>' + c.count + ' visitas</strong>' +
-                '</div>' +
-                '<div class="pp-cui-bar"><div class="pp-cui-fill" style="width:' + w + '%"></div></div>' +
-              '</div>'
-            );
-          }).join('') +
-        '</div>'
+        '<div class="pp-page-head"><div><h3>Sabores del mundo</h3><p>' +
+          (data.cuisines.length
+            ? data.cuisines.length + (data.cuisines.length === 1 ? ' cocina probada' : ' cocinas probadas') + ' · Tu favorita en #1.'
+            : '0 cocinas probadas · Aparecerán aquí conforme visites restaurantes.') +
+        '</p></div></div>' +
+        (data.cuisines.length
+          ? '<div class="pp-cuisine-list">' +
+              data.cuisines.map(function (c, idx) {
+                var w = Math.round((c.count / maxC) * 100);
+                return (
+                  '<div class="pp-cuisine-row' + (c.top ? ' is-top' : '') + '">' +
+                    '<div class="pp-cui-top">' +
+                      '<span><strong>#' + (idx + 1) + '</strong> ' + esc(c.name) + (c.top ? ' · Favorita' : '') + '</span>' +
+                      '<strong>' + c.count + (c.count === 1 ? ' visita' : ' visitas') + '</strong>' +
+                    '</div>' +
+                    '<div class="pp-cui-bar"><div class="pp-cui-fill" style="width:' + w + '%"></div></div>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>'
+          : '<p class="pp-policy-note">Aún no registras visitas a restaurantes para clasificar sabores.</p>')
       );
     }
 
     if (p === 'dishes') {
       return (
         '<div class="pp-page-head"><div><h3>Platillos probados</h3><p>Toca el corazón para marcar tus imperdibles.</p></div></div>' +
-        '<div class="pp-dish-list">' +
-          ppState.dishes.map(function (d) {
-            return (
-              '<div class="pp-dish-row">' +
-                '<div class="pp-dish-info">' +
-                  '<strong>' + esc(d.name) + '</strong>' +
-                  '<span>' + esc(d.place) + ' · Pedido ' + esc(d.qty) + '</span>' +
-                '</div>' +
-                '<button type="button" class="pp-heart-btn' + (d.fav ? ' active' : '') + '" onclick="togglePassportDishFav(\'' + esc(d.id) + '\')" aria-label="Marcar favorito">' +
-                  (d.fav ? PP_SVG.heartFill : PP_SVG.heart) +
-                '</button>' +
-              '</div>'
-            );
-          }).join('') +
-        '</div>'
+        (data.dishes.length
+          ? '<div class="pp-dish-list">' +
+              data.dishes.map(function (d) {
+                return (
+                  '<div class="pp-dish-row">' +
+                    '<div class="pp-dish-info">' +
+                      '<strong>' + esc(d.name) + '</strong>' +
+                      '<span>' + esc(d.place) + ' · Pedido ' + esc(d.qty) + '</span>' +
+                    '</div>' +
+                    '<button type="button" class="pp-heart-btn' + (d.fav ? ' active' : '') + '" onclick="togglePassportDishFav(\'' + esc(d.id) + '\')" aria-label="Marcar favorito">' +
+                      (d.fav ? PP_SVG.heartFill : PP_SVG.heart) +
+                    '</button>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>'
+          : '<p class="pp-policy-note">Aún no has pedido platillos. Tu historial real aparecerá aquí al ordenar.</p>')
       );
     }
 
     if (p === 'wishlist') {
       return (
-        '<div class="pp-page-head"><div><h3>Quiero ir</h3><p>Lugares guardados como sellos grises pendientes de visita.</p></div></div>' +
-        '<div class="pp-stamp-grid">' +
-          ppState.wishlist.map(function (w, idx) {
-            var rot = (idx % 2 === 0 ? -2.2 : 2.1);
-            return (
-              '<div class="pp-wish-seal" style="--st-rot:' + rot + 'deg;">' +
-                '<span class="pp-ws-tag">PENDIENTE</span>' +
-                '<strong>' + esc(w.place) + '</strong>' +
-                '<span>' + esc(w.cuisine) + '</span>' +
-                '<span class="pp-ws-zone">' + esc(w.zone) + '</span>' +
-              '</div>'
-            );
-          }).join('') +
-        '</div>'
+        '<div class="pp-page-head"><div><h3>Quiero ir</h3><p>Lugares guardados desde Discover pendientes de visita.</p></div></div>' +
+        (data.wishlist.length
+          ? '<div class="pp-stamp-grid">' +
+              data.wishlist.map(function (w, idx) {
+                var rot = (idx % 2 === 0 ? -2.2 : 2.1);
+                return (
+                  '<div class="pp-wish-seal" style="--st-rot:' + rot + 'deg;">' +
+                    '<span class="pp-ws-tag">PENDIENTE</span>' +
+                    '<strong>' + esc(w.place) + '</strong>' +
+                    '<span>' + esc(w.cuisine) + '</span>' +
+                    '<span class="pp-ws-zone">' + esc(w.zone) + '</span>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>'
+          : '<p class="pp-policy-note">Tu lista está vacía. Guarda restaurantes en Discover para planear tus próximas visitas.</p>')
       );
     }
 
@@ -266,7 +421,7 @@
       return (
         '<div class="pp-page-head"><div><h3>Rutas y colecciones</h3><p>Completa retos por categoría para ganar marcos y puntos.</p></div></div>' +
         '<div class="pp-routes-list">' +
-          ppState.routes.map(function (rt) {
+          data.routes.map(function (rt) {
             var pct = Math.round((rt.cur / rt.max) * 100);
             return (
               '<div class="pp-route-card">' +
@@ -290,10 +445,11 @@
     }
 
     if (p === 'badges') {
+      var unl = data.badges.filter(function (b) { return b.unlocked; }).length;
       return (
-        '<div class="pp-page-head"><div><h3>Logros y badges</h3><p>10 desbloqueados · 2 en progreso hacia el siguiente nivel.</p></div></div>' +
+        '<div class="pp-page-head"><div><h3>Logros y badges</h3><p>' + unl + ' desbloqueados · ' + (data.badges.length - unl) + ' por lograr.</p></div></div>' +
         '<div class="pp-badges-list">' +
-          ppState.badges.map(function (b) {
+          data.badges.map(function (b) {
             return (
               '<div class="pp-badge-row' + (b.unlocked ? '' : ' is-locked') + '">' +
                 '<span class="pp-br-ico">' + PP_SVG[b.icon] + '</span>' +
@@ -312,9 +468,9 @@
 
     if (p === 'cosmetics') {
       return (
-        '<div class="pp-page-head"><div><h3>Marcos y banners</h3><p>Pruébalos directo sobre el perfil @bowlandcrow.</p></div></div>' +
+        '<div class="pp-page-head"><div><h3>Marcos y banners</h3><p>Pruébalos directo sobre tu perfil ' + esc(ppUser) + '.</p></div></div>' +
         '<div class="pp-cosmetics-list">' +
-          ppState.cosmetics.map(function (c) {
+          data.cosmetics.map(function (c) {
             return (
               '<div class="pp-cos-row' + (c.unlocked ? '' : ' is-locked') + '">' +
                 '<div class="pp-cos-info">' +
@@ -333,35 +489,40 @@
     }
 
     if (p === 'stats') {
+      var topCuisine = data.cuisines.length ? ('#1 ' + data.cuisines[0].name) : 'Sin visitas aún';
+      var topDish = data.dishes.length ? data.dishes[0] : null;
+      var topPlace = data.stamps.length ? data.stamps[0] : null;
       return (
         '<div class="pp-page-head"><div><h3>Estadísticas ligeras</h3><p>Resumen de actividad acumulada en Crowed.</p></div></div>' +
         '<div class="pp-stats-grid">' +
-          '<div class="pp-stat-card"><span>VISITAS TOTALES</span><strong>18</strong><small>En 5 lugares distintos</small></div>' +
-          '<div class="pp-stat-card"><span>COCINAS DISTINTAS</span><strong>9</strong><small>#1 Burgers de autor</small></div>' +
-          '<div class="pp-stat-card"><span>RACHA ACTIVA</span><strong>6 sem.</strong><small>Sin interrupciones</small></div>' +
-          '<div class="pp-stat-card"><span>PLATILLO ESTRELLA</span><strong>Pinch Burger</strong><small>Pedido 6 veces</small></div>' +
-          '<div class="pp-stat-card"><span>RESTAURANTE FAV.</span><strong>Escandon</strong><small>6 visitas · Nivel Oro</small></div>' +
-          '<div class="pp-stat-card"><span>HORARIO HABITUAL</span><strong>Cena · 19:30</strong><small>Con @ana y @carlos</small></div>' +
+          '<div class="pp-stat-card"><span>VISITAS TOTALES</span><strong>' + data.totalVisits + '</strong><small>En ' + data.stamps.length + (data.stamps.length === 1 ? ' lugar' : ' lugares') + '</small></div>' +
+          '<div class="pp-stat-card"><span>COCINAS DISTINTAS</span><strong>' + data.cuisines.length + '</strong><small>' + esc(topCuisine) + '</small></div>' +
+          '<div class="pp-stat-card"><span>RACHA ACTIVA</span><strong>' + (data.totalVisits >= 1 ? '1 sem.' : '0 sem.') + '</strong><small>' + (data.totalVisits >= 1 ? 'En progreso' : 'Haz tu primera visita') + '</small></div>' +
+          '<div class="pp-stat-card"><span>PLATILLO ESTRELLA</span><strong>' + esc(topDish ? topDish.name : 'Sin pedidos') + '</strong><small>' + (topDish ? ('Pedido ' + topDish.qtyNum + (topDish.qtyNum === 1 ? ' vez' : ' veces')) : 'Ordena para descubrirlo') + '</small></div>' +
+          '<div class="pp-stat-card"><span>RESTAURANTE FAV.</span><strong>' + esc(topPlace ? topPlace.place : 'Ninguno aún') + '</strong><small>' + (topPlace ? esc(topPlace.visits) : '0 visitas registradas') + '</small></div>' +
+          '<div class="pp-stat-card"><span>AMIGOS CROWED</span><strong>' + data.friendsCount + '</strong><small>' + (data.friendsCount > 0 ? 'Conectados contigo' : 'Agrega amigos por @usuario') + '</small></div>' +
         '</div>'
       );
     }
 
     return (
       '<div class="pp-page-head"><div><h3>Momentos</h3><p>Hitos clave dentro de tu recorrido gastronómico.</p></div></div>' +
-      '<div class="pp-timeline">' +
-        ppState.moments.map(function (m) {
-          return (
-            '<div class="pp-tl-item">' +
-              '<span class="pp-tl-dot"></span>' +
-              '<div class="pp-tl-copy">' +
-                '<span class="pp-tl-date">' + esc(m.date) + '</span>' +
-                '<strong>' + esc(m.title) + '</strong>' +
-                '<p>' + esc(m.desc) + '</p>' +
-              '</div>' +
-            '</div>'
-          );
-        }).join('') +
-      '</div>'
+      (data.moments.length
+        ? '<div class="pp-timeline">' +
+            data.moments.map(function (m) {
+              return (
+                '<div class="pp-tl-item">' +
+                  '<span class="pp-tl-dot"></span>' +
+                  '<div class="pp-tl-copy">' +
+                    '<span class="pp-tl-date">' + esc(m.date) + '</span>' +
+                    '<strong>' + esc(m.title) + '</strong>' +
+                    '<p>' + esc(m.desc) + '</p>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>'
+        : '<p class="pp-policy-note">Tu línea del tiempo comenzará cuando crees tu cuenta o realices tu primera visita.</p>')
     );
   }
 
@@ -373,8 +534,8 @@
     var authProf = (window.CrowedAuth && typeof window.CrowedAuth.getActiveProfile === 'function')
       ? window.CrowedAuth.getActiveProfile()
       : null;
-    var tbCode = authProf ? authProf.passportCode : 'CRW-000123';
-    var tbUser = authProf ? authProf.username : '@bowlandcrow';
+    var tbCode = authProf ? (authProf.passportCode || 'CRW-000000') : 'SIN PASAPORTE';
+    var tbUser = authProf ? (authProf.username || '@comensal') : '@invitado';
 
     modal.innerHTML =
       '<div class="pp-topbar">' +
@@ -460,34 +621,10 @@
     renderPassportModal();
   };
 
-  window.triggerDemoPassportStamp = function () {
-    var tpl = EXTRA_DEMO_STAMPS[ppState.demoStampCount % EXTRA_DEMO_STAMPS.length];
-    ppState.demoStampCount += 1;
-    var newId = 'st_demo_' + Date.now();
-    ppState.stamps.unshift({
-      id: newId,
-      place: tpl.place,
-      zone: tpl.zone,
-      visits: tpl.visits,
-      date: tpl.date,
-      ink: tpl.ink,
-      rot: tpl.rot
-    });
-    ppState.freshStampId = newId;
-    ppState.dir = 1;
-    renderPassportModal();
-    if (typeof showToast === 'function') {
-      showToast('Nuevo sello estampado: ' + tpl.place + ' (demo)');
-    }
-  };
-
   window.togglePassportDishFav = function (dishId) {
-    for (var i = 0; i < ppState.dishes.length; i++) {
-      if (ppState.dishes[i].id === dishId) {
-        ppState.dishes[i].fav = !ppState.dishes[i].fav;
-        break;
-      }
-    }
+    var map = loadFavDishesMap();
+    map[dishId] = !map[dishId];
+    saveFavDishesMap(map);
     renderPassportModal();
   };
 
@@ -498,7 +635,7 @@
       window.setDemoProfileBanner(key);
     }
     if (typeof showToast === 'function') {
-      showToast('Aplicado en la vista previa del perfil @bowlandcrow');
+      showToast('Aplicado en la vista previa de tu perfil');
     }
   };
 

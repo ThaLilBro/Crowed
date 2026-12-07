@@ -37,9 +37,9 @@
       zone: 'CDMX · Condesa / Escandón',
       tag: 'EN VIVO',
       live: true,
-      favorite: true,
+      favorite: false,
       nearby: true,
-      visits: '6 visitas',
+      visits: 'Col. Escandón',
       image: 'assets/escandon-hero-logo.jpg',
       posterWord: 'TACOS',
       gradient: 'linear-gradient(155deg, #271810 0%, #110c0a 100%)'
@@ -51,9 +51,9 @@
       zone: 'CDMX · Roma Norte',
       tag: 'PRONTO',
       live: false,
-      favorite: true,
+      favorite: false,
       nearby: true,
-      visits: '5 visitas',
+      visits: 'Roma Norte',
       image: '',
       posterWord: 'AL PASTOR',
       gradient: 'linear-gradient(155deg, #3c180f 0%, #170d0a 56%, #0b0b0e 100%)'
@@ -65,9 +65,9 @@
       zone: 'CDMX · Juárez',
       tag: 'PRONTO',
       live: false,
-      favorite: true,
+      favorite: false,
       nearby: true,
-      visits: '4 visitas',
+      visits: 'Col. Juárez',
       image: '',
       posterWord: 'ESPRESSO',
       gradient: 'linear-gradient(155deg, #1b2d2b 0%, #0d1617 58%, #090b0d 100%)'
@@ -81,7 +81,7 @@
       live: false,
       favorite: false,
       nearby: true,
-      visits: '2 visitas',
+      visits: 'Roma Sur',
       image: '',
       posterWord: 'BRASA',
       gradient: 'linear-gradient(155deg, #281e2c 0%, #141018 58%, #09090d 100%)'
@@ -95,7 +95,7 @@
       live: false,
       favorite: false,
       nearby: false,
-      visits: '1 visita',
+      visits: 'Cuauhtémoc',
       image: '',
       posterWord: 'TONKOTSU',
       gradient: 'linear-gradient(155deg, #162438 0%, #0d1420 58%, #09090d 100%)'
@@ -109,69 +109,108 @@
       live: false,
       favorite: false,
       nearby: false,
-      visits: 'Nuevo',
+      visits: 'Narvarte',
       image: '',
       posterWord: 'MARISCOS',
       gradient: 'linear-gradient(155deg, #12313b 0%, #0b1920 58%, #09090d 100%)'
     }
   ];
 
-  var HUB_STAMPS = [
-    {
-      id: 'escandon',
-      title: 'Escandón',
-      sub: 'Tacos & Hot Dogs',
-      stat: '4 / 5 sellos',
-      unlocked: true,
-      word: '01',
-      gradient: 'linear-gradient(155deg, #2b1a10 0%, #130d0a 100%)'
-    },
-    {
-      id: 'ruta-taco',
-      title: 'Ruta del Taco',
-      sub: 'Ciudad de México',
-      stat: 'Obtenido',
-      unlocked: true,
-      word: '02',
-      gradient: 'linear-gradient(155deg, #2f2010 0%, #12100b 100%)'
-    },
-    {
-      id: 'noctambulo',
-      title: 'Noctámbulo',
-      sub: 'Cenas después 21h',
-      stat: 'Obtenido',
-      unlocked: true,
-      word: '03',
-      gradient: 'linear-gradient(155deg, #1a2234 0%, #0c1018 100%)'
-    },
-    {
-      id: 'anfitrion',
-      title: 'Anfitrión',
-      sub: 'Mesa compartida',
-      stat: 'Obtenido',
-      unlocked: true,
-      word: '04',
-      gradient: 'linear-gradient(155deg, #182b24 0%, #0b1411 100%)'
-    },
-    {
-      id: 'cafe-onda',
-      title: 'Café Onda',
-      sub: 'Mañanas de barra',
-      stat: '2 / 5 sellos',
-      unlocked: false,
-      word: '05',
-      gradient: 'linear-gradient(155deg, #1c1d22 0%, #0d0e11 100%)'
-    },
-    {
-      id: 'leyenda',
-      title: 'Leyenda Crowed',
-      sub: '30 visitas totales',
-      stat: '18 / 30',
-      unlocked: false,
-      word: '06',
-      gradient: 'linear-gradient(155deg, #221d24 0%, #0e0c10 100%)'
+  function getVerifiedVisitsMap() {
+    try {
+      var raw = localStorage.getItem('crowed_verified_visits_v1');
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (_) {
+      return {};
     }
-  ];
+  }
+
+  function getVerifiedStats() {
+    var map = getVerifiedVisitsMap();
+    var keys = Object.keys(map);
+    var totalVisits = 0;
+    var distinct = 0;
+    keys.forEach(function (slug) {
+      var entry = map[slug];
+      var cnt = entry && typeof entry.count === 'number' ? entry.count : (entry ? 1 : 0);
+      if (cnt > 0) {
+        totalVisits += cnt;
+        distinct += 1;
+      }
+    });
+    var escandonCount = (map.escandon && typeof map.escandon.count === 'number')
+      ? map.escandon.count
+      : (map.escandon ? 1 : 0);
+    return {
+      map: map,
+      totalVisits: totalVisits,
+      distinct: distinct,
+      escandonCount: escandonCount
+    };
+  }
+
+  function getDynamicHubStamps(identity) {
+    var vs = getVerifiedStats();
+    var friendsCount = identity && typeof identity.friendsCount === 'number' ? identity.friendsCount : 0;
+    return [
+      {
+        id: 'escandon',
+        title: 'Escandón',
+        sub: 'Tacos & Hot Dogs',
+        stat: vs.escandonCount + ' / 5 sellos',
+        unlocked: vs.escandonCount >= 1,
+        word: '01',
+        gradient: 'linear-gradient(155deg, #2b1a10 0%, #130d0a 100%)'
+      },
+      {
+        id: 'primer-pedido',
+        title: 'Primera Orden',
+        sub: 'Tu primer pedido verificado',
+        stat: vs.totalVisits >= 1 ? 'Obtenido' : '0 / 1 orden',
+        unlocked: vs.totalVisits >= 1,
+        word: '02',
+        gradient: 'linear-gradient(155deg, #2f2010 0%, #12100b 100%)'
+      },
+      {
+        id: 'ruta-cdmx',
+        title: 'Explorador CDMX',
+        sub: '3 restaurantes distintos',
+        stat: Math.min(vs.distinct, 3) + ' / 3 lugares',
+        unlocked: vs.distinct >= 3,
+        word: '03',
+        gradient: 'linear-gradient(155deg, #1a2234 0%, #0c1018 100%)'
+      },
+      {
+        id: 'anfitrion',
+        title: 'Anfitrión',
+        sub: 'Conecta 1 amigo en Crowed',
+        stat: friendsCount >= 1 ? 'Obtenido' : '0 / 1 amigo',
+        unlocked: friendsCount >= 1,
+        word: '04',
+        gradient: 'linear-gradient(155deg, #182b24 0%, #0b1411 100%)'
+      },
+      {
+        id: 'frecuente',
+        title: 'Cliente Frecuente',
+        sub: '5 visitas verificadas',
+        stat: Math.min(vs.totalVisits, 5) + ' / 5 visitas',
+        unlocked: vs.totalVisits >= 5,
+        word: '05',
+        gradient: 'linear-gradient(155deg, #1c1d22 0%, #0d0e11 100%)'
+      },
+      {
+        id: 'leyenda',
+        title: 'Leyenda Crowed',
+        sub: '30 visitas totales',
+        stat: Math.min(vs.totalVisits, 30) + ' / 30',
+        unlocked: vs.totalVisits >= 30,
+        word: '06',
+        gradient: 'linear-gradient(155deg, #221d24 0%, #0e0c10 100%)'
+      }
+    ];
+  }
 
   var FRIEND_CARD_GRADIENTS = [
     'linear-gradient(155deg, #23202d 0%, #111017 100%)',
@@ -245,15 +284,23 @@
   function getHubIdentity() {
     var authProf = getActiveAuthProfile();
     var loy = (typeof window.loyaltyProfile !== 'undefined' && window.loyaltyProfile) ? window.loyaltyProfile : null;
-    var visitsCount = authProf
-      ? Math.max(Number(authProf.visitsCount || 0), loy ? Number(loy.visits || 0) : 0, 1)
-      : (loy && loy.visits ? Number(loy.visits) : 18);
-    var stampsCount = authProf
-      ? Math.max(Number(authProf.stampsCount || 0), loy ? Number(loy.stamps || 0) : 0, 4)
-      : (loy && loy.stamps ? Number(loy.stamps) : 4);
+    var vs = getVerifiedStats();
     var fCounts = (window.CrowedFriends && typeof window.CrowedFriends.getCounts === 'function')
       ? window.CrowedFriends.getCounts()
       : { friends: 0, incoming: 0, outgoing: 0 };
+    var unlockedStamps = getDynamicHubStamps({ friendsCount: fCounts.friends }).filter(function (s) {
+      return s.unlocked;
+    }).length;
+    var visitsCount = Math.max(
+      authProf ? Number(authProf.visitsCount || 0) : 0,
+      loy && loy.visits ? Number(loy.visits) : 0,
+      vs.totalVisits
+    );
+    var stampsCount = Math.max(
+      authProf ? Number(authProf.stampsCount || 0) : 0,
+      loy && loy.stamps ? Number(loy.stamps) : 0,
+      unlockedStamps
+    );
 
     if (authProf) {
       return {
@@ -261,8 +308,8 @@
         displayName: authProf.displayName || 'Comensal Crowed',
         username: authProf.username || '@comensal',
         photoURL: authProf.photoURL || '',
-        bio: authProf.bio || 'Explora menús, colecciona sellos y ordena directo en mesa.',
-        passportCode: authProf.passportCode || 'CRW-000123',
+        bio: authProf.bio || '',
+        passportCode: authProf.passportCode || 'CRW-000000',
         verified: true,
         visitsCount: visitsCount,
         stampsCount: stampsCount,
@@ -276,8 +323,8 @@
       displayName: 'Tu perfil Crowed',
       username: '@invitado',
       photoURL: '',
-      bio: 'Inicia sesión para reservar tu @usuario único y conectar con amigos.',
-      passportCode: 'CRW-000123',
+      bio: 'Inicia sesión para reservar tu @usuario único y comenzar tu Pasaporte.',
+      passportCode: 'SIN PASAPORTE',
       verified: false,
       visitsCount: visitsCount,
       stampsCount: stampsCount,
@@ -332,10 +379,10 @@
     });
   }
 
-  function getFilteredStamps() {
+  function getFilteredStamps(identity) {
     var filter = hubState.filterByTab.stamps || 'all';
     var q = String(hubState.searchQuery || '').trim().toLowerCase();
-    return HUB_STAMPS.filter(function (s) {
+    return getDynamicHubStamps(identity).filter(function (s) {
       if (filter === 'unlocked' && !s.unlocked) return false;
       if (filter === 'locked' && s.unlocked) return false;
       if (q) {
@@ -398,6 +445,7 @@
       '</div>';
     }
 
+    var visitsMap = getVerifiedVisitsMap();
     return '<div class="chub-grid">' +
       items.map(function (v) {
         var clickExpr = v.live
@@ -409,6 +457,10 @@
           : '<div class="chub-card-poster" style="background:' + esc(v.gradient) + '">' +
               '<span class="chub-poster-word">' + esc(v.posterWord) + '</span>' +
             '</div>';
+
+        var visitEntry = visitsMap[v.slug];
+        var vCount = visitEntry && typeof visitEntry.count === 'number' ? visitEntry.count : (visitEntry ? 1 : 0);
+        var metaText = vCount > 0 ? (vCount + (vCount === 1 ? ' visita' : ' visitas')) : v.visits;
 
         return '<button type="button" class="chub-card' + (v.live ? ' is-live' : ' is-soon') + '" onclick="' + clickExpr + '" aria-label="' + esc(v.name) + '">' +
           bgHtml +
@@ -423,15 +475,15 @@
           '<div class="chub-card-bottom">' +
             '<span class="chub-card-title">' + esc(v.name) + '</span>' +
             '<span class="chub-card-sub">' + esc(v.cuisine) + '</span>' +
-            '<span class="chub-card-meta">' + esc(v.visits) + '</span>' +
+            '<span class="chub-card-meta">' + esc(metaText) + '</span>' +
           '</div>' +
         '</button>';
       }).join('') +
     '</div>';
   }
 
-  function renderStampsGrid() {
-    var items = getFilteredStamps();
+  function renderStampsGrid(identity) {
+    var items = getFilteredStamps(identity);
     if (!items.length) {
       return '<div class="chub-empty">' +
         '<p class="chub-empty-title">Sin sellos en esta categoría</p>' +
@@ -651,7 +703,7 @@
 
     var tabPanelHtml = '';
     if (tab === 'stamps') {
-      tabPanelHtml = renderStampsGrid();
+      tabPanelHtml = renderStampsGrid(identity);
     } else if (tab === 'friends') {
       tabPanelHtml = renderFriendsPanel(identity);
     } else {

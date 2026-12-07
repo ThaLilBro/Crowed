@@ -68,11 +68,12 @@
     return [];
   }
 
-  function savePendingSession(session) {
+  function savePendingSession(session, connectedAccountId) {
     try {
       localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify({
         savedAt: Date.now(),
         tenantId: typeof tenantId !== 'undefined' ? tenantId : 'escandon',
+        connectedAccountId: connectedAccountId || '',
         session: session
       }));
     } catch (e) {}
@@ -121,10 +122,14 @@
     setPrimaryBtnLoading(true);
 
     var profile = typeof getActiveTenantProfile === 'function' ? getActiveTenantProfile() : { name: 'Escandón', id: 'escandon' };
+    var connectedAccountId = (window.CrowedConnect && typeof window.CrowedConnect.getActiveConnectedAccountId === 'function')
+      ? window.CrowedConnect.getActiveConnectedAccountId()
+      : '';
     var payload = {
       mode: session.mode || 'prepay_order',
       tenantId: typeof tenantId !== 'undefined' ? tenantId : (profile.id || 'escandon'),
       restaurantName: profile.name || 'Escandón',
+      connectedAccountId: connectedAccountId,
       table: session.table || '',
       guestName: session.guestName || '',
       subtotal: Number(session.subtotal) || 0,
@@ -135,7 +140,7 @@
       returnUrl: buildReturnUrl()
     };
 
-    savePendingSession(session);
+    savePendingSession(session, connectedAccountId);
 
     fetch('/api/create-checkout', {
       method: 'POST',
@@ -182,6 +187,7 @@
       var u = new URL(window.location.href);
       u.searchParams.delete('stripe_status');
       u.searchParams.delete('session_id');
+      u.searchParams.delete('stripe_acct');
       window.history.replaceState({}, '', u.toString());
     } catch (e) {}
   }
@@ -195,6 +201,7 @@
     }
     var status = (params.get('stripe_status') || '').toLowerCase();
     var sessionId = (params.get('session_id') || '').trim();
+    var acctFromUrl = (params.get('stripe_acct') || '').trim();
     if (!status) return;
 
     cleanStripeParamsFromUrl();
@@ -216,7 +223,11 @@
       showToast('Verificando pago con Stripe...');
     }
 
-    fetch('/api/verify-checkout?session_id=' + encodeURIComponent(sessionId))
+    var acctToVerify = acctFromUrl || pending.connectedAccountId || '';
+    var verifyUrl = '/api/verify-checkout?session_id=' + encodeURIComponent(sessionId) +
+      (acctToVerify ? ('&account_id=' + encodeURIComponent(acctToVerify)) : '');
+
+    fetch(verifyUrl)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         if (!data || !data.ok || !data.paid) {

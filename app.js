@@ -1105,7 +1105,10 @@ function applyTenantBranding() {
     el.textContent = profile.name;
   });
   const acctEl = document.getElementById('pay-connect-acct-id');
-  if (acctEl) acctEl.textContent = profile.stripeAccountId || `acct_${profile.id}`;
+  const realConnId = (window.CrowedConnect && typeof window.CrowedConnect.getActiveConnectedAccountId === 'function')
+    ? window.CrowedConnect.getActiveConnectedAccountId()
+    : '';
+  if (acctEl) acctEl.textContent = realConnId || 'Stripe Checkout';
   document.querySelectorAll('#landing-tenant-pills .tenant-pill').forEach(btn => {
     const slug = btn.dataset ? btn.dataset.tenant : '';
     btn.classList.toggle('active', slug === tenantId);
@@ -4276,7 +4279,10 @@ function openPaymentCheckoutModal({ mode, draftOrder = null, subtotal = 0, deliv
   const bioBox  = document.getElementById('apple-pay-biometric-box');
   const errEl   = document.getElementById('stripe-error-msg');
 
-  if (acctEl) acctEl.textContent = profile.stripeAccountId || `acct_${profile.id}`;
+  const realConnId = (window.CrowedConnect && typeof window.CrowedConnect.getActiveConnectedAccountId === 'function')
+    ? window.CrowedConnect.getActiveConnectedAccountId()
+    : '';
+  if (acctEl) acctEl.textContent = realConnId || 'Stripe Checkout';
   if (bioBox) bioBox.classList.add('hidden');
   if (errEl)  errEl.classList.add('hidden');
   if (window.CrowedStripe && typeof window.CrowedStripe.clearStatus === 'function') {

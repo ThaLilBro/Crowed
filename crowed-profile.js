@@ -32,74 +32,147 @@
     spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2 5.2L19 10l-5 1.8L12 17l-2-5.2L5 10l5-1.8L12 3z"/></svg>'
   };
 
-  var DEMO_PROFILE = {
-    displayName: 'Bowl & Crow',
-    username: '@bowlandcrow',
-    memberSince: 'Ene 2026',
-    verified: true,
-    title: 'Experto en Hamburguesas',
-    bio: 'Siempre en busca de la mejor burger de autor, buen café y terrazas tranquilas.',
-    passportCode: 'CRW-000123',
-    streakWeeks: 6,
-    visitsTotal: 18,
-    cuisinesCount: 9,
-    loyaltyRingPct: 68,
-    loyaltyPoints: 340,
-    loyaltyGoal: 500,
-    loyaltyTier: 'Nivel Oro',
-    loyaltyStamps: 4,
-    loyaltyStampsMax: 5,
-    usualOrder: {
-      name: 'Taco de bistec con queso + Hot dog con tocino',
-      note: 'Con todo · cebolla morada, cilantro y salsa',
+  var VENUE_META = {
+    'escandon': { name: 'Escandón', cuisine: 'Tacos y Hot Dogs' },
+    'tacos-rey': { name: 'Tacos Rey', cuisine: 'Taquería Tradicional' },
+    'cafe-onda': { name: 'Café Onda', cuisine: 'Café de Especialidad' },
+    'bistro-roma': { name: 'Bistro Roma', cuisine: 'Fuego & Brasa' },
+    'ramen-ko': { name: 'Ramen Kō', cuisine: 'Izakaya Nocturno' },
+    'barra-pacifico': { name: 'Barra Pacífico', cuisine: 'Aguachile & Tostadas' }
+  };
+
+  function readVerifiedVisits() {
+    try {
+      var raw = localStorage.getItem('crowed_verified_visits_v1');
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function computeUsualOrderFromHistory() {
+    var counts = {};
+    var pool = [];
+    if (typeof orders !== 'undefined' && Array.isArray(orders)) pool = pool.concat(orders);
+    if (typeof completedOrders !== 'undefined' && Array.isArray(completedOrders)) pool = pool.concat(completedOrders);
+    var myIds = (typeof myOrderIds !== 'undefined' && myOrderIds && typeof myOrderIds.has === 'function') ? myOrderIds : null;
+    pool.forEach(function (o) {
+      if (!o || !Array.isArray(o.items)) return;
+      if (!myIds || myIds.size === 0 || !myIds.has(o.id)) return;
+      o.items.forEach(function (it) {
+        if (!it || !it.name) return;
+        counts[it.name] = (counts[it.name] || 0) + (it.qty || 1);
+      });
+    });
+    var bestName = null;
+    var bestQty = 0;
+    Object.keys(counts).forEach(function (name) {
+      if (counts[name] > bestQty) {
+        bestQty = counts[name];
+        bestName = name;
+      }
+    });
+    if (!bestName) return null;
+    return {
+      name: bestName,
+      note: 'Pedido ' + bestQty + (bestQty === 1 ? ' vez' : ' veces'),
       img: 'assets/escandon-hero-logo.jpg'
-    },
-    favoriteTable: 'Terraza · Mesa tranquila con sombra',
-    birthday: '14 de octubre',
-    tastes: ['Tacos de bistec', 'Gringas', 'Alambres', 'Hot Dogs', 'Café de especialidad'],
-    allergies: ['Sin nueces', 'Poco picante', 'Leche deslactosada'],
-    favorites: [
-      { name: 'Escandon', cuisine: 'Tacos y Hot Dogs', visits: 6 },
-      { name: 'Tacos Rey', cuisine: 'Taquería Tradicional', visits: 5 },
-      { name: 'Café Onda', cuisine: 'Café de Especialidad', visits: 4 }
-    ],
-    companions: [
-      { handle: '@ana', shared: 7 },
-      { handle: '@carlos', shared: 5 },
-      { handle: '@sofia', shared: 4 }
-    ],
-    socials: [
-      { network: 'Instagram', handle: '@bowlandcrow', icon: 'instagram' },
-      { network: 'TikTok', handle: '@bowlandcrow', icon: 'tiktok' }
-    ],
-    pinnedBadges: [
-      { id: 'lvl_gourmet', label: 'Nivel Gourmet', icon: 'crown', tone: 'gold' },
-      { id: 'exp_burger', label: 'Experto en Burgers', icon: 'burger', tone: 'dark' },
-      { id: 'hab_host', label: 'Anfitrión', icon: 'users', tone: 'slate' }
-    ],
-    allBadges: [
-      { label: 'Explorador', sub: '1 visita', icon: 'compass', unlocked: true },
-      { label: 'Comensal', sub: '5 visitas', icon: 'star', unlocked: true },
-      { label: 'Gourmet', sub: '15 visitas', icon: 'crown', unlocked: true },
-      { label: 'Leyenda', sub: '18 / 30', icon: 'spark', unlocked: false },
-      { label: 'Burgers', sub: 'Experto', icon: 'burger', unlocked: true },
-      { label: 'Tacos', sub: 'Experto', icon: 'taco', unlocked: true },
-      { label: 'Café', sub: 'Aficionado', icon: 'coffee', unlocked: true },
-      { label: 'Postres', sub: '2 / 5', icon: 'cake', unlocked: false },
-      { label: 'Fiel', sub: '5 en un lugar', icon: 'heart', unlocked: true },
-      { label: 'Noctámbulo', sub: 'Cenas +21h', icon: 'moon', unlocked: true },
-      { label: 'Generoso', sub: 'Pagó grupo', icon: 'gift', unlocked: true },
-      { label: 'Guía Local', sub: 'Reseñador', icon: 'mapPin', unlocked: true }
-    ],
-    seasonalBadges: [
-      { label: 'Invierno 2026', detail: 'Vigente Dic – Feb' },
-      { label: 'Ruta Burger', detail: 'Reto activo · 3/4 lugares' }
-    ]
+    };
+  }
+
+  function getRealUserActivity() {
+    var vMap = readVerifiedVisits();
+    var visitsTotal = 0;
+    var distinctPlaces = 0;
+    var maxPlaceVisits = 0;
+    var favorites = [];
+
+    Object.keys(vMap).forEach(function (slug) {
+      var entry = vMap[slug];
+      var cnt = entry && typeof entry.count === 'number' ? entry.count : (entry ? 1 : 0);
+      if (cnt > 0) {
+        visitsTotal += cnt;
+        distinctPlaces += 1;
+        if (cnt > maxPlaceVisits) maxPlaceVisits = cnt;
+        var meta = VENUE_META[slug] || { name: slug, cuisine: 'Restaurante Crowed' };
+        favorites.push({ slug: slug, name: meta.name, cuisine: meta.cuisine, visits: cnt });
+      }
+    });
+    favorites.sort(function (a, b) { return b.visits - a.visits; });
+
+    var friendsCount = (window.CrowedFriends && typeof window.CrowedFriends.getCounts === 'function')
+      ? (window.CrowedFriends.getCounts().friends || 0)
+      : 0;
+
+    var allBadges = [
+      { label: 'Explorador', sub: visitsTotal >= 1 ? '1+ visita' : '0 / 1 visita', icon: 'compass', unlocked: visitsTotal >= 1 },
+      { label: 'Comensal', sub: visitsTotal >= 5 ? '5+ visitas' : visitsTotal + ' / 5 visitas', icon: 'star', unlocked: visitsTotal >= 5 },
+      { label: 'Gourmet', sub: visitsTotal >= 15 ? '15+ visitas' : visitsTotal + ' / 15 visitas', icon: 'crown', unlocked: visitsTotal >= 15 },
+      { label: 'Leyenda', sub: visitsTotal >= 30 ? '30+ visitas' : visitsTotal + ' / 30', icon: 'spark', unlocked: visitsTotal >= 30 },
+      { label: 'Ruta Local', sub: distinctPlaces >= 2 ? '2+ lugares' : distinctPlaces + ' / 2 lugares', icon: 'mapPin', unlocked: distinctPlaces >= 2 },
+      { label: 'Anfitrión', sub: friendsCount >= 1 ? '1+ amigo' : '0 / 1 amigo', icon: 'users', unlocked: friendsCount >= 1 },
+      { label: 'Fiel al Lugar', sub: maxPlaceVisits >= 5 ? '5 en un lugar' : maxPlaceVisits + ' / 5 en un lugar', icon: 'heart', unlocked: maxPlaceVisits >= 5 },
+      { label: 'Primera Mesa', sub: visitsTotal >= 1 ? 'Completado' : 'Haz tu 1ra orden', icon: 'taco', unlocked: visitsTotal >= 1 },
+      { label: 'Café Lover', sub: 'Próximamente', icon: 'coffee', unlocked: false },
+      { label: 'Dulce Final', sub: 'Próximamente', icon: 'cake', unlocked: false },
+      { label: 'Noctámbulo', sub: 'Cenas +21h', icon: 'moon', unlocked: false },
+      { label: 'Generoso', sub: 'Cuenta compartida', icon: 'gift', unlocked: false }
+    ];
+
+    var unlockedCount = allBadges.filter(function (b) { return b.unlocked; }).length;
+    var pinnedBadges = allBadges.filter(function (b) { return b.unlocked; }).slice(0, 3).map(function (b, idx) {
+      return {
+        label: b.label,
+        icon: b.icon,
+        tone: idx === 0 ? 'gold' : (idx === 1 ? 'dark' : 'slate')
+      };
+    });
+
+    return {
+      visitsTotal: visitsTotal,
+      cuisinesCount: distinctPlaces,
+      streakWeeks: visitsTotal >= 1 ? 1 : 0,
+      stampsUnlocked: distinctPlaces,
+      favorites: favorites,
+      friendsCount: friendsCount,
+      allBadges: allBadges,
+      unlockedBadgeCount: unlockedCount,
+      pinnedBadges: pinnedBadges,
+      seasonalBadges: [],
+      usualOrder: computeUsualOrderFromHistory()
+    };
+  }
+
+  var GUEST_EMPTY_PROFILE = {
+    displayName: 'Tu perfil Crowed',
+    username: '@invitado',
+    memberSince: 'Hoy',
+    verified: false,
+    title: 'Nuevo en Crowed',
+    bio: '',
+    passportCode: 'SIN PASAPORTE',
+    streakWeeks: 0,
+    visitsTotal: 0,
+    cuisinesCount: 0,
+    loyaltyRingPct: 0,
+    loyaltyPoints: 0,
+    loyaltyGoal: 500,
+    loyaltyTier: 'Nuevo miembro',
+    loyaltyStamps: 0,
+    loyaltyStampsMax: 5,
+    usualOrder: null,
+    favoriteTable: '',
+    birthday: '',
+    tastes: [],
+    allergies: [],
+    socials: []
   };
 
   var previewState = {
     theme: 'obsidian',
-    frame: 'gold',
+    frame: 'classic',
     banner: 'escandon',
     avatarMode: 'crow',
     isPublic: true
@@ -135,23 +208,45 @@
 
   function getEffectiveProfile() {
     var authProf = getAuthProfile();
-    var livePts = (typeof loyaltyProfile !== 'undefined' && loyaltyProfile && typeof loyaltyProfile.points === 'number')
+    var act = getRealUserActivity();
+    var hasPersonalOrders = (act.visitsTotal > 0) || (typeof myOrderIds !== 'undefined' && myOrderIds && myOrderIds.size > 0);
+    var livePts = (hasPersonalOrders && typeof loyaltyProfile !== 'undefined' && loyaltyProfile && typeof loyaltyProfile.points === 'number')
       ? loyaltyProfile.points
-      : DEMO_PROFILE.loyaltyPoints;
-
-    if (!authProf) {
-      return Object.assign({}, DEMO_PROFILE, { isSignedIn: false });
-    }
-
+      : 0;
+    var loyStamps = (hasPersonalOrders && typeof loyaltyProfile !== 'undefined' && loyaltyProfile && typeof loyaltyProfile.stamps === 'number')
+      ? loyaltyProfile.stamps
+      : 0;
     var loyPts = livePts > 0 ? livePts : 0;
     var loyGoal = 500;
-    var loyTier = loyPts >= 600 ? 'Oro VIP' : (loyPts >= 200 ? 'Plata Frecuente' : 'Miembro Club');
-    return Object.assign({}, DEMO_PROFILE, authProf, {
+    var loyTier = loyPts >= 600 ? 'Oro VIP' : (loyPts >= 200 ? 'Plata Frecuente' : 'Nuevo miembro');
+    var ringPct = loyPts > 0 ? Math.min(100, Math.max(8, Math.round((loyPts / loyGoal) * 100))) : 0;
+
+    if (!authProf) {
+      return Object.assign({}, GUEST_EMPTY_PROFILE, {
+        isSignedIn: false,
+        visitsTotal: act.visitsTotal,
+        cuisinesCount: act.cuisinesCount,
+        streakWeeks: act.streakWeeks,
+        loyaltyPoints: loyPts,
+        loyaltyGoal: loyGoal,
+        loyaltyTier: loyTier,
+        loyaltyStamps: Math.min(5, Math.max(loyStamps, act.visitsTotal)),
+        loyaltyRingPct: ringPct,
+        usualOrder: act.usualOrder
+      });
+    }
+
+    return Object.assign({}, GUEST_EMPTY_PROFILE, authProf, {
       isSignedIn: true,
+      visitsTotal: Math.max(Number(authProf.visitsCount || 0), act.visitsTotal),
+      cuisinesCount: act.cuisinesCount,
+      streakWeeks: act.streakWeeks,
       loyaltyPoints: loyPts,
       loyaltyGoal: loyGoal,
       loyaltyTier: loyTier,
-      loyaltyRingPct: Math.min(100, Math.max(12, Math.round((loyPts / loyGoal) * 100))),
+      loyaltyStamps: Math.min(5, Math.max(loyStamps, act.visitsTotal)),
+      loyaltyRingPct: ringPct,
+      usualOrder: act.usualOrder,
       tastes: Array.isArray(authProf.tastes) ? authProf.tastes : [],
       allergies: Array.isArray(authProf.allergies) ? authProf.allergies : []
     });
@@ -180,7 +275,7 @@
     }
     if (ring) {
       var circ = 2 * Math.PI * 19;
-      var offset = circ * (1 - (prof.loyaltyRingPct || 68) / 100);
+      var offset = circ * (1 - (prof.loyaltyRingPct || 0) / 100);
       ring.style.strokeDasharray = circ.toFixed(2);
       ring.style.strokeDashoffset = offset.toFixed(2);
     }
@@ -191,9 +286,10 @@
     if (!sheet) return;
     var restName = getRestaurantName();
     var prof = getEffectiveProfile();
+    var act = getRealUserActivity();
     var isSignedIn = Boolean(prof.isSignedIn);
     var activeTheme = isSignedIn ? (prof.theme || 'obsidian') : previewState.theme;
-    var activeFrame = isSignedIn ? (prof.frame || 'gold') : previewState.frame;
+    var activeFrame = isSignedIn ? (prof.frame || 'classic') : previewState.frame;
     var activeBanner = isSignedIn ? (prof.banner || 'escandon') : previewState.banner;
     var activeAvatarMode = isSignedIn ? (prof.avatarMode || 'letter') : previewState.avatarMode;
     var activePublic = isSignedIn ? (prof.isPublic !== false) : previewState.isPublic;
@@ -281,7 +377,7 @@
 
           '<div class="cp-name-row">' +
             '<h2 class="cp-display-name">' + esc(prof.displayName) + '</h2>' +
-            '<span class="cp-verified-ico" title="Cuenta verificada">' + CP_SVG.verified + '</span>' +
+            (prof.verified && isSignedIn ? '<span class="cp-verified-ico" title="Cuenta verificada">' + CP_SVG.verified + '</span>' : '') +
           '</div>' +
           '<div class="cp-handle-row">' +
             '<strong>' + esc(prof.username) + '</strong>' +
@@ -290,13 +386,15 @@
           '</div>' +
 
           '<div class="cp-title-badge">' + CP_SVG.taco + '<span>' + esc(prof.title) + '</span></div>' +
-          '<p class="cp-bio">' + esc(prof.bio) + '</p>' +
+          (prof.bio ? '<p class="cp-bio">' + esc(prof.bio) + '</p>' : '') +
 
-          '<div class="cp-pinned-row">' +
-            DEMO_PROFILE.pinnedBadges.map(function (b) {
-              return '<span class="cp-pin-badge is-' + esc(b.tone) + '">' + CP_SVG[b.icon] + '<span>' + esc(b.label) + '</span></span>';
-            }).join('') +
-          '</div>' +
+          (act.pinnedBadges.length
+            ? '<div class="cp-pinned-row">' +
+                act.pinnedBadges.map(function (b) {
+                  return '<span class="cp-pin-badge is-' + esc(b.tone) + '">' + CP_SVG[b.icon] + '<span>' + esc(b.label) + '</span></span>';
+                }).join('') +
+              '</div>'
+            : '') +
 
           '<div class="cp-metrics-bar">' +
             '<div class="cp-metric">' +
@@ -341,7 +439,7 @@
               '<div>' +
                 '<span class="cp-pp-code">' + esc(prof.passportCode) + '</span>' +
                 '<strong>Crowed Passport</strong>' +
-                '<p>18 sellos · 9 cocinas · Rutas y retos de temporada</p>' +
+                '<p>' + act.stampsUnlocked + (act.stampsUnlocked === 1 ? ' sello' : ' sellos') + ' · ' + act.cuisinesCount + (act.cuisinesCount === 1 ? ' cocina' : ' cocinas') + ' · Tu historial</p>' +
               '</div>' +
             '</div>' +
             '<span class="cp-pp-arrow" aria-hidden="true">→</span>' +
@@ -388,14 +486,22 @@
 
           '<section class="cp-card">' +
             '<div class="cp-sec-head"><h4>Mi estilo en mesa</h4></div>' +
-            '<div class="cp-usual-box">' +
-              '<img src="' + esc(prof.usualOrder.img) + '" alt="Orden habitual" />' +
-              '<div>' +
-                '<span class="cp-mini-kicker">MI ORDEN DE SIEMPRE</span>' +
-                '<strong>' + esc(prof.usualOrder.name) + '</strong>' +
-                '<span>' + esc(prof.usualOrder.note) + '</span>' +
-              '</div>' +
-            '</div>' +
+            (prof.usualOrder
+              ? '<div class="cp-usual-box">' +
+                  '<img src="' + esc(prof.usualOrder.img) + '" alt="Orden habitual" />' +
+                  '<div>' +
+                    '<span class="cp-mini-kicker">MI ORDEN DE SIEMPRE</span>' +
+                    '<strong>' + esc(prof.usualOrder.name) + '</strong>' +
+                    '<span>' + esc(prof.usualOrder.note) + '</span>' +
+                  '</div>' +
+                '</div>'
+              : '<div class="cp-usual-box">' +
+                  '<div>' +
+                    '<span class="cp-mini-kicker">MI ORDEN DE SIEMPRE</span>' +
+                    '<strong>Sin historial todavía</strong>' +
+                    '<span>Aquí aparecerá tu platillo favorito al ordenar.</span>' +
+                  '</div>' +
+                '</div>') +
             '<div class="cp-detail-grid">' +
               '<div class="cp-detail-item">' + CP_SVG.table + '<div><span>Mesa y zona favorita</span><strong>' + esc(prof.favoriteTable || 'Sin definir') + '</strong></div></div>' +
               '<div class="cp-detail-item">' + CP_SVG.gift + '<div><span>Cumpleaños</span><strong>' + esc(prof.birthday || 'Sin definir') + '</strong></div></div>' +
@@ -417,10 +523,10 @@
           '<section class="cp-card">' +
             '<div class="cp-sec-head">' +
               '<h4>Insignias y logros</h4>' +
-              '<span class="cp-mini-tag">10 / 12</span>' +
+              '<span class="cp-mini-tag">' + act.unlockedBadgeCount + ' / ' + act.allBadges.length + '</span>' +
             '</div>' +
             '<div class="cp-badge-grid">' +
-              DEMO_PROFILE.allBadges.map(function (b) {
+              act.allBadges.map(function (b) {
                 return '<div class="cp-badge-tile' + (b.unlocked ? '' : ' is-locked') + '">' +
                   '<span class="cp-bt-ico">' + CP_SVG[b.icon] + '</span>' +
                   '<strong>' + esc(b.label) + '</strong>' +
@@ -428,23 +534,20 @@
                 '</div>';
               }).join('') +
             '</div>' +
-            '<div class="cp-season-row">' +
-              DEMO_PROFILE.seasonalBadges.map(function (sb) {
-                return '<div class="cp-season-pill">' + CP_SVG.spark + '<div><strong>' + esc(sb.label) + '</strong><span>' + esc(sb.detail) + '</span></div></div>';
-              }).join('') +
-            '</div>' +
           '</section>' +
 
           '<section class="cp-card">' +
             '<div class="cp-sec-head"><h4>Favoritos, lista y amigos</h4></div>' +
-            '<span class="cp-custom-lbl">Restaurantes favoritos</span>' +
+            '<span class="cp-custom-lbl">Restaurantes visitados</span>' +
             '<div class="cp-fav-list">' +
-              DEMO_PROFILE.favorites.map(function (f) {
-                return '<div class="cp-fav-row">' +
-                  '<div><strong>' + esc(f.name) + '</strong><span>' + esc(f.cuisine) + '</span></div>' +
-                  '<span class="cp-fav-visits">' + f.visits + ' visitas</span>' +
-                '</div>';
-              }).join('') +
+              (act.favorites.length
+                ? act.favorites.map(function (f) {
+                    return '<div class="cp-fav-row">' +
+                      '<div><strong>' + esc(f.name) + '</strong><span>' + esc(f.cuisine) + '</span></div>' +
+                      '<span class="cp-fav-visits">' + f.visits + (f.visits === 1 ? ' visita' : ' visitas') + '</span>' +
+                    '</div>';
+                  }).join('')
+                : '<span class="cp-tag">Aún sin visitas registradas</span>') +
             '</div>' +
             (function () {
               if (!window.CrowedDiscover || typeof window.CrowedDiscover.getSavedSlugs !== 'function') return '';
@@ -459,7 +562,7 @@
                   }).join('') +
                 '</div>';
             })() +
-            '<span class="cp-custom-lbl" style="margin-top:10px;">' + (isSignedIn ? 'Amigos en Crowed' : 'Acompañantes frecuentes') + '</span>' +
+            '<span class="cp-custom-lbl" style="margin-top:10px;">Amigos en Crowed</span>' +
             '<div class="cp-tag-cloud">' +
               (function () {
                 if (isSignedIn && window.CrowedFriends && typeof window.CrowedFriends.getState === 'function') {
@@ -471,16 +574,8 @@
                   }
                   return '<button type="button" class="cp-tag" onclick="closeClientProfileDemo();if(typeof openCrowedHub===\'function\'){openCrowedHub();}if(window.CrowedHub){CrowedHub.setTab(\'friends\');}">Agregar amigos por @usuario</button>';
                 }
-                return DEMO_PROFILE.companions.map(function (c) {
-                  return '<span class="cp-tag"><strong>' + esc(c.handle) + '</strong> · ' + c.shared + ' mesas</span>';
-                }).join('');
+                return '<button type="button" class="cp-tag" onclick="if(window.CrowedAuth){CrowedAuth.openModal(\'login\');}">Inicia sesión para agregar amigos</button>';
               })() +
-            '</div>' +
-            '<span class="cp-custom-lbl" style="margin-top:10px;">Redes</span>' +
-            '<div class="cp-social-row">' +
-              DEMO_PROFILE.socials.map(function (soc) {
-                return '<button type="button" class="cp-social-chip" onclick="triggerDemoProfileAction(\'social\')">' + CP_SVG[soc.icon] + '<span>' + esc(soc.network) + ' · ' + esc(soc.handle) + '</span></button>';
-              }).join('') +
             '</div>' +
           '</section>' +
         '</div>' +
