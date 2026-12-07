@@ -366,6 +366,22 @@
     if (!authState.firebaseAuth || authState.firebaseAuth._crowedBound) return;
     authState.firebaseAuth._crowedBound = true;
 
+    if (typeof authState.firebaseAuth.getRedirectResult === 'function') {
+      authState.firebaseAuth.getRedirectResult()
+        .then(function (res) {
+          if (res && res.user) {
+            authState.busy = false;
+            closeModal();
+            if (typeof showToast === 'function') showToast('Sesión iniciada con Google');
+          }
+        })
+        .catch(function (err) {
+          authState.busy = false;
+          authState.error = translateAuthError(err);
+          renderModalContent();
+        });
+    }
+
     authState.firebaseAuth.onAuthStateChanged(function (user) {
       authState.firebaseUser = user || null;
       if (!user) {
