@@ -226,6 +226,9 @@
     if (window.CrowedHub && typeof window.CrowedHub.render === 'function') {
       window.CrowedHub.render();
     }
+    if (window.CrowedFriends && typeof window.CrowedFriends.onAuthChanged === 'function') {
+      window.CrowedFriends.onAuthChanged();
+    }
   }
 
   function fetchCloudProfile(uid) {
@@ -293,6 +296,20 @@
       tasks.push(
         fetch(base + '/crowed_usernames/' + encodeURIComponent(oldKey) + '.json', {
           method: 'DELETE'
+        }).catch(function () {})
+      );
+    }
+    if (profile.passportCode) {
+      tasks.push(
+        fetch(base + '/crowed_passports/' + encodeURIComponent(profile.passportCode) + '.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            uid: profile.uid,
+            username: profile.username,
+            passportCode: profile.passportCode,
+            updatedAt: Date.now()
+          })
         }).catch(function () {})
       );
     }

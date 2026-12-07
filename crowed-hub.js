@@ -17,7 +17,14 @@
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
     lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
     arrowUpRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>',
-    dots: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="18.5" r="1.5"/></svg>'
+    dots: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="18.5" r="1.5"/></svg>',
+    torch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    flipCamera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-15.5-6.3L3 8"/><polyline points="3 3 3 8 8 8"/><path d="M3 12a9 9 0 0 0 15.5 6.3L21 16"/><polyline points="21 21 21 16 16 16"/></svg>',
+    upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+    userPlus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="17" y1="11" x2="23" y2="11"/></svg>',
+    userCheck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>'
   };
 
   var HUB_VENUES = [
@@ -164,28 +171,11 @@
     }
   ];
 
-  var HUB_FRIENDS = [
-    {
-      handle: '@ana',
-      name: 'Ana',
-      meta: '7 mesas juntos',
-      initials: 'AN',
-      gradient: 'linear-gradient(155deg, #23202d 0%, #111017 100%)'
-    },
-    {
-      handle: '@carlos',
-      name: 'Carlos',
-      meta: '5 mesas juntos',
-      initials: 'CA',
-      gradient: 'linear-gradient(155deg, #192b29 0%, #0d1616 100%)'
-    },
-    {
-      handle: '@sofia',
-      name: 'Sofía',
-      meta: '4 mesas juntos',
-      initials: 'SO',
-      gradient: 'linear-gradient(155deg, #2e2019 0%, #150f0c 100%)'
-    }
+  var FRIEND_CARD_GRADIENTS = [
+    'linear-gradient(155deg, #23202d 0%, #111017 100%)',
+    'linear-gradient(155deg, #192b29 0%, #0d1616 100%)',
+    'linear-gradient(155deg, #2e2019 0%, #150f0c 100%)',
+    'linear-gradient(155deg, #162438 0%, #0d1420 100%)'
   ];
 
   var hubState = {
@@ -193,16 +183,23 @@
     filterByTab: {
       restaurants: 'all',
       stamps: 'all',
-      friends: 'frequent'
+      friends: 'friends'
     },
     searchOpen: false,
     searchQuery: '',
     friendLookupQuery: '',
     friendLookupStatus: 'idle', // 'idle' | 'loading' | 'found' | 'not_found' | 'invalid'
-    friendLookupResult: null,
+    friendLookupResult: null,   // { profile, relation }
+    friendDetailUid: '',
+    confirmRemoveUid: '',
     scanOpen: false,
     scanTable: '',
-    scanVenueCode: ''
+    scanVenueCode: '',
+    scannerStatus: 'idle',
+    scannerMessage: 'Activando cámara...',
+    scannerTorchSupported: false,
+    scannerTorchOn: false,
+    scannerDetectedFlash: false
   };
 
   function esc(str) {
@@ -214,19 +211,12 @@
       .replace(/'/g, '&#39;');
   }
 
-  function getRtdbBaseUrl() {
-    if (typeof CLOUD_CONFIG !== 'undefined' && CLOUD_CONFIG.firebaseDatabaseURL) {
-      return String(CLOUD_CONFIG.firebaseDatabaseURL).replace(/\/+$/, '');
-    }
-    return '';
-  }
-
-  function cleanHandleKey(raw) {
-    return String(raw || '')
-      .trim()
-      .replace(/^@+/, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9_]/g, '');
+  function formatSlugTitle(slug) {
+    return String(slug || 'Escandón')
+      .split(/[-_]+/)
+      .filter(Boolean)
+      .map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); })
+      .join(' ');
   }
 
   function getInitials(name) {
@@ -243,6 +233,13 @@
     return null;
   }
 
+  function getFriendsData() {
+    if (window.CrowedFriends && typeof window.CrowedFriends.getState === 'function') {
+      return window.CrowedFriends.getState();
+    }
+    return { uid: '', isLocal: false, syncing: false, friends: [], incoming: [], outgoing: [] };
+  }
+
   function getHubIdentity() {
     var authProf = getActiveAuthProfile();
     var loy = (typeof window.loyaltyProfile !== 'undefined' && window.loyaltyProfile) ? window.loyaltyProfile : null;
@@ -252,7 +249,9 @@
     var stampsCount = authProf
       ? Math.max(Number(authProf.stampsCount || 0), loy ? Number(loy.stamps || 0) : 0, 4)
       : (loy && loy.stamps ? Number(loy.stamps) : 4);
-    var friendsCount = HUB_FRIENDS.length;
+    var fCounts = (window.CrowedFriends && typeof window.CrowedFriends.getCounts === 'function')
+      ? window.CrowedFriends.getCounts()
+      : { friends: 0, incoming: 0, outgoing: 0 };
 
     if (authProf) {
       return {
@@ -265,7 +264,8 @@
         verified: true,
         visitsCount: visitsCount,
         stampsCount: stampsCount,
-        friendsCount: friendsCount
+        friendsCount: fCounts.friends,
+        incomingCount: fCounts.incoming
       };
     }
 
@@ -274,12 +274,13 @@
       displayName: 'Tu perfil Crowed',
       username: '@invitado',
       photoURL: '',
-      bio: 'Inicia sesión para reservar tu @usuario único y guardar tus sellos.',
+      bio: 'Inicia sesión para reservar tu @usuario único y conectar con amigos.',
       passportCode: 'CRW-000123',
       verified: false,
       visitsCount: visitsCount,
       stampsCount: stampsCount,
-      friendsCount: friendsCount
+      friendsCount: 0,
+      incomingCount: 0
     };
   }
 
@@ -297,6 +298,13 @@
       return '<span class="' + (isSmall ? 'chub-dock-av-init' : 'chub-hero-av-init') + '">' + esc(getInitials(identity.displayName)) + '</span>';
     }
     return '<img src="assets/crowed-logo.png?v=20261124v46" alt="Crowed" class="' + (isSmall ? 'chub-dock-av-crow' : 'chub-hero-av-crow') + '" />';
+  }
+
+  function renderUserMiniAvatar(user) {
+    if (user && user.photoURL) {
+      return '<img src="' + esc(user.photoURL) + '" alt="' + esc(user.displayName || user.username) + '" class="chub-user-av-img" referrerPolicy="no-referrer" />';
+    }
+    return '<span class="chub-user-av-init">' + esc(getInitials((user && (user.displayName || user.username)) || 'CR')) + '</span>';
   }
 
   function getFilteredVenues() {
@@ -328,15 +336,7 @@
     });
   }
 
-  function getFilteredFriends() {
-    var q = String(hubState.searchQuery || '').trim().toLowerCase();
-    return HUB_FRIENDS.filter(function (f) {
-      if (!q) return true;
-      return (f.handle + ' ' + f.name).toLowerCase().indexOf(q) !== -1;
-    });
-  }
-
-  function renderFilterChipsHtml() {
+  function renderFilterChipsHtml(identity) {
     var tab = hubState.activeTab;
     var activeFilter = hubState.filterByTab[tab];
     var list;
@@ -348,7 +348,8 @@
       ];
     } else if (tab === 'friends') {
       list = [
-        { id: 'frequent', label: 'Frecuentes' },
+        { id: 'friends', label: identity.loggedIn ? ('Mis amigos (' + identity.friendsCount + ')') : 'Mis amigos' },
+        { id: 'requests', label: 'Solicitudes', badge: identity.incomingCount },
         { id: 'lookup', label: 'Buscar @' }
       ];
     } else {
@@ -362,7 +363,10 @@
 
     return '<div class="chub-filters" role="group" aria-label="Filtros">' +
       list.map(function (chip) {
-        return '<button type="button" class="chub-chip' + (activeFilter === chip.id ? ' active' : '') + '" onclick="CrowedHub.setFilter(\'' + chip.id + '\')">' + esc(chip.label) + '</button>';
+        var badgeHtml = chip.badge > 0
+          ? ' <span class="chub-chip-badge">' + esc(chip.badge) + '</span>'
+          : '';
+        return '<button type="button" class="chub-chip' + (activeFilter === chip.id ? ' active' : '') + '" onclick="CrowedHub.setFilter(\'' + chip.id + '\')">' + esc(chip.label) + badgeHtml + '</button>';
       }).join('') +
     '</div>';
   }
@@ -445,57 +449,178 @@
     var res = hubState.friendLookupResult;
     if (st === 'idle') return '';
     if (st === 'loading') {
-      return '<div class="chub-lookup-feedback">Buscando @usuario en Crowed...</div>';
+      return '<div class="chub-lookup-feedback">Buscando en Crowed...</div>';
     }
     if (st === 'invalid') {
-      return '<div class="chub-lookup-feedback is-warn">Escribe al menos 3 caracteres después del @.</div>';
+      return '<div class="chub-lookup-feedback is-warn">Escribe al menos 3 caracteres después del @ o un código CRW-XXXXXX.</div>';
     }
-    if (st === 'found' && res) {
-      return '<div class="chub-lookup-feedback is-found">' +
-        '<div class="chub-lookup-info">' +
-          '<strong>' + esc(res.username) + '</strong>' +
-          '<span>Perfil verificado en Crowed · Solicitudes de amistad disponibles en Fase 4</span>' +
+    if (st === 'found' && res && res.profile) {
+      var p = res.profile;
+      var rel = (window.CrowedFriends && typeof window.CrowedFriends.getRelation === 'function')
+        ? window.CrowedFriends.getRelation(p.uid)
+        : (res.relation || 'none');
+
+      var actionHtml = '';
+      if (rel === 'self') {
+        actionHtml = '<span class="chub-lookup-badge">Tu perfil</span>';
+      } else if (rel === 'friend') {
+        actionHtml = '<button type="button" class="chub-res-btn is-muted" onclick="CrowedHub.openFriendDetail(\'' + esc(p.uid) + '\')">' + CH_SVG.userCheck + '<span>Amigos</span></button>';
+      } else if (rel === 'outgoing') {
+        actionHtml = '<button type="button" class="chub-res-btn is-muted" onclick="CrowedHub.cancelFriendRequest(\'' + esc(p.uid) + '\')">Cancelar</button>';
+      } else if (rel === 'incoming') {
+        actionHtml = '<button type="button" class="chub-res-btn is-accept" onclick="CrowedHub.acceptFriendRequest(\'' + esc(p.uid) + '\')">' + CH_SVG.check + '<span>Aceptar</span></button>';
+      } else if (rel === 'guest') {
+        actionHtml = '<button type="button" class="chub-res-btn" onclick="if(window.CrowedAuth)CrowedAuth.openModal(\'login\');">Iniciar sesión</button>';
+      } else {
+        actionHtml = '<button type="button" class="chub-res-btn" onclick="CrowedHub.sendFriendRequest()">' + CH_SVG.userPlus + '<span>Agregar</span></button>';
+      }
+
+      return '<div class="chub-user-result">' +
+        '<div class="chub-user-av">' + renderUserMiniAvatar(p) + '</div>' +
+        '<div class="chub-user-meta">' +
+          '<strong>' + esc(p.displayName || p.username) + '</strong>' +
+          '<span class="chub-user-handle">' + esc(p.username) + (p.passportCode ? ' · ' + esc(p.passportCode) : '') + '</span>' +
+          (p.bio ? '<span class="chub-user-bio">' + esc(p.bio) + '</span>' : '') +
         '</div>' +
-        '<span class="chub-lookup-badge">Activo</span>' +
+        '<div class="chub-user-action">' + actionHtml + '</div>' +
       '</div>';
     }
-    return '<div class="chub-lookup-feedback">No encontramos ese @username todavía en Crowed.</div>';
+    return '<div class="chub-lookup-feedback">No encontramos ese @username o Passport todavía en Crowed.</div>';
   }
 
-  function renderFriendsPanel() {
-    var items = getFilteredFriends();
+  function renderRequestsSection(fData, identity) {
+    if (!identity.loggedIn) {
+      return '<div class="chub-friends-empty">' +
+        '<p class="chub-friends-empty-title">Inicia sesión para recibir y aceptar solicitudes</p>' +
+        '<p class="chub-friends-empty-sub">Tu @username único te conecta con otros comensales en Crowed.</p>' +
+        '<button type="button" class="chub-empty-primary" onclick="if(window.CrowedAuth)CrowedAuth.openModal(\'login\');">Iniciar sesión con Google o correo</button>' +
+      '</div>';
+    }
+
+    var incoming = fData.incoming || [];
+    var outgoing = fData.outgoing || [];
+
+    if (!incoming.length && !outgoing.length) {
+      return '<div class="chub-friends-empty">' +
+        '<p class="chub-friends-empty-title">Sin solicitudes pendientes</p>' +
+        '<p class="chub-friends-empty-sub">Busca a tus amigos por su @usuario arriba o comparte el tuyo (' + esc(identity.username) + ').</p>' +
+        '<button type="button" class="chub-empty-btn" onclick="CrowedHub.copyMyHandle()">Copiar mi @username</button>' +
+      '</div>';
+    }
+
+    var html = '<div class="chub-req-wrap">';
+    if (incoming.length) {
+      html += '<span class="chub-req-section-lbl">RECIBIDAS (' + incoming.length + ')</span>';
+      html += '<div class="chub-req-list">' +
+        incoming.map(function (req) {
+          return '<div class="chub-req-card">' +
+            '<div class="chub-user-av">' + renderUserMiniAvatar(req) + '</div>' +
+            '<div class="chub-user-meta">' +
+              '<strong>' + esc(req.displayName || req.username) + '</strong>' +
+              '<span class="chub-user-handle">' + esc(req.username) + '</span>' +
+            '</div>' +
+            '<div class="chub-req-actions">' +
+              '<button type="button" class="chub-req-btn is-accept" onclick="CrowedHub.acceptFriendRequest(\'' + esc(req.uid) + '\')">Aceptar</button>' +
+              '<button type="button" class="chub-req-btn is-decline" onclick="CrowedHub.declineFriendRequest(\'' + esc(req.uid) + '\')" aria-label="Rechazar">' + CH_SVG.close + '</button>' +
+            '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+    }
+
+    if (outgoing.length) {
+      html += '<span class="chub-req-section-lbl">ENVIADAS (' + outgoing.length + ')</span>';
+      html += '<div class="chub-req-list">' +
+        outgoing.map(function (req) {
+          return '<div class="chub-req-card">' +
+            '<div class="chub-user-av">' + renderUserMiniAvatar(req) + '</div>' +
+            '<div class="chub-user-meta">' +
+              '<strong>' + esc(req.displayName || req.username) + '</strong>' +
+              '<span class="chub-user-handle">' + esc(req.username) + ' · Pendiente</span>' +
+            '</div>' +
+            '<div class="chub-req-actions">' +
+              '<button type="button" class="chub-req-btn is-decline-txt" onclick="CrowedHub.cancelFriendRequest(\'' + esc(req.uid) + '\')">Cancelar</button>' +
+            '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function renderFriendsGridSection(fData, identity) {
+    if (!identity.loggedIn) {
+      return '<div class="chub-friends-empty">' +
+        '<p class="chub-friends-empty-title">Conecta con tus amigos en Crowed</p>' +
+        '<p class="chub-friends-empty-sub">Busca arriba cualquier @usuario o inicia sesión para guardar amigos y aceptar solicitudes.</p>' +
+        '<button type="button" class="chub-empty-primary" onclick="if(window.CrowedAuth)CrowedAuth.openModal(\'login\');">Iniciar sesión</button>' +
+      '</div>';
+    }
+
+    var q = String(hubState.searchQuery || '').trim().toLowerCase();
+    var list = (fData.friends || []).filter(function (f) {
+      if (!q) return true;
+      return (String(f.username || '') + ' ' + String(f.displayName || '')).toLowerCase().indexOf(q) !== -1;
+    });
+
+    if (!list.length) {
+      return '<div class="chub-friends-empty">' +
+        '<p class="chub-friends-empty-title">' + (q ? 'Sin coincidencias en tus amigos' : 'Aún no tienes amigos agregados') + '</p>' +
+        '<p class="chub-friends-empty-sub">' + (q ? 'Prueba con otro nombre o @usuario.' : 'Busca el @username de tus amigos arriba para enviarles una solicitud.') + '</p>' +
+        '<div class="chub-empty-actions">' +
+          '<button type="button" class="chub-empty-btn" onclick="CrowedHub.copyMyHandle()">Copiar mi ' + esc(identity.username) + '</button>' +
+          '<button type="button" class="chub-empty-primary" onclick="CrowedHub.setFilter(\'lookup\')">Buscar @usuario</button>' +
+        '</div>' +
+      '</div>';
+    }
+
+    return '<div class="chub-grid">' +
+      list.map(function (f, idx) {
+        var grad = FRIEND_CARD_GRADIENTS[idx % FRIEND_CARD_GRADIENTS.length];
+        var bgHtml = f.photoURL
+          ? '<img src="' + esc(f.photoURL) + '" alt="' + esc(f.displayName || f.username) + '" class="chub-card-img" referrerPolicy="no-referrer" />'
+          : '<div class="chub-card-poster" style="background:' + esc(grad) + '">' +
+              '<span class="chub-friend-monogram">' + esc(getInitials(f.displayName || f.username)) + '</span>' +
+            '</div>';
+
+        return '<button type="button" class="chub-card chub-friend-card" onclick="CrowedHub.openFriendDetail(\'' + esc(f.uid) + '\')">' +
+          bgHtml +
+          '<div class="chub-card-scrim"></div>' +
+          '<div class="chub-card-top">' +
+            '<span class="chub-card-pill is-live">AMIGO</span>' +
+          '</div>' +
+          '<div class="chub-card-bottom">' +
+            '<span class="chub-card-title">' + esc(f.displayName || f.username) + '</span>' +
+            '<span class="chub-card-sub">' + esc(f.username) + '</span>' +
+            '<span class="chub-card-meta">' + esc(f.passportCode || 'Crowed') + '</span>' +
+          '</div>' +
+        '</button>';
+      }).join('') +
+    '</div>';
+  }
+
+  function renderFriendsPanel(identity) {
+    var fData = getFriendsData();
+    var activeFilter = hubState.filterByTab.friends || 'friends';
+
     var searchBox =
       '<div class="chub-friends-search">' +
         '<form class="chub-friend-form" onsubmit="event.preventDefault();CrowedHub.lookupFriendHandle();">' +
           '<div class="chub-friend-input-wrap">' +
             '<span class="chub-at-prefix">@</span>' +
-            '<input id="chub-friend-handle-input" type="text" class="chub-friend-input" placeholder="Buscar por @usuario en Crowed" value="' + esc(hubState.friendLookupQuery) + '" autocomplete="off" autocapitalize="none" />' +
+            '<input id="chub-friend-handle-input" type="text" class="chub-friend-input" placeholder="Buscar @usuario o CRW-XXXXXX" value="' + esc(hubState.friendLookupQuery) + '" autocomplete="off" autocapitalize="none" />' +
           '</div>' +
           '<button type="submit" class="chub-friend-submit">Buscar</button>' +
         '</form>' +
         renderFriendLookupResultHtml() +
       '</div>';
 
-    var gridHtml = '<div class="chub-grid">' +
-      items.map(function (f) {
-        return '<button type="button" class="chub-card chub-friend-card" onclick="if(typeof openClientProfileDemo===\'function\'){openClientProfileDemo();}">' +
-          '<div class="chub-card-poster" style="background:' + esc(f.gradient) + '">' +
-            '<span class="chub-friend-monogram">' + esc(f.initials) + '</span>' +
-          '</div>' +
-          '<div class="chub-card-scrim"></div>' +
-          '<div class="chub-card-top">' +
-            '<span class="chub-card-pill">AMIGO</span>' +
-          '</div>' +
-          '<div class="chub-card-bottom">' +
-            '<span class="chub-card-title">' + esc(f.name) + '</span>' +
-            '<span class="chub-card-sub">' + esc(f.handle) + '</span>' +
-            '<span class="chub-card-meta">' + esc(f.meta) + '</span>' +
-          '</div>' +
-        '</button>';
-      }).join('') +
-    '</div>';
+    var bodyHtml = activeFilter === 'requests'
+      ? renderRequestsSection(fData, identity)
+      : renderFriendsGridSection(fData, identity);
 
-    return searchBox + gridHtml;
+    return searchBox + bodyHtml;
   }
 
   function renderHubContent() {
@@ -510,7 +635,7 @@
     if (tab === 'stamps') {
       tabPanelHtml = renderStampsGrid();
     } else if (tab === 'friends') {
-      tabPanelHtml = renderFriendsPanel();
+      tabPanelHtml = renderFriendsPanel(identity);
     } else {
       tabPanelHtml = renderRestaurantsGrid();
     }
@@ -549,6 +674,10 @@
     var avatarAction = identity.loggedIn
       ? 'if(typeof openClientProfileDemo===\'function\')openClientProfileDemo();'
       : 'if(window.CrowedAuth)CrowedAuth.openModal(\'login\');';
+
+    var friendsTabBadge = identity.incomingCount > 0
+      ? '<span class="chub-tab-badge">' + esc(identity.incomingCount) + '</span>'
+      : '';
 
     var scrollContainer = root.querySelector('.chub-scroll');
     var prevScrollTop = scrollContainer ? scrollContainer.scrollTop : 0;
@@ -611,10 +740,10 @@
           '<nav class="chub-tabs" role="tablist" aria-label="Explorar en Crowed">' +
             '<button type="button" role="tab" aria-selected="' + (tab === 'restaurants' ? 'true' : 'false') + '" class="chub-tab' + (tab === 'restaurants' ? ' active' : '') + '" onclick="CrowedHub.setTab(\'restaurants\')">Restaurantes</button>' +
             '<button type="button" role="tab" aria-selected="' + (tab === 'stamps' ? 'true' : 'false') + '" class="chub-tab' + (tab === 'stamps' ? ' active' : '') + '" onclick="CrowedHub.setTab(\'stamps\')">Sellos</button>' +
-            '<button type="button" role="tab" aria-selected="' + (tab === 'friends' ? 'true' : 'false') + '" class="chub-tab' + (tab === 'friends' ? ' active' : '') + '" onclick="CrowedHub.setTab(\'friends\')">Amigos</button>' +
+            '<button type="button" role="tab" aria-selected="' + (tab === 'friends' ? 'true' : 'false') + '" class="chub-tab' + (tab === 'friends' ? ' active' : '') + '" onclick="CrowedHub.setTab(\'friends\')">Amigos' + friendsTabBadge + '</button>' +
           '</nav>' +
 
-          renderFilterChipsHtml() +
+          renderFilterChipsHtml(identity) +
 
           '<section class="chub-content">' +
             tabPanelHtml +
@@ -643,6 +772,63 @@
     if (nextScroll && prevScrollTop > 0) {
       nextScroll.scrollTop = prevScrollTop;
     }
+
+    if (hubState.friendDetailUid) {
+      renderFriendDetailSheet();
+    }
+  }
+
+  function updateScannerUiFromState() {
+    var vf = document.getElementById('cs-viewfinder');
+    var overlayEl = document.getElementById('cs-vf-overlay');
+    var statusEl = document.getElementById('cs-vf-status');
+    var retryBtn = document.getElementById('cs-vf-retry-btn');
+    var torchBtn = document.getElementById('cs-vf-torch-btn');
+
+    var isLive = hubState.scannerStatus === 'live';
+    var isStarting = hubState.scannerStatus === 'starting';
+
+    if (vf) {
+      vf.classList.toggle('is-live', isLive);
+      vf.classList.toggle('is-detected', hubState.scannerDetectedFlash);
+    }
+    if (overlayEl) {
+      overlayEl.classList.toggle('is-hidden', isLive);
+    }
+    if (statusEl) {
+      statusEl.textContent = hubState.scannerMessage || 'Activando cámara...';
+    }
+    if (retryBtn) {
+      retryBtn.classList.toggle('hidden', isLive || isStarting);
+    }
+    if (torchBtn) {
+      torchBtn.classList.toggle('hidden', !hubState.scannerTorchSupported);
+      torchBtn.classList.toggle('is-on', hubState.scannerTorchOn);
+    }
+  }
+
+  function startScannerCamera() {
+    var videoEl = document.getElementById('cs-camera-video');
+    if (!videoEl || !window.CrowedScanner) {
+      hubState.scannerStatus = 'unsupported';
+      hubState.scannerMessage = 'Escáner de cámara no disponible. Sube una foto del QR o entra directo abajo.';
+      updateScannerUiFromState();
+      return;
+    }
+
+    hubState.scannerDetectedFlash = false;
+    window.CrowedScanner.start(videoEl, {
+      onStateChange: function (st) {
+        hubState.scannerStatus = st.status;
+        hubState.scannerMessage = st.message;
+        hubState.scannerTorchSupported = Boolean(st.torchSupported);
+        hubState.scannerTorchOn = Boolean(st.torchOn);
+        updateScannerUiFromState();
+      },
+      onDetect: function (rawText) {
+        window.CrowedHub.handleScannedQr(rawText);
+      }
+    });
   }
 
   function renderScanSheetContent() {
@@ -653,24 +839,37 @@
       '<div class="cs-handle" aria-hidden="true"></div>' +
       '<div class="cs-head">' +
         '<div>' +
-          '<span class="cs-kicker">CROWED SCANNER</span>' +
+          '<span class="cs-kicker">CROWED SCANNER EN VIVO</span>' +
           '<h2 class="cs-title">Scan to order</h2>' +
-          '<p class="cs-sub">Escanea el código QR de tu mesa o entra directo a un menú activo</p>' +
+          '<p class="cs-sub">Apunta al QR de la mesa, sube una foto o entra directo a un menú</p>' +
         '</div>' +
         '<button type="button" class="cs-close" onclick="CrowedHub.closeScanSheet()" aria-label="Cerrar">' + CH_SVG.close + '</button>' +
       '</div>' +
 
-      '<div class="cs-viewfinder" aria-label="Vista previa del escáner QR">' +
+      '<div class="cs-viewfinder" id="cs-viewfinder" aria-label="Visor de cámara QR">' +
+        '<video id="cs-camera-video" class="cs-video" playsinline muted autoplay></video>' +
         '<div class="cs-vf-corners">' +
           '<span class="cs-c tl"></span><span class="cs-c tr"></span>' +
           '<span class="cs-c bl"></span><span class="cs-c br"></span>' +
         '</div>' +
         '<div class="cs-vf-laser" aria-hidden="true"></div>' +
-        '<div class="cs-vf-center">' +
+        '<div class="cs-vf-overlay" id="cs-vf-overlay">' +
           CH_SVG.qr +
-          '<span class="cs-vf-badge">Cámara QR en vivo · Fase 3</span>' +
-          '<p class="cs-vf-hint">Mientras habilitamos la cámara en vivo, entra directo a tu restaurante o indica tu mesa abajo.</p>' +
+          '<p class="cs-vf-hint" id="cs-vf-status">' + esc(hubState.scannerMessage) + '</p>' +
+          '<button type="button" class="cs-vf-retry hidden" id="cs-vf-retry-btn" onclick="CrowedHub.retryCamera()">Activar cámara</button>' +
         '</div>' +
+        '<div class="cs-vf-controls">' +
+          '<button type="button" class="cs-vf-pill hidden" id="cs-vf-torch-btn" onclick="CrowedHub.toggleTorch()">' +
+            CH_SVG.torch + '<span>Linterna</span>' +
+          '</button>' +
+          '<button type="button" class="cs-vf-pill" onclick="CrowedHub.switchCamera()">' +
+            CH_SVG.flipCamera + '<span>Cambiar</span>' +
+          '</button>' +
+          '<button type="button" class="cs-vf-pill" onclick="CrowedHub.triggerQrImageUpload()">' +
+            CH_SVG.upload + '<span>Subir foto QR</span>' +
+          '</button>' +
+        '</div>' +
+        '<input id="cs-qr-file-input" type="file" accept="image/*" hidden onchange="CrowedHub.onQrFileSelected(this)" />' +
       '</div>' +
 
       '<div class="cs-featured-card">' +
@@ -700,6 +899,38 @@
       '</form>';
   }
 
+  function renderFriendDetailSheet() {
+    var sheet = document.getElementById('crowed-friend-sheet');
+    if (!sheet || !hubState.friendDetailUid) return;
+    var fData = getFriendsData();
+    var friend = (fData.friends || []).find(function (f) { return f.uid === hubState.friendDetailUid; });
+    if (!friend) {
+      window.CrowedHub.closeFriendDetail(true);
+      return;
+    }
+
+    var confirming = hubState.confirmRemoveUid === friend.uid;
+    var removeBtnHtml = confirming
+      ? '<button type="button" class="cf-btn is-danger-confirm" onclick="CrowedHub.confirmRemoveFriend(\'' + esc(friend.uid) + '\')">' + CH_SVG.trash + '<span>Confirmar eliminar amigo</span></button>'
+      : '<button type="button" class="cf-btn is-danger" onclick="CrowedHub.askRemoveFriend(\'' + esc(friend.uid) + '\')">' + CH_SVG.trash + '<span>Eliminar amigo</span></button>';
+
+    sheet.innerHTML =
+      '<div class="cs-handle" aria-hidden="true"></div>' +
+      '<div class="cf-head">' +
+        '<button type="button" class="cs-close" onclick="CrowedHub.closeFriendDetail()" aria-label="Cerrar">' + CH_SVG.close + '</button>' +
+      '</div>' +
+      '<div class="cf-hero">' +
+        '<div class="cf-av">' + renderUserMiniAvatar(friend) + '</div>' +
+        '<h3 class="cf-name">' + esc(friend.displayName || friend.username) + '</h3>' +
+        '<span class="cf-handle">' + esc(friend.username) + (friend.passportCode ? ' · ' + esc(friend.passportCode) : '') + '</span>' +
+        (friend.bio ? '<p class="cf-bio">' + esc(friend.bio) + '</p>' : '') +
+      '</div>' +
+      '<div class="cf-actions">' +
+        '<button type="button" class="cf-btn is-primary" onclick="CrowedHub.copyText(\'' + esc(friend.username) + '\', \'Usuario copiado\')">' + CH_SVG.copy + '<span>Copiar ' + esc(friend.username) + '</span></button>' +
+        removeBtnHtml +
+      '</div>';
+  }
+
   window.CrowedHub = {
     render: function () {
       renderHubContent();
@@ -718,6 +949,9 @@
       if (tab !== 'restaurants' && tab !== 'stamps' && tab !== 'friends') return;
       hubState.activeTab = tab;
       renderHubContent();
+      if (tab === 'friends' && window.CrowedFriends && typeof window.CrowedFriends.sync === 'function') {
+        window.CrowedFriends.sync(false);
+      }
     },
 
     setFilter: function (filterId) {
@@ -729,6 +963,9 @@
           var inp = document.getElementById('chub-friend-handle-input');
           if (inp) inp.focus();
         }, 20);
+      }
+      if (tab === 'friends' && filterId === 'requests' && window.CrowedFriends && typeof window.CrowedFriends.sync === 'function') {
+        window.CrowedFriends.sync(true);
       }
     },
 
@@ -750,7 +987,7 @@
       hubState.searchQuery = String(val || '');
       if (hubState.searchQuery.trim().charAt(0) === '@' && hubState.activeTab !== 'friends') {
         hubState.activeTab = 'friends';
-        hubState.friendLookupQuery = cleanHandleKey(hubState.searchQuery);
+        hubState.friendLookupQuery = hubState.searchQuery.trim().replace(/^@+/, '');
       }
       renderHubContent();
       var inp = document.getElementById('chub-top-search-input');
@@ -772,18 +1009,17 @@
     lookupFriendHandle: function () {
       var inp = document.getElementById('chub-friend-handle-input');
       var raw = inp ? inp.value : hubState.friendLookupQuery;
-      var key = cleanHandleKey(raw);
-      hubState.friendLookupQuery = key;
+      var trimmed = String(raw || '').trim();
+      hubState.friendLookupQuery = trimmed.replace(/^@+/, '');
 
-      if (!key || key.length < 3) {
+      if (!trimmed || trimmed.replace(/^@+/, '').length < 3) {
         hubState.friendLookupStatus = 'invalid';
         hubState.friendLookupResult = null;
         renderHubContent();
         return;
       }
 
-      var base = getRtdbBaseUrl();
-      if (!base) {
+      if (!window.CrowedFriends || typeof window.CrowedFriends.searchByHandle !== 'function') {
         hubState.friendLookupStatus = 'not_found';
         hubState.friendLookupResult = null;
         renderHubContent();
@@ -794,42 +1030,130 @@
       hubState.friendLookupResult = null;
       renderHubContent();
 
-      var settled = false;
-      var finishLookup = function (status, result) {
-        if (settled) return;
-        settled = true;
-        hubState.friendLookupStatus = status;
-        hubState.friendLookupResult = result || null;
-        renderHubContent();
-      };
-
-      var timerId = setTimeout(function () {
-        finishLookup('not_found', null);
-      }, 3500);
-
-      fetch(base + '/crowed_usernames/' + encodeURIComponent(key) + '.json')
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (record) {
-          clearTimeout(timerId);
-          if (record && record.uid) {
-            finishLookup('found', {
-              username: record.username || ('@' + key),
-              uid: record.uid
-            });
+      window.CrowedFriends.searchByHandle(trimmed)
+        .then(function (res) {
+          if (res && res.ok && res.profile) {
+            hubState.friendLookupStatus = 'found';
+            hubState.friendLookupResult = res;
+          } else if (res && res.reason === 'invalid') {
+            hubState.friendLookupStatus = 'invalid';
+            hubState.friendLookupResult = null;
           } else {
-            finishLookup('not_found', null);
+            hubState.friendLookupStatus = 'not_found';
+            hubState.friendLookupResult = null;
           }
+          renderHubContent();
         })
         .catch(function () {
-          clearTimeout(timerId);
-          finishLookup('not_found', null);
+          hubState.friendLookupStatus = 'not_found';
+          hubState.friendLookupResult = null;
+          renderHubContent();
         });
+    },
+
+    sendFriendRequest: function () {
+      var res = hubState.friendLookupResult;
+      if (!res || !res.profile || !window.CrowedFriends) return;
+      window.CrowedFriends.sendRequest(res.profile).then(function (out) {
+        if (out && out.ok) {
+          res.relation = out.relation || 'outgoing';
+          renderHubContent();
+        }
+      });
+    },
+
+    acceptFriendRequest: function (fromUid) {
+      if (!window.CrowedFriends) return;
+      window.CrowedFriends.acceptRequest(fromUid).then(function () {
+        renderHubContent();
+      });
+    },
+
+    declineFriendRequest: function (fromUid) {
+      if (!window.CrowedFriends) return;
+      window.CrowedFriends.declineRequest(fromUid).then(function () {
+        renderHubContent();
+      });
+    },
+
+    cancelFriendRequest: function (targetUid) {
+      if (!window.CrowedFriends) return;
+      window.CrowedFriends.cancelRequest(targetUid).then(function () {
+        renderHubContent();
+      });
+    },
+
+    openFriendDetail: function (uid) {
+      var ov = document.getElementById('crowed-friend-overlay');
+      var sheet = document.getElementById('crowed-friend-sheet');
+      if (!ov || !sheet || !uid) return;
+      hubState.friendDetailUid = uid;
+      hubState.confirmRemoveUid = '';
+      renderFriendDetailSheet();
+      ov.classList.remove('hidden');
+      sheet.classList.remove('hidden');
+      void sheet.offsetWidth;
+      ov.classList.add('open');
+      sheet.classList.add('open');
+    },
+
+    closeFriendDetail: function (immediate) {
+      var ov = document.getElementById('crowed-friend-overlay');
+      var sheet = document.getElementById('crowed-friend-sheet');
+      hubState.friendDetailUid = '';
+      hubState.confirmRemoveUid = '';
+      if (!ov || !sheet) return;
+      ov.classList.remove('open');
+      sheet.classList.remove('open');
+      if (immediate) {
+        ov.classList.add('hidden');
+        sheet.classList.add('hidden');
+        return;
+      }
+      setTimeout(function () {
+        if (!hubState.friendDetailUid) {
+          ov.classList.add('hidden');
+          sheet.classList.add('hidden');
+        }
+      }, 240);
+    },
+
+    askRemoveFriend: function (uid) {
+      hubState.confirmRemoveUid = uid;
+      renderFriendDetailSheet();
+    },
+
+    confirmRemoveFriend: function (uid) {
+      if (!window.CrowedFriends) return;
+      window.CrowedFriends.removeFriend(uid).then(function () {
+        window.CrowedHub.closeFriendDetail(true);
+        renderHubContent();
+      });
+    },
+
+    copyText: function (txt, label) {
+      var clean = String(txt || '').trim();
+      if (!clean) return;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(clean).catch(function () {});
+      }
+      if (typeof showToast === 'function') {
+        showToast((label || 'Copiado') + ': ' + clean);
+      }
+    },
+
+    copyMyHandle: function () {
+      var id = getHubIdentity();
+      window.CrowedHub.copyText(id.username, 'Tu @usuario copiado');
     },
 
     openScanSheet: function () {
       var ov = document.getElementById('crowed-scan-overlay');
       var sheet = document.getElementById('crowed-scan-sheet');
       if (!ov || !sheet) return;
+      hubState.scannerStatus = 'starting';
+      hubState.scannerMessage = 'Activando cámara...';
+      hubState.scannerDetectedFlash = false;
       renderScanSheetContent();
       ov.classList.remove('hidden');
       sheet.classList.remove('hidden');
@@ -837,11 +1161,17 @@
       ov.classList.add('open');
       sheet.classList.add('open');
       hubState.scanOpen = true;
+      startScannerCamera();
     },
 
     closeScanSheet: function (immediate) {
       var ov = document.getElementById('crowed-scan-overlay');
       var sheet = document.getElementById('crowed-scan-sheet');
+      if (window.CrowedScanner && typeof window.CrowedScanner.stop === 'function') {
+        window.CrowedScanner.stop();
+      }
+      hubState.scannerStatus = 'idle';
+      hubState.scannerTorchOn = false;
       if (!ov || !sheet) return;
       ov.classList.remove('open');
       sheet.classList.remove('open');
@@ -859,6 +1189,95 @@
       }, 240);
     },
 
+    retryCamera: function () {
+      startScannerCamera();
+    },
+
+    toggleTorch: function () {
+      if (window.CrowedScanner) {
+        window.CrowedScanner.toggleTorch();
+      }
+    },
+
+    switchCamera: function () {
+      if (window.CrowedScanner) {
+        window.CrowedScanner.switchCamera();
+      }
+    },
+
+    triggerQrImageUpload: function () {
+      var inp = document.getElementById('cs-qr-file-input');
+      if (inp) {
+        inp.value = '';
+        inp.click();
+      }
+    },
+
+    onQrFileSelected: function (inputEl) {
+      var file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file || !window.CrowedScanner) return;
+      window.CrowedScanner.decodeImageFile(file).then(function (res) {
+        if (!res || !res.raw) {
+          if (typeof showToast === 'function') {
+            showToast('No detectamos un código QR claro en esa foto.');
+          }
+          return;
+        }
+        window.CrowedHub.handleScannedQr(res.raw);
+      });
+    },
+
+    handleScannedQr: function (rawText) {
+      var parsed = (window.CrowedScanner && typeof window.CrowedScanner.parseQrPayload === 'function')
+        ? window.CrowedScanner.parseQrPayload(rawText)
+        : { type: 'unknown', raw: rawText };
+
+      if (parsed.type === 'restaurant') {
+        var match = HUB_VENUES.find(function (v) { return v.slug === parsed.slug; });
+        if (match && !match.live) {
+          if (typeof showToast === 'function') {
+            showToast(match.name + ' aún no activa pedidos en línea. Prueba con Escandón.');
+          }
+          return;
+        }
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          try { navigator.vibrate(45); } catch (e) {}
+        }
+        hubState.scannerDetectedFlash = true;
+        updateScannerUiFromState();
+
+        var venueTitle = match ? match.name : formatSlugTitle(parsed.slug);
+        if (typeof showToast === 'function') {
+          showToast('QR detectado · ' + venueTitle + (parsed.table ? ' (' + parsed.table + ')' : ''));
+        }
+        window.CrowedHub.closeScanSheet(true);
+        if (typeof window.openRestaurantFromHub === 'function') {
+          var navOpts = {};
+          if (parsed.table) navOpts.table = parsed.table;
+          else if (parsed.mode) navOpts.mode = parsed.mode;
+          window.openRestaurantFromHub(parsed.slug || 'escandon', navOpts);
+        }
+        return;
+      }
+
+      if (parsed.type === 'friend' && parsed.query) {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          try { navigator.vibrate(40); } catch (e) {}
+        }
+        window.CrowedHub.closeScanSheet(true);
+        hubState.activeTab = 'friends';
+        hubState.filterByTab.friends = 'lookup';
+        hubState.friendLookupQuery = String(parsed.query).replace(/^@+/, '');
+        renderHubContent();
+        window.CrowedHub.lookupFriendHandle();
+        return;
+      }
+
+      if (typeof showToast === 'function') {
+        showToast('Este QR no pertenece a un restaurante o perfil de Crowed.');
+      }
+    },
+
     setScanTable: function (val) {
       hubState.scanTable = String(val || '');
     },
@@ -874,8 +1293,16 @@
 
     enterCustomCode: function () {
       var codeEl = document.getElementById('cs-venue-code-input');
-      var raw = codeEl ? codeEl.value : hubState.scanVenueCode;
-      var slug = String(raw || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      var raw = String(codeEl ? codeEl.value : hubState.scanVenueCode || '').trim();
+      if (!raw) {
+        if (typeof showToast === 'function') showToast('Escribe un código de restaurante, por ejemplo: escandon');
+        return;
+      }
+      if (/^https?:\/\//i.test(raw) || /[./:?@]/.test(raw)) {
+        window.CrowedHub.handleScannedQr(raw);
+        return;
+      }
+      var slug = raw.toLowerCase().replace(/[^a-z0-9_-]/g, '');
       hubState.scanVenueCode = slug;
       if (!slug) {
         if (typeof showToast === 'function') showToast('Escribe un código de restaurante, por ejemplo: escandon');
@@ -894,8 +1321,14 @@
 
   function bootCrowedHub() {
     document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && hubState.scanOpen) {
-        window.CrowedHub.closeScanSheet();
+      if (ev.key === 'Escape') {
+        if (hubState.friendDetailUid) {
+          window.CrowedHub.closeFriendDetail();
+          return;
+        }
+        if (hubState.scanOpen) {
+          window.CrowedHub.closeScanSheet();
+        }
       }
     });
 

@@ -446,11 +446,22 @@
                 '</div>';
               }).join('') +
             '</div>' +
-            '<span class="cp-custom-lbl" style="margin-top:10px;">Acompañantes frecuentes</span>' +
+            '<span class="cp-custom-lbl" style="margin-top:10px;">' + (isSignedIn ? 'Amigos en Crowed' : 'Acompañantes frecuentes') + '</span>' +
             '<div class="cp-tag-cloud">' +
-              DEMO_PROFILE.companions.map(function (c) {
-                return '<span class="cp-tag"><strong>' + esc(c.handle) + '</strong> · ' + c.shared + ' mesas</span>';
-              }).join('') +
+              (function () {
+                if (isSignedIn && window.CrowedFriends && typeof window.CrowedFriends.getState === 'function') {
+                  var fList = window.CrowedFriends.getState().friends || [];
+                  if (fList.length) {
+                    return fList.map(function (f) {
+                      return '<span class="cp-tag"><strong>' + esc(f.username) + '</strong> · ' + esc(f.displayName) + '</span>';
+                    }).join('');
+                  }
+                  return '<button type="button" class="cp-tag" onclick="closeClientProfileDemo();if(typeof openCrowedHub===\'function\'){openCrowedHub();}if(window.CrowedHub){CrowedHub.setTab(\'friends\');}">Agregar amigos por @usuario</button>';
+                }
+                return DEMO_PROFILE.companions.map(function (c) {
+                  return '<span class="cp-tag"><strong>' + esc(c.handle) + '</strong> · ' + c.shared + ' mesas</span>';
+                }).join('');
+              })() +
             '</div>' +
             '<span class="cp-custom-lbl" style="margin-top:10px;">Redes</span>' +
             '<div class="cp-social-row">' +

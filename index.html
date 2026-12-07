@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261206v82" />
-  <link rel="stylesheet" href="pro-modules.css?v=20261206v82" />
+  <link rel="stylesheet" href="style.css?v=20261206v84" />
+  <link rel="stylesheet" href="pro-modules.css?v=20261206v84" />
 </head>
 <body class="apple-warm-theme">
 
@@ -3017,24 +3017,31 @@
 <div class="ca-overlay hidden" id="crowed-auth-overlay" onclick="if(window.CrowedAuth)CrowedAuth.closeModal()"></div>
 <div class="ca-modal hidden" id="crowed-auth-modal" role="dialog" aria-modal="true" aria-label="Cuenta Crowed"></div>
 
-<!-- HOJA SCAN TO ORDER (FASE 2 · PREPARADA PARA CÁMARA QR FASE 3) -->
+<!-- HOJA SCAN TO ORDER (FASE 3 · CÁMARA QR EN VIVO) -->
 <div class="cs-overlay hidden" id="crowed-scan-overlay" onclick="if(window.CrowedHub)CrowedHub.closeScanSheet()"></div>
 <section class="cs-sheet hidden" id="crowed-scan-sheet" role="dialog" aria-modal="true" aria-label="Scan to order"></section>
 
-<!-- Sincronización multi-dispositivo y Firebase Auth -->
+<!-- HOJA DE DETALLE DE AMIGO (FASE 4) -->
+<div class="cf-overlay hidden" id="crowed-friend-overlay" onclick="if(window.CrowedHub)CrowedHub.closeFriendDetail()"></div>
+<section class="cf-sheet hidden" id="crowed-friend-sheet" role="dialog" aria-modal="true" aria-label="Perfil de amigo"></section>
+
+<!-- Sincronización multi-dispositivo, Firebase Auth y lector QR -->
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="app.js?v=20261206v83"></script>
-<script src="pro-modules.js?v=20261206v82"></script>
-<script src="client-experience.js?v=20261206v82"></script>
-<script src="crowed-auth.js?v=20261206v82"></script>
-<script src="crowed-profile.js?v=20261206v82"></script>
-<script src="crowed-info-sheets.js?v=20261206v82"></script>
-<script src="crowed-passport.js?v=20261206v82"></script>
-<script src="crowed-menu.js?v=20261206v82"></script>
-<script src="crowed-hub.js?v=20261206v83"></script>
-<script src="skeleton-watch.js?v=20261206v82"></script>
-<script src="dynamic-island.js?v=20261206v82"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script src="app.js?v=20261206v84"></script>
+<script src="pro-modules.js?v=20261206v84"></script>
+<script src="client-experience.js?v=20261206v84"></script>
+<script src="crowed-auth.js?v=20261206v84"></script>
+<script src="crowed-friends.js?v=20261206v84"></script>
+<script src="crowed-scanner.js?v=20261206v85"></script>
+<script src="crowed-profile.js?v=20261206v84"></script>
+<script src="crowed-info-sheets.js?v=20261206v84"></script>
+<script src="crowed-passport.js?v=20261206v84"></script>
+<script src="crowed-menu.js?v=20261206v84"></script>
+<script src="crowed-hub.js?v=20261206v85"></script>
+<script src="skeleton-watch.js?v=20261206v84"></script>
+<script src="dynamic-island.js?v=20261206v84"></script>
 </body>
 </html>
