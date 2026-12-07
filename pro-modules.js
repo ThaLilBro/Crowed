@@ -1418,6 +1418,20 @@ function renderReservationBoardingPass(draft) {
   `;
 }
 
+function updateReservationDepositBtn() {
+  const chk = document.getElementById('res-deposit-chk');
+  const btn = document.getElementById('btn-submit-reservation');
+  if (!btn) return;
+  const pre = getReservationPreorderSummary();
+  if (pre.total > 0) {
+    btn.textContent = `Pagar pre-orden ($${pre.total.toFixed(0)} MXN)`;
+  } else if (chk && chk.checked) {
+    btn.textContent = 'Apartar mesa ($100 MXN con Stripe)';
+  } else {
+    btn.textContent = 'Confirmar Reservación';
+  }
+}
+
 function submitTableReservation() {
   const name  = (document.getElementById('res-name-input')?.value || '').trim();
   const phone = (document.getElementById('res-phone-input')?.value || '').trim();
@@ -1465,33 +1479,38 @@ function submitTableReservation() {
   };
 
   const isKitchen = typeof currentView !== 'undefined' && currentView === 'kitchen';
-  if (pre.total > 0 && !isKitchen) {
+  const wantsDeposit = Boolean(document.getElementById('res-deposit-chk')?.checked);
+  const chargeAmount = pre.total > 0 ? pre.total : (wantsDeposit ? 100 : 0);
+
+  if (chargeAmount > 0 && !isKitchen) {
+    if (pre.total === 0 && wantsDeposit) {
+      draft.depositAmount = 100;
+      draft.preorderTotal = 100;
+    }
     closeReservationModal();
-    activePaymentSession = {
-      mode: 'prepay_reservation',
-      reservationDraft: draft,
-      table: preferredTable,
-      guestName: name,
-      subtotal: pre.total,
-      deliveryFee: 0,
-      tipPct: 10,
-      tipAmount: 0,
-      grandTotal: pre.total,
-    };
     openPaymentCheckoutModal({
       mode: 'prepay_order',
       draftOrder: null,
-      subtotal: pre.total,
+      subtotal: chargeAmount,
       deliveryFee: 0,
       table: preferredTable,
       guestName: name,
+      tipPct: pre.total > 0 ? 10 : 0,
     });
     if (activePaymentSession) {
       activePaymentSession.mode = 'prepay_reservation';
       activePaymentSession.reservationDraft = draft;
     }
     const titleEl = document.getElementById('pay-modal-title');
-    if (titleEl) titleEl.textContent = `Pre-orden · ${preferredTable} (${draft.time})`;
+    if (titleEl) {
+      titleEl.textContent = pre.total > 0
+        ? `Pre-orden · ${preferredTable} (${draft.time})`
+        : `Depósito para apartar ${preferredTable} (${draft.time})`;
+    }
+    const subEl = document.getElementById('pay-modal-subtitle');
+    if (subEl && pre.total === 0) {
+      subEl.textContent = 'Depósito de $100 MXN reembolsable / bonificable a tu cuenta al llegar';
+    }
     return;
   }
 
@@ -2697,13 +2716,23 @@ function renderProFinancePane() {
         const sess = activePaymentSession;
         activePaymentSession = null;
         closePaymentModal();
-        saveConfirmedReservation({
+        const confirmed = {
           ...sess.reservationDraft,
           preorderPaid: true,
           paymentLabel: payload.paymentLabel,
           paymentRef: payload.paymentRef,
-        });
-        showToast(`✓ Reservación ${sess.reservationDraft.folio} y pre-orden pagadas`);
+        };
+        saveConfirmedReservation(confirmed);
+        proReservationDraft.lastConfirmed = confirmed;
+        const ov = document.getElementById('reservation-modal-overlay');
+        const md = document.getElementById('reservation-modal');
+        if (ov && md) {
+          ov.classList.add('open');
+          md.classList.add('open');
+          renderReservationBoardingPass(confirmed);
+          goReservationStep(6);
+        }
+        showToast(`Reservación ${confirmed.folio} apartada y pagada con ${payload.paymentLabel}`);
         return;
       }
       return _origCompleteDigitalPay.apply(this, arguments);

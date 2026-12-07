@@ -4242,6 +4242,14 @@ function dispatchConfirmedOrderToKitchen(orderData) {
 // ══════════════════════════════════════════════
 //  MOTOR DE PAGOS: STRIPE CONNECT + APPLE PAY / WALLET
 // ══════════════════════════════════════════════
+window.getActivePaymentSession = function () {
+  return activePaymentSession;
+};
+
+window.setActivePaymentSession = function (sess) {
+  activePaymentSession = sess || null;
+};
+
 function openPaymentCheckoutModal({ mode, draftOrder = null, subtotal = 0, deliveryFee = 0, orderIds = [], table = '', guestName = '', paidByGuest = '', coveredGuests = null, tipPct = 10, subtitle = '' }) {
   const profile = getActiveTenantProfile();
   const initialTip = Number.isFinite(Number(tipPct)) ? Number(tipPct) : 10;
@@ -4271,6 +4279,11 @@ function openPaymentCheckoutModal({ mode, draftOrder = null, subtotal = 0, deliv
   if (acctEl) acctEl.textContent = profile.stripeAccountId || `acct_${profile.id}`;
   if (bioBox) bioBox.classList.add('hidden');
   if (errEl)  errEl.classList.add('hidden');
+  if (window.CrowedStripe && typeof window.CrowedStripe.clearStatus === 'function') {
+    window.CrowedStripe.clearStatus();
+  }
+  const realStripeBtn = document.getElementById('btn-stripe-checkout-real');
+  if (realStripeBtn) realStripeBtn.disabled = false;
 
   if (mode === 'prepay_order' && draftOrder) {
     const isDeliv = draftOrder.fulfillmentMode === 'delivery';
@@ -4345,6 +4358,8 @@ function selectPaymentTipPct(pct) {
   if (grandEl)  grandEl.textContent = `$${grand.toFixed(2)} MXN`;
   if (apSubEl)  apSubEl.textContent = `Pagar $${grand.toFixed(2)} MXN`;
   if (stripeBtn) stripeBtn.textContent = `Pagar $${grand.toFixed(2)} con Tarjeta`;
+  const realStripeAmt = document.getElementById('btn-stripe-checkout-amt');
+  if (realStripeAmt) realStripeAmt.textContent = `Pagar $${grand.toFixed(2)} MXN`;
 }
 
 function openTrackerPaymentModal(scope) {

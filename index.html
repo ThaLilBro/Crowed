@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261206v86" />
-  <link rel="stylesheet" href="pro-modules.css?v=20261206v86" />
+  <link rel="stylesheet" href="style.css?v=20261206v87" />
+  <link rel="stylesheet" href="pro-modules.css?v=20261206v87" />
 </head>
 <body class="apple-warm-theme">
 
@@ -996,6 +996,17 @@
         <span id="pay-sum-grand-total">$0.00</span>
       </div>
     </div>
+
+    <!-- 0. Botón Principal Stripe Checkout Real (Cloudflare Pages Functions) -->
+    <button type="button" class="btn-stripe-checkout-real" id="btn-stripe-checkout-real" onclick="if(window.CrowedStripe)CrowedStripe.startCheckout()">
+      <span class="scr-top">
+        <svg class="ui-ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        <span class="scr-title">Pagar con Stripe Checkout</span>
+        <span class="scr-amt" id="btn-stripe-checkout-amt">Pagar $0.00 MXN</span>
+      </span>
+      <span class="scr-sub">Tarjeta, Apple Pay o Google Pay · Sesión segura en Stripe</span>
+    </button>
+    <div class="stripe-checkout-status hidden" id="stripe-checkout-status" role="status"></div>
 
     <!-- 1. Botón Express de Apple Pay / Wallet -->
     <button type="button" class="btn-wallet-apple-pay" id="btn-trigger-apple-pay" onclick="payWithApplePayWallet()">
@@ -2952,6 +2963,14 @@
           </div>
         </div>
 
+        <label class="rw-deposit-opt" for="res-deposit-chk">
+          <input type="checkbox" id="res-deposit-chk" onchange="if(typeof updateReservationDepositBtn==='function')updateReservationDepositBtn()" />
+          <div class="rw-deposit-copy">
+            <strong>Apartar mesa con depósito ($100 MXN con Stripe)</strong>
+            <span>Garantiza tu lugar al instante; se bonifica a tu cuenta al llegar</span>
+          </div>
+        </label>
+
         <input class="modal-input" id="res-notes-input" type="text" placeholder="Notas adicionales opcionales..." maxlength="180" oninput="syncReservationOccasionChips()" />
       </div>
     </section>
@@ -3044,9 +3063,10 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-<script src="app.js?v=20261206v86"></script>
-<script src="pro-modules.js?v=20261206v86"></script>
-<script src="client-experience.js?v=20261206v86"></script>
+<script src="app.js?v=20261206v87"></script>
+<script src="pro-modules.js?v=20261206v87"></script>
+<script src="crowed-stripe.js?v=20261206v87"></script>
+<script src="client-experience.js?v=20261206v87"></script>
 <script src="crowed-auth.js?v=20261206v86"></script>
 <script src="crowed-friends.js?v=20261206v86"></script>
 <script src="crowed-scanner.js?v=20261206v86"></script>
