@@ -1730,17 +1730,21 @@ function loadPersistedOrders({ keepTracked = false } = {}) {
 //  NAVEGACIÓN DE VISTAS Y SEGURIDAD PIN KDS (12345)
 // ══════════════════════════════════════════════
 function showView(view) {
-  const resolved = view === 'kitchen' ? 'kitchen' : (view === 'hub' ? 'hub' : 'client');
+  const resolved = view === 'kitchen'
+    ? 'kitchen'
+    : (view === 'discover' ? 'discover' : (view === 'hub' ? 'hub' : 'client'));
   currentView = resolved;
-  const hubEl     = document.getElementById('view-crowed-hub');
-  const clientEl  = document.getElementById('view-client');
-  const kitchenEl = document.getElementById('view-kitchen');
-  if (hubEl)     hubEl.classList.add('hidden');
-  if (clientEl)  clientEl.classList.add('hidden');
-  if (kitchenEl) kitchenEl.classList.add('hidden');
+  const hubEl      = document.getElementById('view-crowed-hub');
+  const discoverEl = document.getElementById('view-discover');
+  const clientEl   = document.getElementById('view-client');
+  const kitchenEl  = document.getElementById('view-kitchen');
+  if (hubEl)      hubEl.classList.add('hidden');
+  if (discoverEl) discoverEl.classList.add('hidden');
+  if (clientEl)   clientEl.classList.add('hidden');
+  if (kitchenEl)  kitchenEl.classList.add('hidden');
 
   if (typeof document !== 'undefined' && document.body) {
-    document.body.classList.toggle('crowed-hub-active', resolved === 'hub');
+    document.body.classList.toggle('crowed-hub-active', resolved === 'hub' || resolved === 'discover');
   }
 
   if (resolved === 'kitchen') {
@@ -1755,6 +1759,14 @@ function showView(view) {
     if (window.CrowedHub && typeof window.CrowedHub.render === 'function') {
       window.CrowedHub.render();
     }
+  } else if (resolved === 'discover') {
+    if (discoverEl) discoverEl.classList.remove('hidden');
+    if (typeof document !== 'undefined') {
+      document.title = 'Crowed Discover — Explora restaurantes';
+    }
+    if (window.CrowedDiscover && typeof window.CrowedDiscover.render === 'function') {
+      window.CrowedDiscover.render();
+    }
   } else {
     if (clientEl) clientEl.classList.remove('hidden');
     applyTenantBranding();
@@ -1764,6 +1776,13 @@ function showView(view) {
 
 window.openCrowedHub = function () {
   showView('hub');
+};
+
+window.openCrowedDiscover = function (mood) {
+  if (window.CrowedDiscover && typeof window.CrowedDiscover.setMood === 'function' && mood) {
+    window.CrowedDiscover.setMood(mood);
+  }
+  showView('discover');
 };
 
 window.openRestaurantFromHub = function (slug, opts) {
@@ -1793,6 +1812,13 @@ window.openRestaurantFromHub = function (slug, opts) {
       clientMode = 'menu';
     }
     showView('client');
+    if (options.dishId) {
+      setTimeout(() => {
+        if (typeof openDishDetailModal === 'function') {
+          openDishDetailModal(options.dishId);
+        }
+      }, 80);
+    }
     return;
   }
 
@@ -4183,6 +4209,9 @@ function dispatchConfirmedOrderToKitchen(orderData) {
   orders.push(order);
   trackedOrdersCache.set(order.id, order);
   myOrderIds.push(order.id);
+  if (window.CrowedReviews && typeof window.CrowedReviews.markVenueVisited === 'function') {
+    window.CrowedReviews.markVenueVisited(tenantId, order.num);
+  }
   saveActiveTrackedOrderId(order.id);
   if (!needsTableConfirm) {
     deductInventoryForOrder(order, { silent: true });
@@ -5067,6 +5096,9 @@ function renderClientTracker() {
 
   if (typeof renderTrackerSplitCalculator === 'function') {
     renderTrackerSplitCalculator(order, groupInfo);
+  }
+  if (window.CrowedReviews && typeof window.CrowedReviews.renderTrackerReviewCard === 'function') {
+    window.CrowedReviews.renderTrackerReviewCard(order, isDelivered);
   }
 }
 

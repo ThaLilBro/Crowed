@@ -1261,6 +1261,9 @@
     var mode = typeof currentFulfillmentMode !== 'undefined' ? currentFulfillmentMode : 'delivery';
     var seatedTable = typeof window.getUnifiedSelectedTable === 'function' ? window.getUnifiedSelectedTable() : '';
     var isQR = (mode === 'dine_in');
+    var revSum = (window.CrowedReviews && typeof window.CrowedReviews.getVenueSummary === 'function')
+      ? window.CrowedReviews.getVenueSummary(typeof tenantId !== 'undefined' ? tenantId : 'escandon')
+      : { avg: profile.rating || '4.9', count: profile.reviewsCount || '420+' };
 
     var statsEl = document.getElementById('sf-stats-row');
     if (statsEl) {
@@ -1272,8 +1275,8 @@
           '</div>' +
           '<div class="sf-stat-divider"></div>' +
           '<div class="sf-stat-item sf-egg-stat" role="button" tabindex="0" onclick="openHeaderInfoSheet(\'reviews\')">' +
-            '<div class="sf-stat-top is-star">' + SF_SVG.star + '<strong>' + esc(profile.rating || '4.9') + '</strong></div>' +
-            '<span>(' + esc(profile.reviewsCount || '420+') + ')</span>' +
+            '<div class="sf-stat-top is-star">' + SF_SVG.star + '<strong>' + esc(revSum.avg) + '</strong></div>' +
+            '<span>(' + esc(revSum.count) + ')</span>' +
           '</div>' +
           '<div class="sf-stat-divider"></div>' +
           (seatedTable
@@ -1298,8 +1301,8 @@
           '</div>' +
           '<div class="sf-stat-divider"></div>' +
           '<div class="sf-stat-item sf-egg-stat" role="button" tabindex="0" onclick="openHeaderInfoSheet(\'reviews\')">' +
-            '<div class="sf-stat-top is-star">' + SF_SVG.star + '<strong>' + esc(profile.rating || '4.9') + '</strong></div>' +
-            '<span>(' + esc(profile.reviewsCount || '420+') + ')</span>' +
+            '<div class="sf-stat-top is-star">' + SF_SVG.star + '<strong>' + esc(revSum.avg) + '</strong></div>' +
+            '<span>(' + esc(revSum.count) + ')</span>' +
           '</div>';
       } else {
         statsEl.innerHTML =
@@ -1314,8 +1317,8 @@
           '</div>' +
           '<div class="sf-stat-divider"></div>' +
           '<div class="sf-stat-item sf-egg-stat" role="button" tabindex="0" onclick="openHeaderInfoSheet(\'reviews\')">' +
-            '<div class="sf-stat-top is-star">' + SF_SVG.star + '<strong>' + esc(profile.rating || '4.9') + '</strong></div>' +
-            '<span>(' + esc(profile.reviewsCount || '420+') + ')</span>' +
+            '<div class="sf-stat-top is-star">' + SF_SVG.star + '<strong>' + esc(revSum.avg) + '</strong></div>' +
+            '<span>(' + esc(revSum.count) + ')</span>' +
           '</div>';
       }
     }

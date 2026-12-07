@@ -24,7 +24,9 @@
     userPlus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="17" y1="11" x2="23" y2="11"/></svg>',
     userCheck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>',
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
-    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>'
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+    discover: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+    wheel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><line x1="12" y1="3" x2="12" y2="9.8"/><line x1="12" y1="14.2" x2="12" y2="21"/><line x1="4.2" y1="7.5" x2="10.1" y2="10.9"/><line x1="13.9" y1="13.1" x2="19.8" y2="16.5"/><line x1="19.8" y1="7.5" x2="13.9" y2="10.9"/><line x1="10.1" y1="13.1" x2="4.2" y2="16.5"/></svg>'
   };
 
   var HUB_VENUES = [
@@ -310,10 +312,18 @@
   function getFilteredVenues() {
     var filter = hubState.filterByTab.restaurants || 'all';
     var q = String(hubState.searchQuery || '').trim().toLowerCase().replace(/^@/, '');
+    var savedSlugs = (window.CrowedDiscover && typeof window.CrowedDiscover.getSavedSlugs === 'function')
+      ? window.CrowedDiscover.getSavedSlugs()
+      : [];
+    var followedSlugs = (window.CrowedDiscover && typeof window.CrowedDiscover.getFollowedSlugs === 'function')
+      ? window.CrowedDiscover.getFollowedSlugs()
+      : [];
     return HUB_VENUES.filter(function (v) {
       if (filter === 'live' && !v.live) return false;
       if (filter === 'favorites' && !v.favorite) return false;
       if (filter === 'nearby' && !v.nearby) return false;
+      if (filter === 'saved' && savedSlugs.indexOf(v.slug) === -1) return false;
+      if (filter === 'following' && followedSlugs.indexOf(v.slug) === -1) return false;
       if (q) {
         var hay = (v.name + ' ' + v.cuisine + ' ' + v.zone + ' ' + v.slug).toLowerCase();
         if (hay.indexOf(q) === -1) return false;
@@ -353,9 +363,17 @@
         { id: 'lookup', label: 'Buscar @' }
       ];
     } else {
+      var savedCount = (window.CrowedDiscover && typeof window.CrowedDiscover.getSavedSlugs === 'function')
+        ? window.CrowedDiscover.getSavedSlugs().length
+        : 0;
+      var folCount = (window.CrowedDiscover && typeof window.CrowedDiscover.getFollowedSlugs === 'function')
+        ? window.CrowedDiscover.getFollowedSlugs().length
+        : 0;
       list = [
         { id: 'all', label: 'Todos' },
         { id: 'live', label: 'Activos' },
+        { id: 'saved', label: savedCount > 0 ? ('Por probar (' + savedCount + ')') : 'Por probar' },
+        { id: 'following', label: folCount > 0 ? ('Siguiendo (' + folCount + ')') : 'Siguiendo' },
         { id: 'favorites', label: 'Favoritos' },
         { id: 'nearby', label: 'Cerca' }
       ];
@@ -682,6 +700,19 @@
     var scrollContainer = root.querySelector('.chub-scroll');
     var prevScrollTop = scrollContainer ? scrollContainer.scrollTop : 0;
 
+    var decideBarHtml = tab === 'restaurants'
+      ? '<div class="chub-decide-bar">' +
+          '<div class="chub-decide-copy">' +
+            '<strong>¿No sabes qué comer hoy?</strong>' +
+            '<span>Gira la ruleta o explora clips por antojo</span>' +
+          '</div>' +
+          '<div class="chub-decide-actions">' +
+            '<button type="button" class="chub-decide-btn is-wheel" onclick="if(window.CrowedDiscover)CrowedDiscover.openRoulette();">' + CH_SVG.wheel + '<span>Ruleta</span></button>' +
+            '<button type="button" class="chub-decide-btn is-discover" onclick="if(typeof openCrowedDiscover===\'function\')openCrowedDiscover();">' + CH_SVG.discover + '<span>Discover</span></button>' +
+          '</div>' +
+        '</div>'
+      : '';
+
     root.innerHTML =
       '<div class="chub-shell">' +
         '<div class="chub-scroll" id="chub-scroll">' +
@@ -745,15 +776,20 @@
 
           renderFilterChipsHtml(identity) +
 
+          decideBarHtml +
+
           '<section class="chub-content">' +
             tabPanelHtml +
           '</section>' +
         '</div>' +
 
         '<nav class="chub-dock" aria-label="Navegación rápida Crowed">' +
-          '<div class="chub-dock-pill">' +
+          '<div class="chub-dock-pill is-5">' +
             '<button type="button" class="chub-dock-btn' + (tab === 'restaurants' ? ' is-active' : '') + '" onclick="CrowedHub.goHome()" aria-label="Inicio">' +
               CH_SVG.home +
+            '</button>' +
+            '<button type="button" class="chub-dock-btn" id="chub-dock-discover-btn" onclick="if(typeof openCrowedDiscover===\'function\')openCrowedDiscover();" aria-label="Discover">' +
+              CH_SVG.discover +
             '</button>' +
             '<button type="button" class="chub-dock-btn is-scan" onclick="CrowedHub.openScanSheet()" aria-label="Scan to order">' +
               CH_SVG.qr +

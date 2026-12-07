@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261206v84" />
-  <link rel="stylesheet" href="pro-modules.css?v=20261206v84" />
+  <link rel="stylesheet" href="style.css?v=20261206v86" />
+  <link rel="stylesheet" href="pro-modules.css?v=20261206v86" />
 </head>
 <body class="apple-warm-theme">
 
@@ -24,6 +24,9 @@
 
 <!-- VISTA PRINCIPAL SOCIAL HUB CROWED (crowed.app) -->
 <div id="view-crowed-hub" class="view hidden crowed-hub-view" aria-label="Crowed Hub"></div>
+
+<!-- VISTA FEED DISCOVER BIDIRECCIONAL (TIKTOK / SHORTS + STORIES) -->
+<div id="view-discover" class="view hidden crowed-discover-view" aria-label="Crowed Discover"></div>
 
 <!-- VISTA CLIENTE (MENÚ INTERACTIVO PINCH KITCHEN+BAR · MOBILE-FIRST) -->
 <div id="view-client" class="view hidden guest-clean-mode">
@@ -391,6 +394,9 @@
 
       <!-- Detalles de Entrega (Pickup / A Domicilio) -->
       <div class="tracker-fulfillment-box hidden" id="tracker-fulfillment-box"></div>
+
+      <!-- Tarjeta rápida de reseña verificada post-entrega -->
+      <div class="tracker-review-card hidden" id="tracker-review-card"></div>
 
       <!-- Pieza 1 (en Rastreador): Invitar amigos a la misma mesa -->
       <div class="tracker-invite-strip hidden" id="tracker-invite-strip">
@@ -3025,23 +3031,33 @@
 <div class="cf-overlay hidden" id="crowed-friend-overlay" onclick="if(window.CrowedHub)CrowedHub.closeFriendDetail()"></div>
 <section class="cf-sheet hidden" id="crowed-friend-sheet" role="dialog" aria-modal="true" aria-label="Perfil de amigo"></section>
 
+<!-- HOJA RULETA CROWED ("¿NO SABES QUÉ COMER?") -->
+<div class="cr-overlay hidden" id="crowed-roulette-overlay" onclick="if(window.CrowedDiscover)CrowedDiscover.closeRoulette()"></div>
+<section class="cr-sheet hidden" id="crowed-roulette-sheet" role="dialog" aria-modal="true" aria-label="Ruleta Crowed"></section>
+
+<!-- HOJA DE RESEÑAS VERIFICADAS -->
+<div class="crev-overlay hidden" id="crowed-reviews-overlay" onclick="if(window.CrowedReviews)CrowedReviews.closeSheet()"></div>
+<section class="crev-sheet hidden" id="crowed-reviews-sheet" role="dialog" aria-modal="true" aria-label="Reseñas verificadas"></section>
+
 <!-- Sincronización multi-dispositivo, Firebase Auth y lector QR -->
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-<script src="app.js?v=20261206v84"></script>
-<script src="pro-modules.js?v=20261206v84"></script>
-<script src="client-experience.js?v=20261206v84"></script>
-<script src="crowed-auth.js?v=20261206v84"></script>
-<script src="crowed-friends.js?v=20261206v84"></script>
-<script src="crowed-scanner.js?v=20261206v85"></script>
-<script src="crowed-profile.js?v=20261206v84"></script>
-<script src="crowed-info-sheets.js?v=20261206v84"></script>
-<script src="crowed-passport.js?v=20261206v84"></script>
-<script src="crowed-menu.js?v=20261206v84"></script>
-<script src="crowed-hub.js?v=20261206v85"></script>
-<script src="skeleton-watch.js?v=20261206v84"></script>
-<script src="dynamic-island.js?v=20261206v84"></script>
+<script src="app.js?v=20261206v86"></script>
+<script src="pro-modules.js?v=20261206v86"></script>
+<script src="client-experience.js?v=20261206v86"></script>
+<script src="crowed-auth.js?v=20261206v86"></script>
+<script src="crowed-friends.js?v=20261206v86"></script>
+<script src="crowed-scanner.js?v=20261206v86"></script>
+<script src="crowed-reviews.js?v=20261206v86"></script>
+<script src="crowed-discover.js?v=20261206v86"></script>
+<script src="crowed-profile.js?v=20261206v86"></script>
+<script src="crowed-info-sheets.js?v=20261206v86"></script>
+<script src="crowed-passport.js?v=20261206v86"></script>
+<script src="crowed-menu.js?v=20261206v86"></script>
+<script src="crowed-hub.js?v=20261206v86"></script>
+<script src="skeleton-watch.js?v=20261206v86"></script>
+<script src="dynamic-island.js?v=20261206v86"></script>
 </body>
 </html>

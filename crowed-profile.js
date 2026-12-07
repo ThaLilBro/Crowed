@@ -436,7 +436,7 @@
           '</section>' +
 
           '<section class="cp-card">' +
-            '<div class="cp-sec-head"><h4>Favoritos, acompañantes y redes</h4></div>' +
+            '<div class="cp-sec-head"><h4>Favoritos, lista y amigos</h4></div>' +
             '<span class="cp-custom-lbl">Restaurantes favoritos</span>' +
             '<div class="cp-fav-list">' +
               DEMO_PROFILE.favorites.map(function (f) {
@@ -446,6 +446,19 @@
                 '</div>';
               }).join('') +
             '</div>' +
+            (function () {
+              if (!window.CrowedDiscover || typeof window.CrowedDiscover.getSavedSlugs !== 'function') return '';
+              var saved = window.CrowedDiscover.getSavedSlugs();
+              if (!saved.length) return '';
+              var venues = typeof window.CrowedDiscover.getAllVenues === 'function' ? window.CrowedDiscover.getAllVenues() : [];
+              return '<span class="cp-custom-lbl" style="margin-top:10px;">Por probar (Discover)</span>' +
+                '<div class="cp-tag-cloud">' +
+                  saved.map(function (slug) {
+                    var v = venues.find(function (x) { return x.slug === slug; });
+                    return '<span class="cp-tag">' + esc(v ? v.name : slug) + '</span>';
+                  }).join('') +
+                '</div>';
+            })() +
             '<span class="cp-custom-lbl" style="margin-top:10px;">' + (isSignedIn ? 'Amigos en Crowed' : 'Acompañantes frecuentes') + '</span>' +
             '<div class="cp-tag-cloud">' +
               (function () {

@@ -422,6 +422,11 @@
   window.openHeaderInfoSheet = function (kind) {
     dismissDiscoveryHintImmediately();
     if (typeof closeAppMenuDrawer === 'function') closeAppMenuDrawer();
+    if (kind === 'reviews' && window.CrowedReviews && typeof window.CrowedReviews.openSheet === 'function') {
+      var curSlug = typeof tenantId !== 'undefined' && tenantId ? tenantId : 'escandon';
+      window.CrowedReviews.openSheet(curSlug);
+      return;
+    }
     var ov = document.getElementById('info-egg-overlay');
     var sheet = document.getElementById('info-egg-sheet');
     if (!ov || !sheet) return;
