@@ -514,6 +514,32 @@
         (authState.needsHandleOnboarding ? '<p class="ca-lead">Tu cuenta está activa. Elige tu <strong>@username</strong> único para usar en mesas y grupos.</p>' : '') +
         errHtml + okHtml +
         '<form class="ca-form" onsubmit="event.preventDefault(); CrowedAuth.submitProfileEdit();">' +
+          '<div class="ca-media-grid">' +
+            '<div class="ca-media-box">' +
+              '<div class="ca-media-av-prev">' +
+                (prof.photoURL
+                  ? '<img src="' + esc(prof.photoURL) + '" alt="Avatar" />'
+                  : '<span>' + esc(String(prof.displayName || prof.username || 'C').replace(/^@/, '').charAt(0).toUpperCase() || 'C') + '</span>') +
+              '</div>' +
+              '<div class="ca-media-actions">' +
+                '<span class="ca-media-lbl">FOTO DE PERFIL</span>' +
+                '<div class="ca-media-btns">' +
+                  '<label class="ca-media-btn">Subir foto<input type="file" accept="image/*" hidden onchange="CrowedAuth.handlePhotoUpload(this)" /></label>' +
+                  (prof.photoURL ? '<button type="button" class="ca-media-clear" onclick="CrowedAuth.clearProfilePhoto()">Quitar</button>' : '') +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ca-media-box">' +
+              '<div class="ca-media-ban-prev"' + (prof.bannerURL ? ' style="background-image:url(\'' + esc(prof.bannerURL) + '\');"' : '') + '></div>' +
+              '<div class="ca-media-actions">' +
+                '<span class="ca-media-lbl">BANNER</span>' +
+                '<div class="ca-media-btns">' +
+                  '<label class="ca-media-btn">Subir banner<input type="file" accept="image/*" hidden onchange="CrowedAuth.handleBannerUpload(this)" /></label>' +
+                  (prof.bannerURL ? '<button type="button" class="ca-media-clear" onclick="CrowedAuth.clearProfileBanner()">Quitar</button>' : '') +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
           '<div class="ca-form-row">' +
             '<label class="ca-field">' +
               '<span>NOMBRE</span>' +
@@ -1111,6 +1137,92 @@
     cleanupCloud().then(finishLocal);
   }
 
+  function compressImageToDataUrl(file, maxW, maxH, quality) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !file.type || file.type.indexOf('image/') !== 0) {
+        reject(new Error('Selecciona una imagen válida.'));
+        return;
+      }
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error('No se pudo leer el archivo.')); };
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onerror = function () { reject(new Error('No se pudo procesar la imagen.')); };
+        img.onload = function () {
+          var w = img.width || 1;
+          var h = img.height || 1;
+          var ratio = Math.min(maxW / w, maxH / h, 1);
+          var tw = Math.max(1, Math.round(w * ratio));
+          var th = Math.max(1, Math.round(h * ratio));
+          var canvas = document.createElement('canvas');
+          canvas.width = tw;
+          canvas.height = th;
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, tw, th);
+          resolve(canvas.toDataURL('image/jpeg', quality || 0.8));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function handlePhotoUpload(inputEl) {
+    var file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file || !authState.profile) return;
+    authState.busy = true;
+    authState.error = '';
+    renderModalContent();
+    compressImageToDataUrl(file, 320, 320, 0.82)
+      .then(function (dataUrl) {
+        authState.busy = false;
+        saveProfilePatch({ photoURL: dataUrl, avatarMode: 'photo' });
+        authState.success = 'Foto de perfil actualizada.';
+        renderModalContent();
+        if (typeof showToast === 'function') showToast('Foto de perfil guardada');
+      })
+      .catch(function (err) {
+        authState.busy = false;
+        authState.error = err && err.message ? err.message : 'No se pudo subir la foto.';
+        renderModalContent();
+      });
+  }
+
+  function clearProfilePhoto() {
+    if (!authState.profile) return;
+    saveProfilePatch({ photoURL: '', avatarMode: 'letter' });
+    authState.success = 'Foto de perfil eliminada.';
+    renderModalContent();
+  }
+
+  function handleBannerUpload(inputEl) {
+    var file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file || !authState.profile) return;
+    authState.busy = true;
+    authState.error = '';
+    renderModalContent();
+    compressImageToDataUrl(file, 900, 360, 0.78)
+      .then(function (dataUrl) {
+        authState.busy = false;
+        saveProfilePatch({ bannerURL: dataUrl });
+        authState.success = 'Banner actualizado.';
+        renderModalContent();
+        if (typeof showToast === 'function') showToast('Banner de perfil guardado');
+      })
+      .catch(function (err) {
+        authState.busy = false;
+        authState.error = err && err.message ? err.message : 'No se pudo subir el banner.';
+        renderModalContent();
+      });
+  }
+
+  function clearProfileBanner() {
+    if (!authState.profile) return;
+    saveProfilePatch({ bannerURL: '' });
+    authState.success = 'Banner personalizado eliminado.';
+    renderModalContent();
+  }
+
   window.CrowedAuth = {
     openModal: openModal,
     closeModal: closeModal,
@@ -1123,6 +1235,10 @@
     submitFirebaseConfig: submitFirebaseConfig,
     startLocalDemoAccount: startLocalDemoAccount,
     saveProfilePatch: saveProfilePatch,
+    handlePhotoUpload: handlePhotoUpload,
+    clearProfilePhoto: clearProfilePhoto,
+    handleBannerUpload: handleBannerUpload,
+    clearProfileBanner: clearProfileBanner,
     resendVerificationEmail: resendVerificationEmail,
     deleteAccount: deleteAccount,
     signOut: signOut,

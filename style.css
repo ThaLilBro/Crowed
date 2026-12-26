@@ -16836,6 +16836,104 @@ body.crowed-admin-open {
   transform: rotate(-14deg);
 }
 
+/* Subida de foto de perfil y banner personalizado */
+.ca-media-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.ca-media-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #f8fafc;
+}
+
+.ca-media-av-prev {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: #111114;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ca-media-av-prev img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ca-media-ban-prev {
+  width: 56px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2b1a10 0%, #9d401e 100%);
+  background-size: cover;
+  background-position: center;
+  flex-shrink: 0;
+}
+
+.ca-media-actions {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ca-media-lbl {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #64748b;
+}
+
+.ca-media-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ca-media-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #111114;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ca-media-clear {
+  border: 0;
+  background: transparent;
+  color: #dc2626;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+@media (max-width: 460px) {
+  .ca-media-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Accesibilidad: respetar prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

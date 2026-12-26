@@ -350,10 +350,14 @@
           '</div>' +
         '</div>';
 
+    var customBannerStyle = (isSignedIn && prof.bannerURL)
+      ? ' style="background-image:linear-gradient(180deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.45) 100%), url(\'' + esc(prof.bannerURL) + '\');background-size:cover;background-position:center;"'
+      : '';
+
     sheet.innerHTML =
       '<div class="cp-scroll">' +
-        '<div class="cp-banner is-ban-' + esc(activeBanner) + '">' +
-          '<div class="cp-banner-pattern" aria-hidden="true"></div>' +
+        '<div class="cp-banner is-ban-' + esc(activeBanner) + '"' + customBannerStyle + '>' +
+          (isSignedIn && prof.bannerURL ? '' : '<div class="cp-banner-pattern" aria-hidden="true"></div>') +
           '<div class="cp-banner-top">' +
             '<span class="cp-demo-chip">' + (isSignedIn ? 'CUENTA CROWED ACTIVA' : 'VISTA PREVIA · INVITADO') + '</span>' +
             '<div class="cp-banner-btns">' +
