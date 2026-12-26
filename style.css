@@ -16405,6 +16405,412 @@ svg.ui-ico.xl {
   color: #ffb07c;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   PANEL OWNER / ADMIN PRIVADO DE CROWED (?view=owner)
+   ═══════════════════════════════════════════════════════════════════════════ */
+body.crowed-admin-open {
+  overflow: hidden;
+}
+
+.cadm-root {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: #0a0a0c;
+  color: #f4f4f5;
+  overflow-y: auto;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.cadm-lock {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.cadm-lock-card {
+  width: min(390px, 100%);
+  background: #141418;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  padding: 28px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.cadm-lock-card h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.cadm-lock-card p {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.66);
+}
+
+.cadm-lock-ico {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 4px;
+  border-radius: 14px;
+  background: rgba(255, 107, 26, 0.16);
+  color: #ff6b1a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cadm-lock-ico.is-warn {
+  background: rgba(220, 38, 38, 0.16);
+  color: #f87171;
+}
+
+.cadm-lock-ico svg {
+  width: 24px;
+  height: 24px;
+}
+
+.cadm-btn-primary {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 0;
+  background: #ff6b1a;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cadm-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 15px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cadm-btn-ghost.is-sm {
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+.cadm-btn-ghost svg {
+  width: 14px;
+  height: 14px;
+}
+
+.cadm-btn-link {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.cadm-shell {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px 18px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.cadm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cadm-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cadm-brand img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+
+.cadm-brand > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.cadm-brand strong {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.cadm-brand span {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.cadm-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cadm-err {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(220, 38, 38, 0.16);
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  color: #fca5a5;
+  font-size: 13px;
+}
+
+.cadm-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.cadm-kpi {
+  background: #141418;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cadm-kpi-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(255, 107, 26, 0.14);
+  color: #ff8c42;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cadm-kpi-ico svg {
+  width: 20px;
+  height: 20px;
+}
+
+.cadm-kpi small {
+  display: block;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.cadm-kpi strong {
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.cadm-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cadm-tabs button {
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cadm-tabs button.active {
+  background: #ffffff;
+  color: #0f1115;
+  border-color: #ffffff;
+}
+
+.cadm-toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.cadm-search {
+  flex: 1;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #141418;
+  color: #ffffff;
+  font-size: 13px;
+  outline: none;
+}
+
+.cadm-table-wrap {
+  background: #141418;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  overflow-x: auto;
+}
+
+.cadm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.cadm-table th,
+.cadm-table td {
+  padding: 11px 14px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.cadm-table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.cadm-table td small {
+  display: block;
+  color: rgba(255, 255, 255, 0.52);
+  font-size: 11px;
+}
+
+.cadm-table code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 11px;
+}
+
+.cadm-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.cadm-info-card {
+  background: #141418;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cadm-ic-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cadm-ic-top strong {
+  font-size: 14px;
+}
+
+.cadm-ic-top span {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.cadm-info-card p {
+  margin: 0;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.cadm-info-card small {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.cadm-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.cadm-pill.is-live {
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+}
+
+.cadm-quick-links,
+.cadm-links-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cadm-links-row {
+  flex-direction: row;
+  gap: 14px;
+}
+
+.cadm-quick-links a,
+.cadm-links-row a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #ff9f66;
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.cadm-quick-links svg,
+.cadm-links-row svg {
+  width: 13px;
+  height: 13px;
+}
+
+.cadm-mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+}
+
+.cadm-mini-row:last-child {
+  border-bottom: 0;
+}
+
+.cadm-empty {
+  padding: 28px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13px;
+}
+
 /* Accesibilidad: respetar prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
