@@ -404,8 +404,12 @@
         { id: 'locked', label: 'Por lograr' }
       ];
     } else if (tab === 'friends') {
+      var groupsCount = (window.CrowedGroups && typeof window.CrowedGroups.getCount === 'function')
+        ? window.CrowedGroups.getCount()
+        : 0;
       list = [
         { id: 'friends', label: identity.loggedIn ? ('Mis amigos (' + identity.friendsCount + ')') : 'Mis amigos' },
+        { id: 'groups', label: identity.loggedIn && groupsCount > 0 ? ('Grupos (' + groupsCount + ')') : 'Grupos' },
         { id: 'requests', label: 'Solicitudes', badge: identity.incomingCount },
         { id: 'lookup', label: 'Buscar @' }
       ];
@@ -685,6 +689,12 @@
         '</form>' +
         renderFriendLookupResultHtml() +
       '</div>';
+
+    if (activeFilter === 'groups') {
+      return (window.CrowedGroups && typeof window.CrowedGroups.renderHubGroupsSection === 'function')
+        ? window.CrowedGroups.renderHubGroupsSection(identity)
+        : '<div class="chub-friends-empty"><p class="chub-friends-empty-title">Grupos no disponibles</p></div>';
+    }
 
     var bodyHtml = activeFilter === 'requests'
       ? renderRequestsSection(fData, identity)

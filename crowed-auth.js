@@ -556,7 +556,16 @@
             '</div>' +
           '</div>' +
           '<button type="submit" class="ca-btn-primary"' + (authState.busy ? ' disabled' : '') + '>' + (authState.busy ? 'Guardando...' : 'Guardar cambios') + '</button>' +
-        '</form>';
+        '</form>' +
+        (authState.firebaseUser && !authState.firebaseUser.emailVerified && prof.authProvider === 'email'
+          ? '<div style="margin-top:14px;padding:11px 12px;border-radius:12px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:#b45309;">' +
+              '<span>Tu correo aún no está verificado.</span>' +
+              '<button type="button" class="ca-text-link" style="white-space:nowrap;font-weight:700;" onclick="CrowedAuth.resendVerificationEmail()">Reenviar</button>' +
+            '</div>'
+          : '') +
+        '<div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(0,0,0,0.08);text-align:center;">' +
+          '<button type="button" class="ca-text-link" style="color:#dc2626;font-size:12px;font-weight:600;" onclick="CrowedAuth.deleteAccount()">Eliminar mi cuenta permanentemente</button>' +
+        '</div>';
     } else {
       var isReg = v === 'register';
       bodyHtml =
@@ -1019,6 +1028,89 @@
     });
   }
 
+  function resendVerificationEmail() {
+    var u = authState.firebaseUser;
+    if (!u || typeof u.sendEmailVerification !== 'function') {
+      authState.error = 'No hay una sesión de correo activa para verificar.';
+      renderModalContent();
+      return;
+    }
+    authState.busy = true;
+    authState.error = '';
+    authState.success = '';
+    renderModalContent();
+    u.sendEmailVerification()
+      .then(function () {
+        authState.busy = false;
+        authState.success = 'Te reenviamos el correo de verificación. Revisa tu bandeja o spam.';
+        renderModalContent();
+        if (typeof showToast === 'function') showToast('Correo de verificación reenviado');
+      })
+      .catch(function (err) {
+        authState.busy = false;
+        authState.error = translateAuthError(err);
+        renderModalContent();
+      });
+  }
+
+  function deleteAccount() {
+    var prof = authState.profile;
+    if (!prof) return;
+    var ok = window.confirm('¿Seguro que deseas eliminar tu cuenta de Crowed (' + (prof.username || prof.email || '') + ') permanentemente? Esta acción no se puede deshacer.');
+    if (!ok) return;
+
+    authState.busy = true;
+    authState.error = '';
+    authState.success = '';
+    renderModalContent();
+
+    var base = getRtdbBaseUrl();
+    var cleanupCloud = function () {
+      var tasks = [];
+      if (base && prof.uid) {
+        tasks.push(fetch(base + '/crowed_users/' + encodeURIComponent(prof.uid) + '.json', { method: 'DELETE' }).catch(function () {}));
+      }
+      if (base && prof.username) {
+        var uKey = String(prof.username).replace(/^@/, '').toLowerCase();
+        if (uKey) tasks.push(fetch(base + '/crowed_usernames/' + encodeURIComponent(uKey) + '.json', { method: 'DELETE' }).catch(function () {}));
+      }
+      if (base && prof.passportCode) {
+        tasks.push(fetch(base + '/crowed_passports/' + encodeURIComponent(prof.passportCode) + '.json', { method: 'DELETE' }).catch(function () {}));
+      }
+      return Promise.all(tasks);
+    };
+
+    var finishLocal = function () {
+      authState.busy = false;
+      authState.firebaseUser = null;
+      authState.profile = null;
+      authState.isLocalSession = false;
+      persistLocalProfile(null);
+      notifyProfileUpdated();
+      closeModal();
+      if (typeof showToast === 'function') showToast('Tu cuenta fue eliminada correctamente');
+    };
+
+    var u = authState.firebaseUser;
+    if (u && typeof u.delete === 'function') {
+      cleanupCloud()
+        .then(function () { return u.delete(); })
+        .then(finishLocal)
+        .catch(function (err) {
+          authState.busy = false;
+          if (err && err.code === 'auth/requires-recent-login') {
+            authState.error = 'Por seguridad, cierra sesión, vuelve a entrar e intenta eliminar tu cuenta de nuevo.';
+          } else {
+            authState.error = translateAuthError(err);
+          }
+          renderModalContent();
+        });
+      return;
+    }
+
+    cleanupCloud().then(finishLocal);
+  }
+
   window.CrowedAuth = {
     openModal: openModal,
     closeModal: closeModal,
@@ -1031,6 +1123,8 @@
     submitFirebaseConfig: submitFirebaseConfig,
     startLocalDemoAccount: startLocalDemoAccount,
     saveProfilePatch: saveProfilePatch,
+    resendVerificationEmail: resendVerificationEmail,
+    deleteAccount: deleteAccount,
     signOut: signOut,
     isFirebaseConfigured: isFirebaseConfigured,
     isSignedIn: function () { return Boolean(authState.profile); },

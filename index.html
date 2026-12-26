@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261213v94" />
+  <link rel="stylesheet" href="style.css?v=20261225v98" />
   <link rel="stylesheet" href="pro-modules.css?v=20261206v88" />
 </head>
 <body class="apple-warm-theme">
@@ -3166,6 +3166,10 @@
 <div class="crev-overlay hidden" id="crowed-reviews-overlay" onclick="if(window.CrowedReviews)CrowedReviews.closeSheet()"></div>
 <section class="crev-sheet hidden" id="crowed-reviews-sheet" role="dialog" aria-modal="true" aria-label="Reseñas verificadas"></section>
 
+<!-- HOJA DE CHAT DE GRUPO (GRUPOS PERMANENTES CROWED) -->
+<div class="cg-overlay hidden" id="crowed-group-chat-overlay" onclick="if(window.CrowedGroups)CrowedGroups.closeGroupChat()"></div>
+<section class="cg-sheet hidden" id="crowed-group-chat-sheet" role="dialog" aria-modal="true" aria-label="Chat de grupo"></section>
+
 <!-- MODAL CONFIGURACIÓN BANCARIA DEL RESTAURANTE (STRIPE CONNECT) -->
 <div class="sc-overlay hidden" id="stripe-connect-overlay" onclick="if(window.CrowedConnect)CrowedConnect.closeModal()"></div>
 <section class="sc-modal hidden" id="stripe-connect-modal" role="dialog" aria-modal="true" aria-label="Configurar cuenta bancaria con Stripe Connect"></section>
@@ -3180,8 +3184,9 @@
 <script src="crowed-connect.js?v=20261206v88"></script>
 <script src="crowed-stripe.js?v=20261206v88"></script>
 <script src="client-experience.js?v=20261206v87"></script>
-<script src="crowed-auth.js?v=20261207v93"></script>
+<script src="crowed-auth.js?v=20261225v96"></script>
 <script src="crowed-friends.js?v=20261206v86"></script>
+<script src="crowed-groups.js?v=20261225v98"></script>
 <script src="crowed-scanner.js?v=20261206v86"></script>
 <script src="crowed-reviews.js?v=20261206v86"></script>
 <script src="crowed-discover.js?v=20261206v86"></script>
@@ -3189,7 +3194,7 @@
 <script src="crowed-info-sheets.js?v=20261206v86"></script>
 <script src="crowed-passport.js?v=20261206v90"></script>
 <script src="crowed-menu.js?v=20261206v90"></script>
-<script src="crowed-hub.js?v=20261206v89"></script>
+<script src="crowed-hub.js?v=20261225v97"></script>
 <script src="skeleton-watch.js?v=20261206v86"></script>
 <script src="dynamic-island.js?v=20261206v86"></script>
 </body>
