@@ -378,6 +378,9 @@
           '<div class="cp-name-row">' +
             '<h2 class="cp-display-name">' + esc(prof.displayName) + '</h2>' +
             (prof.verified && isSignedIn ? '<span class="cp-verified-ico" title="Cuenta verificada">' + CP_SVG.verified + '</span>' : '') +
+            (isSignedIn && ['yvglezz@gmail.com', 'yvglezzz@gmail.com'].indexOf(String(prof.email || '').trim().toLowerCase()) !== -1
+              ? '<span class="cp-founder-ico" title="Desarrollador y Fundador de Crowed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 12l-8.5 8.5c-.83.83-2.17.83-3 0a2.12 2.12 0 0 1 0-3L12 9"/><path d="M17.64 15L22 10.64"/><path d="M20.91 11.7l-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.56 5.56 0 0 0-3.94-1.64H9l.92.82A6.18 6.18 0 0 1 12 8.4v1.56l2 2h2.47l2.26 1.91"/></svg></span>'
+              : '') +
           '</div>' +
           '<div class="cp-handle-row">' +
             '<strong>' + esc(prof.username) + '</strong>' +

@@ -16812,6 +16812,30 @@ body.crowed-admin-open {
   font-size: 13px;
 }
 
+/* Badge exclusivo de Desarrollador / Fundador (martillo inclinado) */
+.chub-founder-badge,
+.cp-founder-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff8c42 0%, #c2410c 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(255, 107, 26, 0.45);
+  margin-left: 4px;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.chub-founder-badge svg,
+.cp-founder-ico svg {
+  width: 12px;
+  height: 12px;
+  transform: rotate(-14deg);
+}
+
 /* Accesibilidad: respetar prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
