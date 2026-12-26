@@ -3,12 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Escandon — Pedidos en Tiempo Real</title>
-  <meta name="description" content="Escandón — Tacos y Hot Dogs con configurador visual y panel KDS DineOS en tiempo real." />
+  <title>Crowed — Tu perfil y restaurantes</title>
+  <meta name="description" content="Crowed — Tu perfil gastronómico, pedidos en mesa y panel KDS en tiempo real." />
+  <link rel="icon" type="image/png" href="assets/crowed-logo.png?v=20261124v46" />
+  <link rel="shortcut icon" type="image/png" href="assets/crowed-logo.png?v=20261124v46" />
+  <link rel="apple-touch-icon" href="assets/crowed-logo.png?v=20261124v46" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261206v88" />
+  <link rel="stylesheet" href="style.css?v=20261213v94" />
   <link rel="stylesheet" href="pro-modules.css?v=20261206v88" />
 </head>
 <body class="apple-warm-theme">
@@ -1202,30 +1205,123 @@
 <!-- VISTA COCINA KDS & DASHBOARD EJECUTIVO (APPLE MINIMALIST DINEOS · PIN 12345) -->
 <div id="view-kitchen" class="view hidden kds-apple-theme kds-dineos-theme">
 
-  <!-- 1. PANTALLA DE BLOQUEO DEL RESTAURANTE (ACCESO PRIVADO CON PIN) -->
+  <!-- 1. PANTALLA DE BLOQUEO DEL RESTAURANTE (ACCESO PRIVADO CON PIN ALFANUMÉRICO) -->
   <div id="kds-lock-screen" class="kds-lock-screen">
     <div class="kds-lock-box">
       <div class="kds-lock-emblem">
         <span class="logo-icon">◈</span>
       </div>
-      <span class="kds-lock-kicker">PANEL DEL RESTAURANTE</span>
+      <span class="kds-lock-kicker" id="kds-lock-kicker">PANEL DEL RESTAURANTE</span>
       <h2 class="kds-lock-title"><span class="brand-escandon">Escandon</span></h2>
-      <p class="kds-lock-sub">Ingresa tu PIN de acceso para abrir cocina, inventario y métricas.</p>
+      <p class="kds-lock-sub" id="kds-lock-sub">Ingresa tu PIN o palabra clave para abrir cocina, inventario y métricas.</p>
 
-      <form class="kds-pin-form" onsubmit="event.preventDefault(); verifyKDSPin();">
-        <input
-          type="password"
-          id="kds-pin-input"
-          class="kds-pin-input"
-          inputmode="numeric"
-          pattern="[0-9]*"
-          maxlength="5"
-          placeholder="•••••"
-          autocomplete="off"
-        />
-        <p class="kds-pin-error hidden" id="kds-pin-error">PIN incorrecto · Intenta de nuevo</p>
-        <button type="submit" class="btn-kds-unlock">Desbloquear Panel</button>
-      </form>
+      <!-- Estado 0: Verificando configuración en la nube -->
+      <div id="kds-pin-loading" class="kds-pin-loading hidden">
+        <span>Verificando acceso seguro...</span>
+      </div>
+
+      <!-- Estado 1: Desbloqueo normal -->
+      <div id="kds-pin-unlock-panel" class="kds-pin-panel">
+        <form class="kds-pin-form" onsubmit="event.preventDefault(); verifyKDSPin();">
+          <div class="kds-pin-field-wrap">
+            <input
+              type="password"
+              id="kds-pin-input"
+              class="kds-pin-input"
+              maxlength="12"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="PIN o clave"
+            />
+            <button type="button" class="kds-pin-eye-btn" onclick="toggleKDSPinVisibility('kds-pin-input', this)" aria-label="Mostrar u ocultar PIN">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <p class="kds-pin-error hidden" id="kds-pin-error">PIN incorrecto · Intenta de nuevo</p>
+          <button type="submit" class="btn-kds-unlock" id="kds-unlock-submit">Desbloquear Panel</button>
+        </form>
+        <button type="button" class="kds-link-btn" onclick="openKDSRecoveryMode()">¿Olvidaste tu PIN?</button>
+      </div>
+
+      <!-- Estado 2: Primer acceso (crear PIN propio) -->
+      <div id="kds-pin-setup-panel" class="kds-pin-panel hidden">
+        <form class="kds-pin-form" onsubmit="event.preventDefault(); submitKDSSetupPin();">
+          <div class="kds-pin-field-wrap">
+            <input
+              type="password"
+              id="kds-setup-pin"
+              class="kds-pin-input"
+              maxlength="12"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              autocomplete="new-password"
+              placeholder="Crea tu PIN o clave"
+            />
+            <button type="button" class="kds-pin-eye-btn" onclick="toggleKDSPinVisibility('kds-setup-pin', this)" aria-label="Mostrar u ocultar PIN">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="kds-pin-field-wrap">
+            <input
+              type="password"
+              id="kds-setup-pin-confirm"
+              class="kds-pin-input"
+              maxlength="12"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              autocomplete="new-password"
+              placeholder="Confirma tu PIN o clave"
+            />
+          </div>
+          <p class="kds-pin-rules">4 a 12 caracteres · Letras y/o números (sin espacios)</p>
+          <p class="kds-pin-error hidden" id="kds-setup-error"></p>
+          <button type="submit" class="btn-kds-unlock" id="kds-setup-submit">Guardar PIN y abrir KDS</button>
+        </form>
+      </div>
+
+      <!-- Estado 3: Restablecer PIN del KDS -->
+      <div id="kds-pin-recovery-panel" class="kds-pin-panel hidden">
+        <form id="kds-recovery-reset-step" class="kds-pin-form" onsubmit="event.preventDefault(); submitKDSRecoveryReset();">
+          <div class="kds-pin-field-wrap">
+            <input
+              type="password"
+              id="kds-reset-pin"
+              class="kds-pin-input"
+              maxlength="12"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              autocomplete="new-password"
+              placeholder="Nuevo PIN o clave"
+            />
+            <button type="button" class="kds-pin-eye-btn" onclick="toggleKDSPinVisibility('kds-reset-pin', this)" aria-label="Mostrar u ocultar PIN">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="kds-pin-field-wrap">
+            <input
+              type="password"
+              id="kds-reset-pin-confirm"
+              class="kds-pin-input"
+              maxlength="12"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              autocomplete="new-password"
+              placeholder="Confirma tu nuevo PIN"
+            />
+          </div>
+          <p class="kds-pin-rules">4 a 12 caracteres · Letras y/o números (sin espacios)</p>
+          <p class="kds-pin-error hidden" id="kds-reset-error"></p>
+          <button type="submit" class="btn-kds-unlock" id="kds-reset-submit">Restablecer PIN y entrar</button>
+        </form>
+
+        <button type="button" class="kds-link-btn" onclick="closeKDSRecoveryMode()">← Volver a ingresar PIN</button>
+      </div>
     </div>
   </div>
 
@@ -1303,7 +1399,7 @@
         </div>
 
         <div class="dineos-search-capsule">
-          <button type="button" class="dineos-search-spark" onclick="toggleKitchenAICopilot(true)" title="Consultar Copiloto IA">✦</button>
+          <button type="button" class="dineos-search-spark" onclick="toggleKitchenAICopilot(true)" title="Consultar Copiloto IA" aria-label="Consultar Copiloto IA"><span data-kds-ai-matrix="is-sm" aria-hidden="true"></span></button>
           <input
             type="search"
             id="kds-search-input"
@@ -1425,7 +1521,7 @@
             </span>
           </button>
           <button type="button" class="dineos-rail-btn rail-ico-ai" id="btn-rail-copilot" onclick="toggleKitchenAICopilot()" aria-label="Copiloto IA — Asistente operativo">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16v18l-3-2-2.5 2-2.5-2-2.5 2L7 19l-3 2V3Z"/><path d="M8 8h8"/><path d="M8 12h6"/></svg>
+            <span class="kds-ai-rail-badge" aria-hidden="true"><span data-kds-ai-matrix="is-sm"></span></span>
             <span class="rail-mob-label">IA</span>
             <span class="rail-glass-capsule" aria-hidden="true">
               <span class="rgc-dot"></span>
@@ -2506,8 +2602,8 @@
     <!-- BOTÓN FLOTANTE Y PANEL DEL COPILOTO IA OPERATIVO DEL RESTAURANTE (TIEMPO REAL) -->
     <div class="kds-copilot-fab-wrap no-print" id="kds-copilot-fab-wrap">
       <button type="button" class="kds-copilot-fab-main" id="btn-kds-fab-open" onclick="toggleKitchenAICopilot(true)">
-        <span class="copilot-spark">✦</span>
-        <span>Copiloto IA</span>
+        <span data-kds-ai-matrix="is-md" aria-hidden="true"></span>
+        <span class="kds-ai-shimmer-text" data-text="Copiloto IA">Copiloto IA</span>
       </button>
     </div>
 
@@ -2519,8 +2615,13 @@
             <span class="copilot-live-dot"></span>
             <span class="step-label">COPILOTO OPERATIVO · RAZONAMIENTO EN VIVO</span>
           </div>
-          <h3 class="kds-copilot-title">✦ Copiloto IA · <span class="brand-escandon">Escandon</span></h3>
-          <p class="kds-copilot-sub">Respuestas directas sobre mesas, comandas, carne, insumos y ventas.</p>
+          <div class="kds-copilot-title-row">
+            <span class="kds-ai-emblem" aria-hidden="true"><span data-kds-ai-matrix="is-md"></span></span>
+            <div>
+              <h3 class="kds-copilot-title">Copiloto IA · <span class="brand-escandon">Escandon</span></h3>
+              <p class="kds-copilot-sub">Respuestas directas sobre mesas, comandas, carne, insumos y ventas.</p>
+            </div>
+          </div>
         </div>
         <div class="kds-copilot-head-actions">
           <button type="button" class="ai-modal-close-btn" onclick="toggleKitchenAICopilot(false)" aria-label="Cerrar Copiloto">✕</button>
@@ -3074,12 +3175,12 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-<script src="app.js?v=20261206v91"></script>
+<script src="app.js?v=20261213v95"></script>
 <script src="pro-modules.js?v=20261206v88"></script>
 <script src="crowed-connect.js?v=20261206v88"></script>
 <script src="crowed-stripe.js?v=20261206v88"></script>
 <script src="client-experience.js?v=20261206v87"></script>
-<script src="crowed-auth.js?v=20261206v92"></script>
+<script src="crowed-auth.js?v=20261207v93"></script>
 <script src="crowed-friends.js?v=20261206v86"></script>
 <script src="crowed-scanner.js?v=20261206v86"></script>
 <script src="crowed-reviews.js?v=20261206v86"></script>

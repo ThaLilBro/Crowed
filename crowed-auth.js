@@ -210,6 +210,11 @@
 
   function notifyProfileUpdated() {
     syncAppIdentityFromProfile(authState.profile);
+    try {
+      window.dispatchEvent(new CustomEvent('crowed:auth-changed', {
+        detail: { profile: authState.profile || null }
+      }));
+    } catch (e) {}
     if (typeof window.refreshCrowedProfileUI === 'function') {
       window.refreshCrowedProfileUI();
     }

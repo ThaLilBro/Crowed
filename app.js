@@ -1,6 +1,6 @@
 /* ==========================================================
    Escandon — app.js
-   100% Mobile-First · Tap-to-Select · KDS PIN Lock (12345)
+   100% Mobile-First · Tap-to-Select · KDS Alphanumeric PIN (SHA-256)
    + 4-State Real-Time Client Tracker with LED Indicator
    + Live In-App Push Alerts & "Listo" Chime Sound
    ========================================================== */
@@ -10,7 +10,10 @@
 // ══════════════════════════════════════════════
 //  CONFIGURACIÓN DE NUBE, MULTI-TENANT Y SEGURIDAD KDS
 // ══════════════════════════════════════════════
-const KDS_REQUIRED_PIN = '12345';
+// Reglas de seguridad del PIN / palabra clave del KDS (guardado con hash+sal en Firebase)
+const KDS_PIN_RE           = /^[A-Za-z0-9]{4,12}$/;
+const KDS_MAX_PIN_ATTEMPTS = 5;
+const KDS_LOCKOUT_MS       = 60 * 1000;
 
 const CLOUD_CONFIG = {
   channelNamespace: 'escandon-kds-live-mx-v1',
@@ -35,10 +38,8 @@ const TENANT_PROFILES = {
   'escandon': {
     id: 'escandon',
     name: 'Escandon',
-    authorizedKdsEmails: ['vegocdp@gmail.com', 'yvglezz@gmail.com'],
     accent: '#ff6b1a',
     accentSoft: 'rgba(255, 107, 26, 0.12)',
-    pin: '12345',
     stripeAccountId: 'acct_1QEscandonMX01',
     deliveryFee: 25,
     cuisine: 'Tacos y Hot Dogs',
@@ -62,7 +63,6 @@ const TENANT_PROFILES = {
     name: 'Tacos Rey',
     accent: '#f59e0b',
     accentSoft: 'rgba(245, 158, 11, 0.14)',
-    pin: '12345',
     stripeAccountId: 'acct_1QTacosReyMX02',
     deliveryFee: 25,
   },
@@ -71,7 +71,6 @@ const TENANT_PROFILES = {
     name: 'Pescadería Mar',
     accent: '#0ea5e9',
     accentSoft: 'rgba(14, 165, 233, 0.14)',
-    pin: '12345',
     stripeAccountId: 'acct_1QPescaderiaMX03',
     deliveryFee: 25,
   },
@@ -1076,7 +1075,6 @@ function getActiveTenantProfile() {
     name: formatSlugAsTitle(tenantId),
     accent: '#ff6b1a',
     accentSoft: 'rgba(255, 107, 26, 0.12)',
-    pin: KDS_REQUIRED_PIN,
     stripeAccountId: `acct_1Q_${tenantId}`,
     deliveryFee: 25,
     cuisine: 'Tacos y Hot Dogs',
@@ -1755,7 +1753,6 @@ function showView(view) {
     if (kitchenEl) kitchenEl.classList.remove('hidden');
     applyTenantBranding();
     initKitchenView();
-    ensureKdsAuthGate();
   } else if (resolved === 'hub') {
     if (hubEl) hubEl.classList.remove('hidden');
     if (typeof document !== 'undefined') {
@@ -1777,64 +1774,6 @@ function showView(view) {
     applyTenantBranding();
     initClientView();
   }
-}
-
-function ensureKdsAuthGate() {
-  const kitchenEl = document.getElementById('view-kitchen');
-  if (!kitchenEl) return;
-  const prof = typeof getActiveTenantProfile === 'function' ? getActiveTenantProfile() : null;
-  const allowed = (prof && Array.isArray(prof.authorizedKdsEmails))
-    ? prof.authorizedKdsEmails.map(e => String(e || '').trim().toLowerCase()).filter(Boolean)
-    : [];
-  let gate = document.getElementById('kds-auth-gate');
-
-  if (!allowed.length || currentView !== 'kitchen') {
-    if (gate) gate.remove();
-    return;
-  }
-
-  const authProf = (window.CrowedAuth && typeof window.CrowedAuth.getActiveProfile === 'function')
-    ? window.CrowedAuth.getActiveProfile()
-    : null;
-  const userEmail = authProf ? String(authProf.email || '').trim().toLowerCase() : '';
-  const isAuthorized = Boolean(authProf && userEmail && allowed.includes(userEmail));
-
-  if (isAuthorized) {
-    if (gate) gate.remove();
-    return;
-  }
-
-  if (!gate) {
-    gate = document.createElement('div');
-    gate.id = 'kds-auth-gate';
-    gate.style.cssText = 'position:fixed;inset:0;z-index:950;background:rgba(12,12,15,0.96);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:24px;color:#fff;';
-    kitchenEl.appendChild(gate);
-  }
-
-  const restName = (prof && prof.name) ? prof.name : 'Escandón';
-  gate.innerHTML = `
-    <div style="width:100%;max-width:380px;background:#18181c;border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:26px 22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.5);">
-      <div style="width:48px;height:48px;margin:0 auto 14px;border-radius:14px;background:rgba(255,107,26,0.16);color:#ff6b1a;display:flex;align-items:center;justify-content:center;">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-      </div>
-      <h2 style="margin:0 0 8px;font-size:19px;font-weight:700;">Acceso a Cocina · ${escapeHTML(restName)}</h2>
-      ${authProf
-        ? `<p style="margin:0 0 18px;font-size:13px;line-height:1.5;color:#a1a1aa;">La cuenta <strong>${escapeHTML(authProf.email || authProf.username || '')}</strong> no está autorizada para operar el KDS de ${escapeHTML(restName)}.</p>
-           <button type="button" onclick="if(window.CrowedAuth){CrowedAuth.signOut();CrowedAuth.openModal('login',{triggerGoogle:true});}" style="width:100%;padding:12px 16px;border:0;border-radius:12px;background:#ff6b1a;color:#fff;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:10px;">Cambiar de cuenta</button>`
-        : `<p style="margin:0 0 18px;font-size:13px;line-height:1.5;color:#a1a1aa;">Inicia sesión con la cuenta de Google autorizada del restaurante para abrir el KDS.</p>
-           <button type="button" onclick="if(window.CrowedAuth)CrowedAuth.openModal('login',{triggerGoogle:true});" style="width:100%;padding:12px 16px;border:0;border-radius:12px;background:#ffffff;color:#111114;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:10px;">Continuar con Google</button>
-           <button type="button" onclick="if(window.CrowedAuth)CrowedAuth.openModal('login');" style="width:100%;padding:11px 16px;border:1px solid rgba(255,255,255,0.16);border-radius:12px;background:transparent;color:#fff;font-weight:600;font-size:13px;cursor:pointer;margin-bottom:10px;">Iniciar con correo</button>`}
-      <button type="button" onclick="showView('client')" style="width:100%;padding:10px 14px;border:0;border-radius:10px;background:transparent;color:#71717a;font-size:13px;cursor:pointer;">Volver al menú</button>
-    </div>
-  `;
-}
-
-if (typeof window !== 'undefined') {
-  const _origRefreshKdsGate = window.refreshCrowedProfileUI;
-  window.refreshCrowedProfileUI = function () {
-    if (typeof _origRefreshKdsGate === 'function') _origRefreshKdsGate.apply(this, arguments);
-    if (currentView === 'kitchen') ensureKdsAuthGate();
-  };
 }
 
 window.openCrowedHub = function () {
@@ -1906,35 +1845,564 @@ function handleClientBack() {
   }
 }
 
-function verifyKDSPin() {
-  const inputEl = document.getElementById('kds-pin-input');
-  const errEl   = document.getElementById('kds-pin-error');
-  if (!inputEl) return;
+// ─── Seguridad KDS: Hash SHA-256 con sal en Firebase + Bloqueo 5 intentos + Recuperación ───
+let kdsSecurityRecord = null;
+let kdsSecurityLoaded = false;
+let kdsLockMode       = 'loading'; // 'loading' | 'setup' | 'unlock' | 'recovery'
+let kdsLockoutTimer   = null;
 
-  const expectedPin = getActiveTenantProfile().pin || KDS_REQUIRED_PIN;
-  if (inputEl.value.trim() === expectedPin) {
-    kdsUnlocked = true;
-    sessionStorage.setItem(storageKey('unlocked'), '1');
-    localStorage.setItem(KITCHEN_DEVICE_FLAG, '1'); // Este dispositivo guarda el historial de ventas
-    inputEl.value = '';
-    if (errEl) errEl.classList.add('hidden');
-    unlockAudioContext();
-    renderKitchenLockState();
-    setKDSSubView('comandas');
-    renderKDS();
-    renderKDSServiceAlerts();
-    renderKDSStockPanel();
-    initQRGeneratorView();
-    checkAndNotifyNewServiceCalls();
-    renderDailySales();
-    playKDSIntroChoreography({ force: true });
-    startClock();
-    startTimers();
-    retryUnsyncedCloud();
-  } else {
-    if (errEl) errEl.classList.remove('hidden');
-    inputEl.value = '';
+function firebaseKdsSecurityUrl() {
+  const dbUrl = (CLOUD_CONFIG.firebaseDatabaseURL || '').trim().replace(/\/$/, '');
+  if (!dbUrl) return '';
+  return `${dbUrl}/restaurantes/${tenantId}/kds_security.json`;
+}
+
+function sha256FallbackHex(ascii) {
+  const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
+  const maxWord = Math.pow(2, 32);
+  let result = '';
+  const words = [];
+  const asciiBitLength = ascii.length * 8;
+  const hash = [];
+  const k = [];
+  let primeCounter = 0;
+  const isComposite = {};
+
+  for (let candidate = 2; primeCounter < 64; candidate++) {
+    if (!isComposite[candidate]) {
+      for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+      hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+      k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+    }
+  }
+
+  ascii += '\x80';
+  while ((ascii.length % 64) - 56) ascii += '\x00';
+  for (let i = 0; i < ascii.length; i++) {
+    const j = ascii.charCodeAt(i);
+    words[i >> 2] |= j << (((3 - i) % 4) * 8);
+  }
+  words[words.length] = (asciiBitLength / maxWord) | 0;
+  words[words.length] = asciiBitLength;
+
+  for (let j = 0; j < words.length;) {
+    const w = words.slice(j, (j += 16));
+    const oldHash = hash.slice(0, 8);
+    for (let i = 0; i < 64; i++) {
+      const w15 = w[i - 15], w2 = w[i - 2];
+      const a = hash[0], e = hash[4];
+      const temp1 =
+        hash[7] +
+        (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+        ((e & hash[5]) ^ (~e & hash[6])) +
+        k[i] +
+        (w[i] =
+          i < 16
+            ? w[i]
+            : (w[i - 16] +
+                (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                w[i - 7] +
+                (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+              0);
+      const temp2 =
+        (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+        ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash.unshift((temp1 + temp2) | 0);
+      hash[4] = (hash[4] + temp1) | 0;
+      hash.pop();
+    }
+    for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+  }
+
+  for (let i = 0; i < 8; i++) {
+    for (let j = 3; j + 1; j--) {
+      const b = (hash[i] >> (j * 8)) & 255;
+      result += (b < 16 ? '0' : '') + b.toString(16);
+    }
+  }
+  return result;
+}
+
+async function sha256Hex(text) {
+  try {
+    if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+      const bytes = new TextEncoder().encode(text);
+      const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+      return Array.from(new Uint8Array(digest))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+  } catch (e) {}
+  return sha256FallbackHex(unescape(encodeURIComponent(text)));
+}
+
+function generateKdsSalt() {
+  if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+    const arr = new Uint8Array(16);
+    window.crypto.getRandomValues(arr);
+    return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  let s = '';
+  for (let i = 0; i < 32; i++) s += Math.floor(Math.random() * 16).toString(16);
+  return s;
+}
+
+async function hashKdsPin(rawPin, salt) {
+  const normalized = String(rawPin || '').trim().toLowerCase();
+  return sha256Hex(`${tenantId}:${salt}:${normalized}`);
+}
+
+function validateKdsPinFormat(rawPin) {
+  const val = String(rawPin || '').trim();
+  if (val.length < 4 || val.length > 12) {
+    return 'Debe tener entre 4 y 12 caracteres.';
+  }
+  if (!KDS_PIN_RE.test(val)) {
+    return 'Usa solo letras y números (sin espacios ni símbolos).';
+  }
+  return '';
+}
+
+function readCachedKdsSecurity() {
+  try {
+    const raw = localStorage.getItem(storageKey('kds-security'));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.hash && parsed.salt ? parsed : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeCachedKdsSecurity(record) {
+  try {
+    if (record && record.hash && record.salt) {
+      localStorage.setItem(storageKey('kds-security'), JSON.stringify(record));
+    }
+  } catch (e) {}
+}
+
+async function fetchKdsSecurityWithTimeout(url, options = {}, timeoutMs = 2800) {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let timer = null;
+  try {
+    const fetchPromise = fetch(url, {
+      ...options,
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+    const timeoutPromise = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        if (controller) {
+          try { controller.abort(); } catch (e) {}
+        }
+        reject(new Error('kds-security-timeout'));
+      }, timeoutMs);
+    });
+    return await Promise.race([fetchPromise, timeoutPromise]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function loadKdsSecurityRecord(forceRemote = false) {
+  const cached = readCachedKdsSecurity();
+  if (cached && !kdsSecurityRecord) {
+    kdsSecurityRecord = cached;
+  }
+
+  const url = firebaseKdsSecurityUrl();
+  if (!url) {
+    kdsSecurityLoaded = true;
+    return kdsSecurityRecord;
+  }
+
+  if (kdsSecurityLoaded && !forceRemote) {
+    return kdsSecurityRecord;
+  }
+
+  try {
+    const res = await fetchKdsSecurityWithTimeout(`${url}?t=${Date.now()}`, { cache: 'no-store' }, 2800);
+    if (res && res.ok) {
+      const remote = await res.json();
+      if (remote && remote.hash && remote.salt) {
+        kdsSecurityRecord = remote;
+        writeCachedKdsSecurity(remote);
+      } else {
+        kdsSecurityRecord = null;
+        try { localStorage.removeItem(storageKey('kds-security')); } catch (e) {}
+      }
+    }
+  } catch (e) {
+    // Si no hay conexión o tarda demasiado, conservar el caché local (o null para primer acceso)
+  }
+  kdsSecurityLoaded = true;
+  return kdsSecurityRecord;
+}
+
+async function saveKdsSecurityRecord(rawPin, updatedByEmail = '') {
+  const salt = generateKdsSalt();
+  const hash = await hashKdsPin(rawPin, salt);
+  const record = {
+    hash,
+    salt,
+    algo: 'sha256-v1',
+    updatedAt: Date.now(),
+    updatedBy: updatedByEmail || '',
+  };
+  kdsSecurityRecord = record;
+  kdsSecurityLoaded = true;
+  writeCachedKdsSecurity(record);
+
+  const url = firebaseKdsSecurityUrl();
+  if (url) {
+    try {
+      await fetchKdsSecurityWithTimeout(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(record),
+      }, 2800);
+    } catch (e) {}
+  }
+  return record;
+}
+
+function readKdsLockoutState() {
+  try {
+    const raw = localStorage.getItem(storageKey('kds-lockout'));
+    if (!raw) return { attempts: 0, lockedUntil: 0 };
+    const parsed = JSON.parse(raw);
+    return {
+      attempts: Number(parsed && parsed.attempts) || 0,
+      lockedUntil: Number(parsed && parsed.lockedUntil) || 0,
+    };
+  } catch (e) {
+    return { attempts: 0, lockedUntil: 0 };
+  }
+}
+
+function writeKdsLockoutState(state) {
+  try {
+    localStorage.setItem(storageKey('kds-lockout'), JSON.stringify(state));
+  } catch (e) {}
+}
+
+function clearKdsLockoutState() {
+  writeKdsLockoutState({ attempts: 0, lockedUntil: 0 });
+  if (kdsLockoutTimer) {
+    clearInterval(kdsLockoutTimer);
+    kdsLockoutTimer = null;
+  }
+}
+
+function updateKdsLockoutUI() {
+  const inputEl  = document.getElementById('kds-pin-input');
+  const submitEl = document.getElementById('kds-unlock-submit');
+  const errEl    = document.getElementById('kds-pin-error');
+  const state    = readKdsLockoutState();
+  const remainingMs = state.lockedUntil - Date.now();
+
+  if (remainingMs > 0) {
+    const secs = Math.ceil(remainingMs / 1000);
+    const mins = Math.floor(secs / 60);
+    const remS = String(secs % 60).padStart(2, '0');
+    if (inputEl) inputEl.disabled = true;
+    if (submitEl) submitEl.disabled = true;
+    if (errEl) {
+      errEl.textContent = `Demasiados intentos fallidos. Espera ${mins}:${remS} o usa "¿Olvidaste tu PIN?"`;
+      errEl.classList.remove('hidden');
+    }
+    if (!kdsLockoutTimer) {
+      kdsLockoutTimer = setInterval(updateKdsLockoutUI, 500);
+    }
+    return true;
+  }
+
+  if (state.lockedUntil > 0) {
+    clearKdsLockoutState();
+  }
+  if (inputEl) inputEl.disabled = false;
+  if (submitEl) submitEl.disabled = false;
+  return false;
+}
+
+function getAuthorizedKdsEmails() {
+  const prof = typeof getActiveTenantProfile === 'function' ? getActiveTenantProfile() : null;
+  const list = (prof && Array.isArray(prof.authorizedKdsEmails))
+    ? prof.authorizedKdsEmails.map(e => String(e || '').trim().toLowerCase()).filter(Boolean)
+    : [];
+  if (kdsSecurityRecord && kdsSecurityRecord.updatedBy) {
+    const owner = String(kdsSecurityRecord.updatedBy).trim().toLowerCase();
+    if (owner && !list.includes(owner)) list.push(owner);
+  }
+  return list;
+}
+
+function getActiveKdsRecoveryAuth() {
+  const authProf = (window.CrowedAuth && typeof window.CrowedAuth.getActiveProfile === 'function')
+    ? window.CrowedAuth.getActiveProfile()
+    : null;
+  const email = authProf ? String(authProf.email || '').trim().toLowerCase() : '';
+  const allowed = getAuthorizedKdsEmails();
+  const isAuthorized = Boolean(
+    authProf &&
+    email &&
+    (allowed.length ? allowed.includes(email) : true)
+  );
+  return { authProf, email, allowed, isAuthorized };
+}
+
+function toggleKDSPinVisibility(inputId, btn) {
+  const el = document.getElementById(inputId);
+  if (!el) return;
+  const show = el.type === 'password';
+  el.type = show ? 'text' : 'password';
+  if (btn) btn.classList.toggle('is-visible', show);
+  el.focus();
+}
+
+function renderKdsLockView() {
+  const kickerEl   = document.getElementById('kds-lock-kicker');
+  const subEl      = document.getElementById('kds-lock-sub');
+  const loadingEl  = document.getElementById('kds-pin-loading');
+  const unlockEl   = document.getElementById('kds-pin-unlock-panel');
+  const setupEl    = document.getElementById('kds-pin-setup-panel');
+  const recoveryEl = document.getElementById('kds-pin-recovery-panel');
+
+  if (loadingEl)  loadingEl.classList.toggle('hidden', kdsLockMode !== 'loading');
+  if (unlockEl)   unlockEl.classList.toggle('hidden', kdsLockMode !== 'unlock');
+  if (setupEl)    setupEl.classList.toggle('hidden', kdsLockMode !== 'setup');
+  if (recoveryEl) recoveryEl.classList.toggle('hidden', kdsLockMode !== 'recovery');
+
+  if (kdsLockMode === 'loading') {
+    if (kickerEl) kickerEl.textContent = 'PANEL DEL RESTAURANTE';
+    if (subEl) subEl.textContent = 'Conectando seguridad del restaurante...';
+    return;
+  }
+
+  if (kdsLockMode === 'setup') {
+    if (kickerEl) kickerEl.textContent = 'PRIMER ACCESO · CONFIGURACIÓN';
+    if (subEl) subEl.textContent = 'Crea tu PIN o palabra clave de cocina. Se guardará cifrado en la nube.';
+    setTimeout(() => {
+      const el = document.getElementById('kds-setup-pin');
+      if (el) el.focus();
+    }, 60);
+    return;
+  }
+
+  if (kdsLockMode === 'recovery') {
+    if (kickerEl) kickerEl.textContent = 'RESTABLECER PIN DEL KDS';
+    if (subEl) subEl.textContent = 'Elige un nuevo PIN o palabra clave para tu panel de cocina.';
+    const resetStep = document.getElementById('kds-recovery-reset-step');
+    if (resetStep) resetStep.classList.remove('hidden');
+    setTimeout(() => {
+      const el = document.getElementById('kds-reset-pin');
+      if (el) el.focus();
+    }, 60);
+    return;
+  }
+
+  // Modo 'unlock'
+  if (kickerEl) kickerEl.textContent = 'PANEL DEL RESTAURANTE';
+  if (subEl) subEl.textContent = 'Ingresa tu PIN o palabra clave para abrir cocina, inventario y métricas.';
+  const locked = updateKdsLockoutUI();
+  if (!locked) {
+    setTimeout(() => {
+      const pinInput = document.getElementById('kds-pin-input');
+      if (pinInput) pinInput.focus();
+    }, 60);
+  }
+}
+
+function completeKDSUnlock() {
+  clearKdsLockoutState();
+  kdsUnlocked = true;
+  sessionStorage.setItem(storageKey('unlocked'), '1');
+  localStorage.setItem(KITCHEN_DEVICE_FLAG, '1'); // Este dispositivo guarda el historial de ventas
+  ['kds-pin-input', 'kds-setup-pin', 'kds-setup-pin-confirm', 'kds-reset-pin', 'kds-reset-pin-confirm'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.value = '';
+      el.type = 'password';
+    }
+  });
+  ['kds-pin-error', 'kds-setup-error', 'kds-reset-error'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  });
+  unlockAudioContext();
+  renderKitchenLockState();
+  setKDSSubView('comandas');
+  renderKDS();
+  renderKDSServiceAlerts();
+  renderKDSStockPanel();
+  initQRGeneratorView();
+  checkAndNotifyNewServiceCalls();
+  renderDailySales();
+  playKDSIntroChoreography({ force: true });
+  startClock();
+  startTimers();
+  retryUnsyncedCloud();
+}
+
+async function verifyKDSPin() {
+  const inputEl  = document.getElementById('kds-pin-input');
+  const errEl    = document.getElementById('kds-pin-error');
+  const submitEl = document.getElementById('kds-unlock-submit');
+  if (!inputEl) return;
+  if (updateKdsLockoutUI()) return;
+
+  const raw = inputEl.value.trim();
+  const formatErr = validateKdsPinFormat(raw);
+  if (formatErr) {
+    if (errEl) {
+      errEl.textContent = formatErr;
+      errEl.classList.remove('hidden');
+    }
     inputEl.focus();
+    return;
+  }
+
+  if (submitEl) submitEl.disabled = true;
+  const record = await loadKdsSecurityRecord(false);
+  if (submitEl) submitEl.disabled = false;
+
+  if (!record || !record.hash || !record.salt) {
+    kdsLockMode = 'setup';
+    renderKdsLockView();
+    return;
+  }
+
+  const candidateHash = await hashKdsPin(raw, record.salt);
+  if (candidateHash === record.hash) {
+    completeKDSUnlock();
+  } else {
+    const state = readKdsLockoutState();
+    const nextAttempts = state.attempts + 1;
+    if (nextAttempts >= KDS_MAX_PIN_ATTEMPTS) {
+      writeKdsLockoutState({
+        attempts: nextAttempts,
+        lockedUntil: Date.now() + KDS_LOCKOUT_MS,
+      });
+      inputEl.value = '';
+      updateKdsLockoutUI();
+    } else {
+      writeKdsLockoutState({ attempts: nextAttempts, lockedUntil: 0 });
+      const left = KDS_MAX_PIN_ATTEMPTS - nextAttempts;
+      if (errEl) {
+        errEl.textContent = `PIN incorrecto · Te ${left === 1 ? 'queda 1 intento' : `quedan ${left} intentos`}`;
+        errEl.classList.remove('hidden');
+      }
+      inputEl.value = '';
+      inputEl.focus();
+    }
+  }
+}
+
+async function submitKDSSetupPin() {
+  const pinEl     = document.getElementById('kds-setup-pin');
+  const confirmEl = document.getElementById('kds-setup-pin-confirm');
+  const errEl     = document.getElementById('kds-setup-error');
+  const submitEl  = document.getElementById('kds-setup-submit');
+  if (!pinEl || !confirmEl) return;
+
+  const pin = pinEl.value.trim();
+  const confirmVal = confirmEl.value.trim();
+  const formatErr = validateKdsPinFormat(pin);
+  if (formatErr) {
+    if (errEl) {
+      errEl.textContent = formatErr;
+      errEl.classList.remove('hidden');
+    }
+    pinEl.focus();
+    return;
+  }
+  if (pin.toLowerCase() !== confirmVal.toLowerCase()) {
+    if (errEl) {
+      errEl.textContent = 'Los campos no coinciden. Escribe el mismo PIN en ambos.';
+      errEl.classList.remove('hidden');
+    }
+    confirmEl.focus();
+    return;
+  }
+
+  if (submitEl) {
+    submitEl.disabled = true;
+    submitEl.textContent = 'Guardando...';
+  }
+  const { email } = getActiveKdsRecoveryAuth();
+  await saveKdsSecurityRecord(pin, email);
+  if (submitEl) {
+    submitEl.disabled = false;
+    submitEl.textContent = 'Guardar PIN y abrir KDS';
+  }
+  completeKDSUnlock();
+  if (typeof showKDSToast === 'function') {
+    showKDSToast('PIN de cocina guardado de forma segura');
+  }
+}
+
+function openKDSRecoveryMode() {
+  kdsLockMode = 'recovery';
+  renderKdsLockView();
+}
+
+function closeKDSRecoveryMode() {
+  kdsLockMode = kdsSecurityRecord ? 'unlock' : 'setup';
+  renderKdsLockView();
+}
+
+function startKDSRecoveryAuth(method) {
+  if (!window.CrowedAuth) return;
+  if (method === 'switch') {
+    window.CrowedAuth.signOut();
+    window.CrowedAuth.openModal('login', { triggerGoogle: true });
+    return;
+  }
+  if (method === 'google') {
+    window.CrowedAuth.openModal('login', { triggerGoogle: true });
+  } else {
+    window.CrowedAuth.openModal('login');
+  }
+}
+
+async function submitKDSRecoveryReset() {
+  const errEl     = document.getElementById('kds-reset-error');
+  const pinEl     = document.getElementById('kds-reset-pin');
+  const confirmEl = document.getElementById('kds-reset-pin-confirm');
+  const submitEl  = document.getElementById('kds-reset-submit');
+
+  const pin = pinEl ? pinEl.value.trim() : '';
+  const confirmVal = confirmEl ? confirmEl.value.trim() : '';
+  const formatErr = validateKdsPinFormat(pin);
+  if (formatErr) {
+    if (errEl) {
+      errEl.textContent = formatErr;
+      errEl.classList.remove('hidden');
+    }
+    if (pinEl) pinEl.focus();
+    return;
+  }
+  if (pin.toLowerCase() !== confirmVal.toLowerCase()) {
+    if (errEl) {
+      errEl.textContent = 'Los campos no coinciden. Confirma tu nuevo PIN.';
+      errEl.classList.remove('hidden');
+    }
+    if (confirmEl) confirmEl.focus();
+    return;
+  }
+
+  if (submitEl) {
+    submitEl.disabled = true;
+    submitEl.textContent = 'Guardando...';
+  }
+  await saveKdsSecurityRecord(pin, 'local');
+  if (submitEl) {
+    submitEl.disabled = false;
+    submitEl.textContent = 'Restablecer PIN y entrar';
+  }
+  completeKDSUnlock();
+  if (typeof showKDSToast === 'function') {
+    showKDSToast('Nuevo PIN guardado · Bienvenido al KDS');
   }
 }
 
@@ -1956,13 +2424,34 @@ function renderKitchenLockState() {
   if (kdsUnlocked) {
     lockScreen.classList.add('hidden');
     unlockedEl.classList.remove('hidden');
+    if (kdsLockoutTimer) {
+      clearInterval(kdsLockoutTimer);
+      kdsLockoutTimer = null;
+    }
   } else {
     lockScreen.classList.remove('hidden');
     unlockedEl.classList.add('hidden');
-    setTimeout(() => {
-      const pinInput = document.getElementById('kds-pin-input');
-      if (pinInput) pinInput.focus();
-    }, 60);
+    const cached = readCachedKdsSecurity();
+    if (cached) {
+      kdsSecurityRecord = cached;
+      kdsLockMode = 'unlock';
+      renderKdsLockView();
+      loadKdsSecurityRecord(true).then((rec) => {
+        if (!kdsUnlocked && kdsLockMode !== 'recovery') {
+          kdsLockMode = rec ? 'unlock' : 'setup';
+          renderKdsLockView();
+        }
+      });
+    } else {
+      kdsLockMode = 'loading';
+      renderKdsLockView();
+      loadKdsSecurityRecord(true).then((rec) => {
+        if (!kdsUnlocked && kdsLockMode !== 'recovery') {
+          kdsLockMode = rec ? 'unlock' : 'setup';
+          renderKdsLockView();
+        }
+      });
+    }
   }
 }
 
@@ -5519,6 +6008,7 @@ function playKDSIntroChoreography(opts = {}) {
 }
 
 function initKitchenView() {
+  hydrateKdsAiMatrices();
   loadPersistedOrders();
   kdsUnlocked =
     sessionStorage.getItem(storageKey('unlocked')) === '1' ||
@@ -11085,7 +11575,54 @@ async function processClientAICommand(rawText) {
 // ═══════════════════════════════════════════════════════════════════
 let kitchenCopilotOpen = false;
 
+function buildKdsAiMatrixHTML(sizeClass = 'is-lg') {
+  const minDist = Math.hypot(0.5, 0.5);
+  const maxDist = Math.hypot(2.5, 2.5);
+  const span = maxDist - minDist;
+  let dots = '';
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 6; c++) {
+      const dist = Math.hypot(r - 2.5, c - 2.5);
+      const phase = ((dist - minDist) / span).toFixed(3);
+      dots += `<span class="kds-ai-dot" style="--led-phase:${phase};"></span>`;
+    }
+  }
+  return `<span class="kds-ai-matrix ${sizeClass}" aria-hidden="true">${dots}</span>`;
+}
+
+function buildKdsAiThinkingPillHTML(label = 'Pensando') {
+  const safe = escapeHTML(label || 'Pensando');
+  return `
+    <div class="kds-ai-thinking-pill" role="status" aria-live="polite" aria-label="${safe}">
+      ${buildKdsAiMatrixHTML('is-lg')}
+      <span class="kds-ai-shimmer-text" data-text="${safe}">${safe}</span>
+    </div>
+  `;
+}
+
+function hydrateKdsAiMatrices() {
+  const mounts = document.querySelectorAll('#view-kitchen [data-kds-ai-matrix]');
+  mounts.forEach(el => {
+    if (el.dataset.kdsAiHydrated === '1') return;
+    const sz = el.getAttribute('data-kds-ai-matrix') || 'is-md';
+    el.innerHTML = buildKdsAiMatrixHTML(sz);
+    el.dataset.kdsAiHydrated = '1';
+  });
+}
+
+function setKitchenCopilotThinkingVisual(isThinking) {
+  const drawer = document.getElementById('kds-copilot-drawer');
+  if (drawer) drawer.classList.toggle('is-thinking', Boolean(isThinking));
+}
+
+function waitMinKitchenThinking(startedAt, minMs = 1050) {
+  const elapsed = Date.now() - startedAt;
+  const remaining = Math.max(0, minMs - elapsed);
+  return remaining > 0 ? new Promise(resolve => setTimeout(resolve, remaining)) : Promise.resolve();
+}
+
 function toggleKitchenAICopilot(forceState) {
+  hydrateKdsAiMatrices();
   kitchenCopilotOpen = typeof forceState === 'boolean' ? forceState : !kitchenCopilotOpen;
   const drawer = document.getElementById('kds-copilot-drawer');
   const overlay = document.getElementById('kds-copilot-overlay');
@@ -11176,21 +11713,30 @@ function appendKitchenCopilotMessage(role, markdownText, actions = [], cardHtml 
 function renderKitchenCopilotChatFeed() {
   const feed = document.getElementById('kds-copilot-chat-feed');
   if (!feed) return;
-  feed.innerHTML = kitchenCopilotMessages.map(msg => `
-    <div class="ai-msg-row ${msg.role}">
-      <div class="ai-msg-bubble">
-        <div class="ai-msg-text">${formatSimpleMarkdown(msg.text)}</div>
-        ${msg.cardHtml ? `<div class="ai-msg-rich-card">${msg.cardHtml}</div>` : ''}
-        ${Array.isArray(msg.actions) && msg.actions.length > 0 ? `
-          <div class="ai-msg-actions">
-            ${msg.actions.map(a => `
-              <button type="button" class="ai-msg-action-btn" onclick="${a.action}">${escapeHTML(a.label)}</button>
-            `).join('')}
-          </div>
-        ` : ''}
+  feed.innerHTML = kitchenCopilotMessages.map(msg => {
+    if (msg.isThinking) {
+      return `
+        <div class="ai-msg-row assistant is-thinking-row">
+          ${buildKdsAiThinkingPillHTML(msg.thinkingLabel || 'Pensando')}
+        </div>
+      `;
+    }
+    return `
+      <div class="ai-msg-row ${msg.role}">
+        <div class="ai-msg-bubble">
+          <div class="ai-msg-text">${formatSimpleMarkdown(msg.text)}</div>
+          ${msg.cardHtml ? `<div class="ai-msg-rich-card">${msg.cardHtml}</div>` : ''}
+          ${Array.isArray(msg.actions) && msg.actions.length > 0 ? `
+            <div class="ai-msg-actions">
+              ${msg.actions.map(a => `
+                <button type="button" class="ai-msg-action-btn" onclick="${a.action}">${escapeHTML(a.label)}</button>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
       </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
   feed.scrollTop = feed.scrollHeight;
 }
 
@@ -11458,7 +12004,18 @@ async function processKitchenAICommand(rawQuery) {
   };
 
   const thinkingId = 'kthinking_' + Date.now();
-  kitchenCopilotMessages.push({ id: thinkingId, role: 'assistant', text: '*Pensando...*', actions: [], cardHtml: '', ts: Date.now() });
+  const thinkingStartedAt = Date.now();
+  setKitchenCopilotThinkingVisual(true);
+  kitchenCopilotMessages.push({
+    id: thinkingId,
+    role: 'assistant',
+    isThinking: true,
+    thinkingLabel: 'Pensando',
+    text: '',
+    actions: [],
+    cardHtml: '',
+    ts: thinkingStartedAt,
+  });
   renderKitchenCopilotChatFeed();
 
   try {
@@ -11472,7 +12029,9 @@ async function processKitchenAICommand(rawQuery) {
         liveState,
       }),
     });
+    await waitMinKitchenThinking(thinkingStartedAt, 1050);
     kitchenCopilotMessages = kitchenCopilotMessages.filter(m => m.id !== thinkingId);
+    setKitchenCopilotThinkingVisual(false);
     if (res.ok) {
       const data = await res.json();
       if (data && data.text) {
@@ -11497,7 +12056,9 @@ async function processKitchenAICommand(rawQuery) {
       }
     }
   } catch (e) {
+    await waitMinKitchenThinking(thinkingStartedAt, 1050);
     kitchenCopilotMessages = kitchenCopilotMessages.filter(m => m.id !== thinkingId);
+    setKitchenCopilotThinkingVisual(false);
     console.warn('Backend Gemini no disponible, usando fallback local:', e);
   }
 
