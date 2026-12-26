@@ -16549,6 +16549,7 @@ body.crowed-admin-open {
   width: 38px;
   height: 38px;
   object-fit: contain;
+  mix-blend-mode: screen;
 }
 
 .cadm-brand > div {
