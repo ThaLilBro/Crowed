@@ -238,6 +238,35 @@
     }
   }
 
+  function allocateSequentialPassportCode(fallbackUid) {
+    var base = getRtdbBaseUrl();
+    if (!base) return Promise.resolve(generatePassportCode(fallbackUid));
+    return fetch(base + '/crowed_meta/passportCounter.json')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (cur) {
+        var currentNum = (typeof cur === 'number' && cur >= 0) ? cur : null;
+        if (currentNum !== null) return currentNum;
+        return fetch(base + '/crowed_users.json?shallow=true')
+          .then(function (r2) { return r2.ok ? r2.json() : null; })
+          .then(function (keysObj) {
+            return (keysObj && typeof keysObj === 'object') ? Object.keys(keysObj).length : 0;
+          });
+      })
+      .then(function (baseNum) {
+        var nextNum = Math.max(0, Number(baseNum) || 0) + 1;
+        return fetch(base + '/crowed_meta/passportCounter.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextNum)
+        }).then(function () {
+          return 'CRW-' + String(nextNum).padStart(6, '0');
+        });
+      })
+      .catch(function () {
+        return generatePassportCode(fallbackUid);
+      });
+  }
+
   function fetchCloudProfile(uid) {
     var base = getRtdbBaseUrl();
     if (!base || !uid) return Promise.resolve(null);
@@ -415,26 +444,29 @@
           return;
         }
 
-        // Usuario nuevo (por Google o primer login): crear ficha inicial y pedir confirmar @username si fue por Google
+        // Usuario nuevo (por Google o primer login): asignar número secuencial CRW-000001, CRW-000002...
         var providerId = (user.providerData && user.providerData[0] && user.providerData[0].providerId) || 'password';
         var draftName = authState.pendingDraft.name || user.displayName || (user.email ? user.email.split('@')[0] : 'Comensal Crowed');
         var draftHandle = authState.pendingDraft.username || normalizeUsername('', draftName);
-        var created = buildDefaultProfile({
-          uid: user.uid,
-          email: user.email || '',
-          authProvider: providerId.indexOf('google') !== -1 ? 'google' : 'email',
-          displayName: draftName,
-          username: draftHandle,
-          photoURL: user.photoURL || ''
-        });
         authState.pendingDraft = { name: '', username: '', email: '' };
-        authState.profile = created;
-        saveCloudProfile(created, '').then(function () {
-          notifyProfileUpdated();
-          if (providerId.indexOf('google') !== -1) {
-            authState.needsHandleOnboarding = true;
-            window.CrowedAuth.openModal('edit');
-          }
+        allocateSequentialPassportCode(user.uid).then(function (seqCode) {
+          var created = buildDefaultProfile({
+            uid: user.uid,
+            email: user.email || '',
+            authProvider: providerId.indexOf('google') !== -1 ? 'google' : 'email',
+            displayName: draftName,
+            username: draftHandle,
+            passportCode: seqCode,
+            photoURL: user.photoURL || ''
+          });
+          authState.profile = created;
+          saveCloudProfile(created, '').then(function () {
+            notifyProfileUpdated();
+            if (providerId.indexOf('google') !== -1) {
+              authState.needsHandleOnboarding = true;
+              window.CrowedAuth.openModal('edit');
+            }
+          });
         });
       });
     });
