@@ -1303,6 +1303,11 @@
     return !authState.profile || Boolean(authState.wizard.active);
   }
 
+  function wizardSyncField(field, val) {
+    if (!field) return;
+    authState.wizard[field] = String(val == null ? '' : val);
+  }
+
   function wizardGo(step) {
     authState.wizard.error = '';
     authState.wizard.notice = '';
@@ -1760,11 +1765,11 @@
             '<form class="cob-form" onsubmit="event.preventDefault(); CrowedAuth.wizardSubmitLogin();">' +
               '<label class="cob-field">' +
                 '<span>CORREO ELECTRÓNICO</span>' +
-                '<input type="email" id="ob-login-email" value="' + esc(w.email) + '" placeholder="tu@correo.com" autocomplete="email" required />' +
+                '<input type="email" id="ob-login-email" value="' + esc(w.email) + '" placeholder="tu@correo.com" autocomplete="email" oninput="CrowedAuth.wizardSyncField(\'email\', this.value)" required />' +
               '</label>' +
               '<label class="cob-field">' +
                 '<span>CONTRASEÑA</span>' +
-                '<input type="password" id="ob-login-pass" placeholder="••••••••" autocomplete="current-password" required />' +
+                '<input type="password" id="ob-login-pass" value="' + esc(w.pass) + '" placeholder="••••••••" autocomplete="current-password" oninput="CrowedAuth.wizardSyncField(\'pass\', this.value)" required />' +
               '</label>' +
               '<button type="button" class="cob-link" onclick="CrowedAuth.wizardGo(\'reset\')">¿Olvidaste tu contraseña?</button>' +
               '<button type="submit" class="cob-btn-primary"' + (w.busy ? ' disabled' : '') + '>' + (w.busy ? 'Entrando...' : 'Entrar') + '</button>' +
@@ -1786,7 +1791,7 @@
             '<form class="cob-form" onsubmit="event.preventDefault(); CrowedAuth.wizardSubmitReset();">' +
               '<label class="cob-field">' +
                 '<span>CORREO ELECTRÓNICO</span>' +
-                '<input type="email" id="ob-reset-email" value="' + esc(w.email) + '" placeholder="tu@correo.com" autocomplete="email" required />' +
+                '<input type="email" id="ob-reset-email" value="' + esc(w.email) + '" placeholder="tu@correo.com" autocomplete="email" oninput="CrowedAuth.wizardSyncField(\'email\', this.value)" required />' +
               '</label>' +
               '<button type="submit" class="cob-btn-primary"' + (w.busy ? ' disabled' : '') + '>' + (w.busy ? 'Enviando...' : 'Enviar enlace') + '</button>' +
             '</form>' +
@@ -1830,11 +1835,11 @@
             '<form class="cob-form" onsubmit="event.preventDefault(); CrowedAuth.wizardSubmitEmailStep();">' +
               '<label class="cob-field">' +
                 '<span>CORREO ELECTRÓNICO</span>' +
-                '<input type="email" id="ob-reg-email" value="' + esc(w.email) + '" placeholder="tu@correo.com" autocomplete="email" required />' +
+                '<input type="email" id="ob-reg-email" value="' + esc(w.email) + '" placeholder="tu@correo.com" autocomplete="email" oninput="CrowedAuth.wizardSyncField(\'email\', this.value)" required />' +
               '</label>' +
               '<label class="cob-field">' +
                 '<span>CONTRASEÑA (MÍN. 6 CARACTERES)</span>' +
-                '<input type="password" id="ob-reg-pass" value="' + esc(w.pass) + '" placeholder="••••••••" minlength="6" autocomplete="new-password" required />' +
+                '<input type="password" id="ob-reg-pass" value="' + esc(w.pass) + '" placeholder="••••••••" minlength="6" autocomplete="new-password" oninput="CrowedAuth.wizardSyncField(\'pass\', this.value)" required />' +
               '</label>' +
               '<button type="submit" class="cob-btn-primary">Continuar</button>' +
             '</form>' +
@@ -1855,7 +1860,7 @@
             '<form class="cob-form" onsubmit="event.preventDefault(); CrowedAuth.wizardSubmitNameStep();">' +
               '<label class="cob-field">' +
                 '<span>NOMBRE VISIBLE</span>' +
-                '<input type="text" id="ob-reg-name" class="cob-input-lg" value="' + esc(w.name) + '" placeholder="Tu nombre" maxlength="36" required />' +
+                '<input type="text" id="ob-reg-name" class="cob-input-lg" value="' + esc(w.name) + '" placeholder="Tu nombre" maxlength="36" oninput="CrowedAuth.wizardSyncField(\'name\', this.value)" required />' +
               '</label>' +
               '<button type="submit" class="cob-btn-primary">Continuar</button>' +
             '</form>' +
@@ -1914,7 +1919,7 @@
             '<form class="cob-form" onsubmit="event.preventDefault(); CrowedAuth.wizardFinalizeAccount(false);">' +
               '<label class="cob-field">' +
                 '<span>BIO CORTA</span>' +
-                '<input type="text" id="ob-reg-bio" value="' + esc(w.bio) + '" placeholder="Ej: Fan de los tacos al pastor" maxlength="110" />' +
+                '<input type="text" id="ob-reg-bio" value="' + esc(w.bio) + '" placeholder="Ej: Fan de los tacos al pastor" maxlength="110" oninput="CrowedAuth.wizardSyncField(\'bio\', this.value)" />' +
               '</label>' +
               '<button type="submit" class="cob-btn-primary"' + (w.busy ? ' disabled' : '') + '>' + (w.busy ? 'Creando cuenta...' : 'Crear mi cuenta') + '</button>' +
               '<button type="button" class="cob-btn-ghost"' + (w.busy ? ' disabled' : '') + ' onclick="CrowedAuth.wizardFinalizeAccount(true)">Omitir por ahora</button>' +
@@ -1979,6 +1984,7 @@
     isOnboardingActive: isOnboardingActive,
     shouldShowOnboardingGate: shouldShowOnboardingGate,
     renderOnboardingHTML: renderOnboardingHTML,
+    wizardSyncField: wizardSyncField,
     wizardGo: wizardGo,
     wizardGoogleSignIn: wizardGoogleSignIn,
     wizardSubmitLogin: wizardSubmitLogin,
