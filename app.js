@@ -14861,3 +14861,51 @@ function closeDishDetailModal() {
 
   showView('client');
 })();
+
+// Logo propio por restaurante en Crowed Dashboard (Fase 4)
+(function () {
+  function getDashLogoKey() {
+    var tid = (typeof tenantId !== 'undefined' && tenantId) ? tenantId : 'escandon';
+    return 'crowed_dashboard_logo_' + tid;
+  }
+
+  function applySavedDashboardLogo() {
+    try {
+      var saved = localStorage.getItem(getDashLogoKey());
+      var img = document.getElementById('kds-dashboard-logo-img');
+      if (img && saved) {
+        img.src = saved;
+      }
+    } catch (_) {}
+  }
+
+  window.uploadDashboardLogo = function (inputEl) {
+    var file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file || !file.type || file.type.indexOf('image/') !== 0) return;
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      var im = new Image();
+      im.onload = function () {
+        var max = 192;
+        var ratio = Math.min(max / (im.width || 1), max / (im.height || 1), 1);
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round((im.width || 1) * ratio));
+        canvas.height = Math.max(1, Math.round((im.height || 1) * ratio));
+        canvas.getContext('2d').drawImage(im, 0, 0, canvas.width, canvas.height);
+        var dataUrl = canvas.toDataURL('image/png', 0.9);
+        try { localStorage.setItem(getDashLogoKey(), dataUrl); } catch (_) {}
+        var el = document.getElementById('kds-dashboard-logo-img');
+        if (el) el.src = dataUrl;
+        if (typeof showToast === 'function') showToast('Logo de Crowed Dashboard actualizado');
+      };
+      im.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applySavedDashboardLogo);
+  } else {
+    applySavedDashboardLogo();
+  }
+})();
