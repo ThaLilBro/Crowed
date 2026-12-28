@@ -55,7 +55,11 @@
     showAddMember: false,
     addMemberStatus: '',
     showSharePanel: false,
-    shareTab: 'venues' // 'venues' | 'dishes' | 'order'
+    shareTab: 'venues', // 'venues' | 'dishes' | 'order'
+    activeOrderId: '', // id of group order when user is browsing menu or adding a round
+    roundBuilderOrderId: '', // id of group order with inline quick-round picker open
+    roundDraftItems: {}, // { dishId: qty }
+    groupOrders: {} // { [orderId]: orderObj }
   };
 
   var chatPollTimer = 0;
@@ -293,6 +297,7 @@
       var hasNew = rebuildMessagesFromMap(groupId);
       if (state.chatOpen && state.activeGroupId === groupId) {
         updateFeedOnly(shouldScrollBottom || hasNew);
+        syncOrdersForMessages(state.messages);
       }
       return state.messages;
     });
@@ -671,15 +676,244 @@
     });
   }
 
+  function createGroupOrderRecord(groupId, slug, place, table) {
+    var prof = getCurrentProfile();
+    if (!prof || !prof.uid) return null;
+    var now = Date.now();
+    var oid = 'gord_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    var cleanTable = String(table || '').trim().replace(/^mesa\s*/i, '');
+    var participants = {};
+    participants[prof.uid] = {
+      uid: prof.uid,
+      username: prof.username || '@comensal',
+      displayName: prof.displayName || 'Miembro',
+      status: 'viewing',
+      subtotal: 0,
+      updatedAt: now
+    };
+    var orderObj = {
+      id: oid,
+      groupId: groupId,
+      slug: slug || 'escandon',
+      place: place || 'Escandón',
+      table: cleanTable,
+      hostUid: prof.uid,
+      hostName: prof.username || prof.displayName || 'Anfitrión',
+      status: 'open',
+      familyMode: false,
+      roundCount: 0,
+      participants: participants,
+      rounds: {},
+      createdAt: now,
+      updatedAt: now
+    };
+    state.groupOrders[oid] = orderObj;
+    rtdbPut('/crowed_group_orders/' + encodeURIComponent(oid), orderObj);
+    return orderObj;
+  }
+
+  function syncOrdersForMessages(msgs) {
+    if (!Array.isArray(msgs) || !msgs.length) return;
+    var ids = [];
+    msgs.forEach(function (m) {
+      if (m && m.type === 'group_order' && m.orderMeta && m.orderMeta.orderId) {
+        if (ids.indexOf(m.orderMeta.orderId) === -1) ids.push(m.orderMeta.orderId);
+      }
+    });
+    if (!ids.length) return;
+    Promise.all(ids.map(function (oid) {
+      return rtdbGet('/crowed_group_orders/' + encodeURIComponent(oid)).then(function (data) {
+        if (data && data.id) {
+          state.groupOrders[oid] = data;
+        }
+      });
+    })).then(function () {
+      if (state.chatOpen) updateFeedOnly(false);
+    });
+  }
+
   function launchGroupOrderInChat() {
     var tableEl = document.getElementById('cg-order-table');
     var rawTable = tableEl ? tableEl.value.trim() : '';
-    var label = rawTable ? ('Mesa ' + rawTable.replace(/^mesa\s*/i, '')) : 'Orden grupal en Escandón';
+    var cleanTable = rawTable.replace(/^mesa\s*/i, '');
+    var label = cleanTable ? ('Mesa ' + cleanTable) : 'Orden grupal en Escandón';
+    var orderObj = createGroupOrderRecord(state.activeGroupId, 'escandon', 'Escandón', cleanTable);
     pushStructuredMessage({
       type: 'group_order',
-      text: 'Invitación a ordenar juntos · ' + label,
-      orderMeta: { slug: 'escandon', place: 'Escandón', table: rawTable.replace(/^mesa\s*/i, '') }
+      text: 'Orden grupal en vivo · ' + label,
+      orderMeta: {
+        orderId: orderObj ? orderObj.id : '',
+        slug: 'escandon',
+        place: 'Escandón',
+        table: cleanTable
+      }
     });
+  }
+
+  function openShareMenuPicker() {
+    var prof = getCurrentProfile();
+    if (!prof || !prof.uid) {
+      if (window.CrowedAuth) window.CrowedAuth.openModal('login');
+      return;
+    }
+    syncGroupsFromCloud(false).then(function () {
+      renderShareMenuPickerOverlay();
+    });
+    renderShareMenuPickerOverlay();
+  }
+
+  function closeShareMenuPicker() {
+    var el = document.getElementById('cg-share-picker-overlay');
+    if (el) el.remove();
+  }
+
+  function renderShareMenuPickerOverlay() {
+    var existing = document.getElementById('cg-share-picker-overlay');
+    if (existing) existing.remove();
+    var ov = document.createElement('div');
+    ov.id = 'cg-share-picker-overlay';
+    ov.className = 'cg-picker-overlay';
+    ov.onclick = function (ev) {
+      if (ev.target === ov) closeShareMenuPicker();
+    };
+
+    var slug = (typeof tenantId !== 'undefined' && tenantId) ? tenantId : 'escandon';
+    var place = slug === 'escandon' ? 'Escandón' : slug;
+    var tbl = (typeof presetTableFromURL !== 'undefined' && presetTableFromURL) ? String(presetTableFromURL) : '';
+
+    var body = state.groups.length
+      ? '<div class="cg-picker-list">' +
+          state.groups.map(function (g) {
+            var mCnt = g.members ? Object.keys(g.members).length : 1;
+            return '<button type="button" class="cg-picker-row" onclick="CrowedGroups.shareMenuToGroup(\'' + esc(g.id) + '\')">' +
+              '<span class="cg-group-av">' + esc(getInitials(g.name)) + '</span>' +
+              '<span class="cg-picker-meta"><strong>' + esc(g.name) + '</strong><span>' + mCnt + (mCnt === 1 ? ' miembro' : ' miembros') + '</span></span>' +
+              '<span class="cg-picker-cta">Compartir →</span>' +
+            '</button>';
+          }).join('') +
+        '</div>'
+      : '<p class="cg-muted">Aún no tienes grupos. Crea uno en la pestaña Social para compartir esta mesa.</p>';
+
+    ov.innerHTML =
+      '<div class="cg-picker-sheet" role="dialog" aria-modal="true" aria-label="Compartir en grupo">' +
+        '<div class="cg-picker-head">' +
+          '<div><strong>Compartir en grupo</strong><span>' + esc(place) + (tbl ? ' · Mesa ' + esc(tbl) : '') + '</span></div>' +
+          '<button type="button" class="cg-icon-btn" onclick="CrowedGroups.closeShareMenuPicker()" aria-label="Cerrar">' + CG_SVG.close + '</button>' +
+        '</div>' +
+        body +
+      '</div>';
+    document.body.appendChild(ov);
+  }
+
+  function shareMenuToGroup(groupId) {
+    closeShareMenuPicker();
+    var slug = (typeof tenantId !== 'undefined' && tenantId) ? tenantId : 'escandon';
+    var place = slug === 'escandon' ? 'Escandón' : slug;
+    var rawTbl = (typeof presetTableFromURL !== 'undefined' && presetTableFromURL) ? String(presetTableFromURL) : '';
+    var cleanTable = rawTbl.replace(/^mesa\s*/i, '');
+
+    openGroupChat(groupId);
+    var orderObj = createGroupOrderRecord(groupId, slug, place, cleanTable);
+    var label = cleanTable ? ('Mesa ' + cleanTable) : ('Orden grupal en ' + place);
+    pushStructuredMessage({
+      type: 'group_order',
+      text: 'Orden grupal en vivo · ' + label,
+      orderMeta: {
+        orderId: orderObj ? orderObj.id : '',
+        slug: slug,
+        place: place,
+        table: cleanTable
+      }
+    });
+    if (typeof showToast === 'function') showToast('Orden grupal compartida en el chat');
+  }
+
+  function openRoundBuilder(orderId) {
+    if (!orderId) return;
+    if (state.roundBuilderOrderId === orderId) {
+      state.roundBuilderOrderId = '';
+      state.roundDraftItems = {};
+    } else {
+      state.roundBuilderOrderId = orderId;
+      state.roundDraftItems = {};
+    }
+    updateFeedOnly(true);
+  }
+
+  function adjustRoundDraft(dishId, delta) {
+    var cur = Number(state.roundDraftItems[dishId] || 0);
+    var next = Math.max(0, cur + delta);
+    if (next === 0) delete state.roundDraftItems[dishId];
+    else state.roundDraftItems[dishId] = next;
+    updateFeedOnly(false);
+  }
+
+  function submitQuickRound(orderId) {
+    var prof = getCurrentProfile();
+    var ord = state.groupOrders[orderId];
+    if (!prof || !ord || ord.status === 'closed' || ord.status === 'paid') return;
+
+    var dishes = getShareDishes();
+    var items = [];
+    var subtotal = 0;
+    Object.keys(state.roundDraftItems).forEach(function (did) {
+      var qty = Number(state.roundDraftItems[did] || 0);
+      if (qty <= 0) return;
+      var d = dishes.find(function (x) { return x.id === did; });
+      if (!d) return;
+      var line = Number(d.price || 0) * qty;
+      subtotal += line;
+      items.push({ id: d.id, name: d.name, price: Number(d.price || 0), qty: qty });
+    });
+
+    if (!items.length) {
+      if (typeof showToast === 'function') showToast('Selecciona al menos un platillo para tu ronda');
+      return;
+    }
+
+    var now = Date.now();
+    var nextNum = Number(ord.roundCount || 0) + 1;
+    var rid = 'r_' + nextNum + '_' + now.toString(36);
+    var roundObj = {
+      id: rid,
+      num: nextNum,
+      uid: prof.uid,
+      username: prof.username || '@comensal',
+      displayName: prof.displayName || 'Miembro',
+      items: items,
+      subtotal: subtotal,
+      status: ord.familyMode && ord.hostUid !== prof.uid ? 'pending_approval' : 'sent',
+      ts: now
+    };
+
+    ord.roundCount = nextNum;
+    ord.rounds = ord.rounds || {};
+    ord.rounds[rid] = roundObj;
+    ord.participants = ord.participants || {};
+    var prevP = ord.participants[prof.uid] || {
+      uid: prof.uid,
+      username: prof.username || '@comensal',
+      displayName: prof.displayName || 'Miembro',
+      subtotal: 0
+    };
+    prevP.status = roundObj.status === 'pending_approval' ? 'pending_approval' : 'ordered';
+    prevP.subtotal = Number(prevP.subtotal || 0) + (roundObj.status === 'pending_approval' ? 0 : subtotal);
+    prevP.updatedAt = now;
+    ord.participants[prof.uid] = prevP;
+    ord.updatedAt = now;
+
+    state.roundBuilderOrderId = '';
+    state.roundDraftItems = {};
+    updateFeedOnly(true);
+
+    rtdbPut('/crowed_group_orders/' + encodeURIComponent(orderId), ord);
+    var lbl = ord.table ? ('Ronda ' + nextNum + ' · Mesa ' + ord.table) : ('Ronda ' + nextNum);
+    pushStructuredMessage({
+      type: 'text',
+      text: lbl + ' enviada por ' + (prof.username || prof.displayName) + ' ($' + subtotal.toFixed(0) + '): ' +
+        items.map(function (it) { return it.qty + '× ' + it.name; }).join(', ')
+    });
+    if (typeof showToast === 'function') showToast(lbl + ' enviada a cocina');
   }
 
   function toggleMessageVote(msgId) {
@@ -800,15 +1034,64 @@
             '</div>' +
           '</div>';
       } else if (m.type === 'group_order' && m.orderMeta) {
+        var oid = m.orderMeta.orderId || '';
+        var ord = oid ? state.groupOrders[oid] : null;
         var tblLabel = m.orderMeta.table ? ('Mesa ' + m.orderMeta.table) : 'Para todos';
+        var roundCount = ord ? Number(ord.roundCount || 0) : 0;
+        var grandTotal = 0;
+        var partSummary = [];
+        if (ord && ord.participants && typeof ord.participants === 'object') {
+          Object.keys(ord.participants).forEach(function (puid) {
+            var p = ord.participants[puid];
+            if (!p) return;
+            var pSub = Number(p.subtotal || 0);
+            grandTotal += pSub;
+            var pLabel = (prof && puid === prof.uid) ? 'Tú' : (p.username || p.displayName || 'Invitado');
+            var pState = pSub > 0 ? ('$' + pSub.toFixed(0)) : (p.status === 'viewing' ? 'viendo menú' : '$0');
+            partSummary.push(esc(pLabel) + ': ' + esc(pState));
+          });
+        }
+        var statusPill = ord && ord.status === 'closed'
+          ? 'CUENTA CERRADA'
+          : (roundCount > 0 ? ('ABIERTA · ' + roundCount + (roundCount === 1 ? ' ronda' : ' rondas')) : 'ORDEN GRUPAL EN VIVO');
+        var builderOpen = oid && state.roundBuilderOrderId === oid;
+        var builderHtml = '';
+        if (builderOpen) {
+          var draftTotal = 0;
+          var rowsHtml = getShareDishes().map(function (d) {
+            var qty = Number(state.roundDraftItems[d.id] || 0);
+            draftTotal += qty * Number(d.price || 0);
+            return '<div class="cg-round-row">' +
+              '<div><strong>' + esc(d.name) + '</strong><span>$' + Number(d.price || 0).toFixed(0) + '</span></div>' +
+              '<div class="cg-round-qty">' +
+                '<button type="button" onclick="CrowedGroups.adjustRoundDraft(\'' + esc(d.id) + '\', -1)">−</button>' +
+                '<span>' + qty + '</span>' +
+                '<button type="button" onclick="CrowedGroups.adjustRoundDraft(\'' + esc(d.id) + '\', 1)">+</button>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+          builderHtml =
+            '<div class="cg-round-builder">' +
+              '<span class="cg-rich-kicker">TU RONDA #' + (roundCount + 1) + '</span>' +
+              rowsHtml +
+              '<button type="button" class="cg-primary-btn" onclick="CrowedGroups.submitQuickRound(\'' + esc(oid) + '\')">Enviar ronda' + (draftTotal > 0 ? ' ($' + draftTotal.toFixed(0) + ')' : '') + '</button>' +
+            '</div>';
+        }
+
         innerHtml =
           '<div class="cg-rich-card is-order">' +
-            '<span class="cg-rich-kicker">ORDEN GRUPAL EN VIVO</span>' +
-            '<strong>' + esc(m.orderMeta.place || 'Escandón') + ' · ' + esc(tblLabel) + '</strong>' +
-            '<span class="cg-rich-sub">Toca para abrir el menú y agregar tus platillos.</span>' +
+            '<span class="cg-rich-kicker">' + esc(statusPill) + '</span>' +
+            '<strong>' + esc(m.orderMeta.place || 'Escandón') + ' · ' + esc(tblLabel) + (grandTotal > 0 ? ' · $' + grandTotal.toFixed(0) : '') + '</strong>' +
+            (partSummary.length
+              ? '<span class="cg-order-summary-bar">' + partSummary.join(' · ') + '</span>'
+              : '<span class="cg-rich-sub">Toca para abrir el menú o pedir tu ronda aquí mismo.</span>') +
             '<div class="cg-rich-actions">' +
-              '<button type="button" class="cg-rich-cta" onclick="CrowedGroups.openVenueFromChat(\'' + esc(m.orderMeta.slug || 'escandon') + '\', \'\', \'' + esc(m.orderMeta.table || '') + '\')">Unirse a la orden →</button>' +
+              (oid && (!ord || ord.status === 'open')
+                ? '<button type="button" class="cg-rich-cta" onclick="CrowedGroups.openRoundBuilder(\'' + esc(oid) + '\')">' + (builderOpen ? 'Cerrar ronda' : '+ Pedir mi ronda') + '</button>'
+                : '') +
+              '<button type="button" class="cg-rich-cta is-subtle" onclick="CrowedGroups.openVenueFromChat(\'' + esc(m.orderMeta.slug || 'escandon') + '\', \'\', \'' + esc(m.orderMeta.table || '') + '\')">Ver menú →</button>' +
             '</div>' +
+            builderHtml +
           '</div>';
       } else {
         innerHtml = '<p>' + esc(m.text) + '</p>';
@@ -1011,6 +1294,12 @@
     shareVenueToChat: shareVenueToChat,
     shareDishToChat: shareDishToChat,
     launchGroupOrderInChat: launchGroupOrderInChat,
+    openShareMenuPicker: openShareMenuPicker,
+    closeShareMenuPicker: closeShareMenuPicker,
+    shareMenuToGroup: shareMenuToGroup,
+    openRoundBuilder: openRoundBuilder,
+    adjustRoundDraft: adjustRoundDraft,
+    submitQuickRound: submitQuickRound,
     toggleMessageVote: toggleMessageVote,
     openVenueFromChat: openVenueFromChat,
     toggleAddMemberPanel: toggleAddMemberPanel,
