@@ -91,7 +91,7 @@
 
     return {
       apiKey: String(saved.apiKey || base.apiKey || '').trim(),
-      authDomain: String(saved.authDomain || base.authDomain || 'crowedapp.firebaseapp.com').trim(),
+      authDomain: String(saved.authDomain || base.authDomain || 'crowed.app').trim(),
       databaseURL: dbUrl,
       projectId: String(saved.projectId || base.projectId || 'crowedapp').trim(),
       appId: String(saved.appId || base.appId || '').trim()
