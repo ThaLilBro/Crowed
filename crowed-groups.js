@@ -59,6 +59,7 @@
     activeOrderId: '', // id of group order when user is browsing menu or adding a round
     roundBuilderOrderId: '', // id of group order with inline quick-round picker open
     roundDraftItems: {}, // { dishId: qty }
+    payPanelOrderId: '', // id of group order with payment panel open
     groupOrders: {} // { [orderId]: orderObj }
   };
 
@@ -1007,6 +1008,152 @@
     }
   }
 
+  function closeGroupAccount(orderId) {
+    var prof = getCurrentProfile();
+    var ord = state.groupOrders[orderId];
+    if (!prof || !ord || ord.status !== 'open') return;
+    if (ord.hostUid !== prof.uid) {
+      if (typeof showToast === 'function') showToast('Solo el anfitrión puede cerrar la cuenta');
+      return;
+    }
+    var hasPending = ord.rounds && Object.keys(ord.rounds).some(function (k) {
+      return ord.rounds[k] && ord.rounds[k].status === 'pending_approval';
+    });
+    if (hasPending) {
+      if (typeof showToast === 'function') showToast('Aprueba o rechaza las rondas pendientes antes de cerrar');
+      return;
+    }
+    ord.status = 'closed';
+    ord.splitMode = ord.splitMode || (ord.familyMode ? 'host' : 'individual');
+    ord.tipPct = typeof ord.tipPct === 'number' ? ord.tipPct : 10;
+    ord.paidBy = ord.paidBy && typeof ord.paidBy === 'object' ? ord.paidBy : {};
+    ord.updatedAt = Date.now();
+    state.roundBuilderOrderId = '';
+    rtdbPut('/crowed_group_orders/' + encodeURIComponent(orderId), ord);
+    updateFeedOnly(true);
+    pushStructuredMessage({
+      type: 'text',
+      text: 'Cuenta cerrada por ' + (prof.username || prof.displayName) + '. Ya no se aceptan nuevas rondas — listos para pagar.'
+    });
+  }
+
+  function reopenGroupAccount(orderId) {
+    var prof = getCurrentProfile();
+    var ord = state.groupOrders[orderId];
+    if (!prof || !ord || ord.hostUid !== prof.uid || ord.status !== 'closed') return;
+    ord.status = 'open';
+    ord.updatedAt = Date.now();
+    state.payPanelOrderId = '';
+    rtdbPut('/crowed_group_orders/' + encodeURIComponent(orderId), ord);
+    updateFeedOnly(false);
+    pushStructuredMessage({
+      type: 'text',
+      text: 'Cuenta reabierta por ' + (prof.username || prof.displayName) + '. Pueden agregar otra ronda.'
+    });
+  }
+
+  function togglePayPanel(orderId) {
+    if (!orderId) return;
+    state.payPanelOrderId = state.payPanelOrderId === orderId ? '' : orderId;
+    updateFeedOnly(true);
+  }
+
+  function setOrderSplitMode(orderId, mode) {
+    var prof = getCurrentProfile();
+    var ord = state.groupOrders[orderId];
+    if (!prof || !ord || ord.hostUid !== prof.uid) return;
+    if (['individual', 'equal', 'host'].indexOf(mode) === -1) return;
+    ord.splitMode = mode;
+    ord.updatedAt = Date.now();
+    rtdbPut('/crowed_group_orders/' + encodeURIComponent(orderId) + '/splitMode', mode);
+    updateFeedOnly(false);
+  }
+
+  function setOrderTipPct(orderId, pct) {
+    var ord = state.groupOrders[orderId];
+    if (!ord) return;
+    ord.tipPct = Math.max(0, Math.min(30, Number(pct) || 0));
+    ord.updatedAt = Date.now();
+    rtdbPut('/crowed_group_orders/' + encodeURIComponent(orderId) + '/tipPct', ord.tipPct);
+    updateFeedOnly(false);
+  }
+
+  function payMyShare(orderId) {
+    var prof = getCurrentProfile();
+    var ord = state.groupOrders[orderId];
+    if (!prof || !ord || ord.status !== 'closed') return;
+    ord.paidBy = ord.paidBy && typeof ord.paidBy === 'object' ? ord.paidBy : {};
+    var parts = ord.participants && typeof ord.participants === 'object' ? Object.keys(ord.participants) : [];
+    var grandTotal = 0;
+    parts.forEach(function (k) { grandTotal += Number((ord.participants[k] && ord.participants[k].subtotal) || 0); });
+    var tipPct = Number(ord.tipPct || 0) / 100;
+    var mode = ord.splitMode || (ord.familyMode ? 'host' : 'individual');
+
+    var myAmount = 0;
+    if (mode === 'host') {
+      myAmount = grandTotal * (1 + tipPct);
+      parts.forEach(function (k) { ord.paidBy[k] = { paid: true, amount: 0, by: prof.username || prof.displayName, ts: Date.now() }; });
+      ord.paidBy[prof.uid] = { paid: true, amount: myAmount, by: prof.username || prof.displayName, ts: Date.now() };
+      ord.status = 'paid';
+    } else if (mode === 'equal') {
+      var n = Math.max(1, parts.length);
+      myAmount = (grandTotal / n) + ((grandTotal * tipPct) / n);
+      ord.paidBy[prof.uid] = { paid: true, amount: myAmount, by: prof.username || prof.displayName, ts: Date.now() };
+    } else {
+      var mySub = Number((ord.participants && ord.participants[prof.uid] && ord.participants[prof.uid].subtotal) || 0);
+      myAmount = mySub + (mySub * tipPct);
+      ord.paidBy[prof.uid] = { paid: true, amount: myAmount, by: prof.username || prof.displayName, ts: Date.now() };
+    }
+
+    var allPaid = parts.length > 0 && parts.every(function (k) {
+      var sub = Number((ord.participants[k] && ord.participants[k].subtotal) || 0);
+      if (mode === 'individual' && sub <= 0) return true;
+      return ord.paidBy[k] && ord.paidBy[k].paid;
+    });
+    if (allPaid) ord.status = 'paid';
+    ord.updatedAt = Date.now();
+    rtdbPut('/crowed_group_orders/' + encodeURIComponent(orderId), ord);
+    updateFeedOnly(true);
+    pushStructuredMessage({
+      type: 'text',
+      text: (ord.status === 'paid' ? 'Cuenta pagada en su totalidad. ' : '') +
+        (prof.username || prof.displayName) + ' pagó $' + myAmount.toFixed(0) + ' (propina ' + Number(ord.tipPct || 0) + '% incluida).'
+    });
+    if (typeof showToast === 'function') showToast('Pago registrado · $' + myAmount.toFixed(0));
+  }
+
+  function payRemainingBalance(orderId) {
+    var prof = getCurrentProfile();
+    var ord = state.groupOrders[orderId];
+    if (!prof || !ord || ord.hostUid !== prof.uid || ord.status !== 'closed') return;
+    ord.paidBy = ord.paidBy && typeof ord.paidBy === 'object' ? ord.paidBy : {};
+    var parts = ord.participants && typeof ord.participants === 'object' ? Object.keys(ord.participants) : [];
+    var grandTotal = 0;
+    parts.forEach(function (k) { grandTotal += Number((ord.participants[k] && ord.participants[k].subtotal) || 0); });
+    var tipPct = Number(ord.tipPct || 0) / 100;
+    var mode = ord.splitMode || 'individual';
+    var n = Math.max(1, parts.length);
+    var covered = 0;
+    parts.forEach(function (k) {
+      if (ord.paidBy[k] && ord.paidBy[k].paid) return;
+      var share = mode === 'equal'
+        ? ((grandTotal / n) + ((grandTotal * tipPct) / n))
+        : (Number((ord.participants[k] && ord.participants[k].subtotal) || 0) * (1 + tipPct));
+      covered += share;
+      ord.paidBy[k] = { paid: true, amount: share, by: prof.username || prof.displayName, ts: Date.now() };
+    });
+    ord.status = 'paid';
+    ord.updatedAt = Date.now();
+    state.payPanelOrderId = '';
+    rtdbPut('/crowed_group_orders/' + encodeURIComponent(orderId), ord);
+    updateFeedOnly(true);
+    pushStructuredMessage({
+      type: 'text',
+      text: (prof.username || prof.displayName) + ' pagó el resto ($' + covered.toFixed(0) + '). Cuenta saldada.'
+    });
+    if (typeof showToast === 'function') showToast('Resto pagado · Cuenta liquidada');
+  }
+
   function toggleMessageVote(msgId) {
     var prof = getCurrentProfile();
     if (!prof || !prof.uid || !state.activeGroupId) return;
@@ -1142,9 +1289,11 @@
             partSummary.push(esc(pLabel) + ': ' + esc(pState));
           });
         }
-        var statusPill = ord && ord.status === 'closed'
-          ? 'CUENTA CERRADA'
-          : (roundCount > 0 ? ('ABIERTA · ' + roundCount + (roundCount === 1 ? ' ronda' : ' rondas')) : 'ORDEN GRUPAL EN VIVO');
+        var statusPill = ord && ord.status === 'paid'
+          ? 'CUENTA PAGADA'
+          : (ord && ord.status === 'closed'
+              ? 'CUENTA CERRADA'
+              : (roundCount > 0 ? ('ABIERTA · ' + roundCount + (roundCount === 1 ? ' ronda' : ' rondas')) : 'ORDEN GRUPAL EN VIVO'));
         var isHost = Boolean(ord && prof && ord.hostUid === prof.uid);
         var familyControlsHtml = '';
         if (ord && ord.status === 'open' && (isHost || ord.familyMode || Number(ord.perPersonLimit || 0) > 0)) {
@@ -1211,6 +1360,90 @@
             '</div>';
         }
 
+        var payPanelHtml = '';
+        if (ord && ord.status === 'closed' && state.payPanelOrderId === oid) {
+          var splitMode = ord.splitMode || (ord.familyMode ? 'host' : 'individual');
+          var tipPctNum = typeof ord.tipPct === 'number' ? ord.tipPct : 10;
+          var tipFactor = tipPctNum / 100;
+          var partKeys = ord.participants && typeof ord.participants === 'object' ? Object.keys(ord.participants) : [];
+          var pCount = Math.max(1, partKeys.length);
+          var tipTotal = grandTotal * tipFactor;
+          var equalSub = grandTotal / pCount;
+          var equalTip = tipTotal / pCount;
+          var equalFinal = equalSub + equalTip;
+          var paidMap = ord.paidBy && typeof ord.paidBy === 'object' ? ord.paidBy : {};
+          var mySubVal = (prof && ord.participants && ord.participants[prof.uid]) ? Number(ord.participants[prof.uid].subtotal || 0) : 0;
+          var myTipVal = mySubVal * tipFactor;
+          var myFinalInd = mySubVal + myTipVal;
+          var myAlreadyPaid = Boolean(prof && paidMap[prof.uid] && paidMap[prof.uid].paid);
+          var unpaidCount = partKeys.filter(function (k) {
+            if (paidMap[k] && paidMap[k].paid) return false;
+            if (splitMode === 'individual' && Number((ord.participants[k] && ord.participants[k].subtotal) || 0) <= 0) return false;
+            return true;
+          }).length;
+
+          var breakdownHtml = '';
+          if (splitMode === 'equal') {
+            breakdownHtml =
+              '<div class="cg-pay-break">' +
+                '<div><span>Tu consumo (' + pCount + ' personas)</span><strong>$' + equalSub.toFixed(2) + '</strong></div>' +
+                '<div><span>Tu propina (' + tipPctNum + '% de $' + grandTotal.toFixed(0) + ' ÷ ' + pCount + ')</span><strong>$' + equalTip.toFixed(2) + '</strong></div>' +
+                '<div class="is-total"><span>Total a pagar c/u</span><strong>$' + equalFinal.toFixed(2) + '</strong></div>' +
+              '</div>';
+          } else if (splitMode === 'host') {
+            breakdownHtml =
+              '<div class="cg-pay-break">' +
+                '<div><span>Consumo total</span><strong>$' + grandTotal.toFixed(2) + '</strong></div>' +
+                '<div><span>Propina (' + tipPctNum + '%)</span><strong>$' + tipTotal.toFixed(2) + '</strong></div>' +
+                '<div class="is-total"><span>Total anfitrión</span><strong>$' + (grandTotal + tipTotal).toFixed(2) + '</strong></div>' +
+              '</div>';
+          } else {
+            breakdownHtml =
+              '<div class="cg-pay-break">' +
+                '<div><span>Tu consumo</span><strong>$' + mySubVal.toFixed(2) + '</strong></div>' +
+                '<div><span>Tu propina (' + tipPctNum + '%)</span><strong>$' + myTipVal.toFixed(2) + '</strong></div>' +
+                '<div class="is-total"><span>Tu total</span><strong>$' + myFinalInd.toFixed(2) + '</strong></div>' +
+              '</div>';
+          }
+
+          var statusRowsHtml = partKeys.map(function (k) {
+            var p = ord.participants[k] || {};
+            var isPaid = Boolean(paidMap[k] && paidMap[k].paid);
+            var pName = (prof && k === prof.uid) ? 'Tú' : (p.username || p.displayName || 'Invitado');
+            return '<div class="cg-pay-member">' +
+              '<span>' + esc(pName) + '</span>' +
+              '<span class="cg-pay-pill' + (isPaid ? ' is-paid' : '') + '">' + (isPaid ? 'Pagado' : 'Pendiente') + '</span>' +
+            '</div>';
+          }).join('');
+
+          payPanelHtml =
+            '<div class="cg-pay-panel">' +
+              (isHost
+                ? '<div class="cg-split-tabs">' +
+                    '<button type="button" class="cg-share-tab' + (splitMode === 'individual' ? ' active' : '') + '" onclick="CrowedGroups.setOrderSplitMode(\'' + esc(oid) + '\', \'individual\')">Cada quien</button>' +
+                    '<button type="button" class="cg-share-tab' + (splitMode === 'equal' ? ' active' : '') + '" onclick="CrowedGroups.setOrderSplitMode(\'' + esc(oid) + '\', \'equal\')">Dividido</button>' +
+                    '<button type="button" class="cg-share-tab' + (splitMode === 'host' ? ' active' : '') + '" onclick="CrowedGroups.setOrderSplitMode(\'' + esc(oid) + '\', \'host\')">Pago todo</button>' +
+                  '</div>'
+                : '') +
+              '<div class="cg-tip-row">' +
+                '<span>Propina:</span>' +
+                [0, 10, 15, 20].map(function (pct) {
+                  return '<button type="button" class="cg-tip-chip' + (tipPctNum === pct ? ' active' : '') + '" onclick="CrowedGroups.setOrderTipPct(\'' + esc(oid) + '\', ' + pct + ')">' + pct + '%</button>';
+                }).join('') +
+              '</div>' +
+              breakdownHtml +
+              '<div class="cg-pay-members">' + statusRowsHtml + '</div>' +
+              '<div class="cg-pay-actions">' +
+                (!myAlreadyPaid && (splitMode !== 'host' || isHost)
+                  ? '<button type="button" class="cg-primary-btn" onclick="CrowedGroups.payMyShare(\'' + esc(oid) + '\')">Confirmar pago</button>'
+                  : '') +
+                (isHost && unpaidCount > 0 && splitMode !== 'host'
+                  ? '<button type="button" class="cg-rich-cta is-subtle" onclick="CrowedGroups.payRemainingBalance(\'' + esc(oid) + '\')">Pagar el resto</button>'
+                  : '') +
+              '</div>' +
+            '</div>';
+        }
+
         innerHtml =
           '<div class="cg-rich-card is-order">' +
             '<span class="cg-rich-kicker">' + esc(statusPill) + '</span>' +
@@ -1224,9 +1457,19 @@
               (oid && (!ord || ord.status === 'open')
                 ? '<button type="button" class="cg-rich-cta" onclick="CrowedGroups.openRoundBuilder(\'' + esc(oid) + '\')">' + (builderOpen ? 'Cerrar ronda' : '+ Pedir mi ronda') + '</button>'
                 : '') +
-              '<button type="button" class="cg-rich-cta is-subtle" onclick="CrowedGroups.openVenueFromChat(\'' + esc(m.orderMeta.slug || 'escandon') + '\', \'\', \'' + esc(m.orderMeta.table || '') + '\')">Ver menú →</button>' +
+              (oid && ord && ord.status === 'open' && isHost && grandTotal > 0
+                ? '<button type="button" class="cg-rich-cta is-close-acct" onclick="CrowedGroups.closeGroupAccount(\'' + esc(oid) + '\')">Cerrar cuenta</button>'
+                : '') +
+              (oid && ord && ord.status === 'closed'
+                ? '<button type="button" class="cg-rich-cta is-pay-now" onclick="CrowedGroups.togglePayPanel(\'' + esc(oid) + '\')">' + (state.payPanelOrderId === oid ? 'Ocultar pago' : 'Pagar') + '</button>' +
+                  (isHost ? '<button type="button" class="cg-rich-cta is-subtle" onclick="CrowedGroups.reopenGroupAccount(\'' + esc(oid) + '\')">Reabrir</button>' : '')
+                : '') +
+              (oid && (!ord || ord.status === 'open')
+                ? '<button type="button" class="cg-rich-cta is-subtle" onclick="CrowedGroups.openVenueFromChat(\'' + esc(m.orderMeta.slug || 'escandon') + '\', \'\', \'' + esc(m.orderMeta.table || '') + '\')">Ver menú →</button>'
+                : '') +
             '</div>' +
             builderHtml +
+            payPanelHtml +
           '</div>';
       } else {
         innerHtml = '<p>' + esc(m.text) + '</p>';
@@ -1438,6 +1681,13 @@
     toggleFamilyMode: toggleFamilyMode,
     setOrderPersonLimit: setOrderPersonLimit,
     decidePendingRound: decidePendingRound,
+    closeGroupAccount: closeGroupAccount,
+    reopenGroupAccount: reopenGroupAccount,
+    togglePayPanel: togglePayPanel,
+    setOrderSplitMode: setOrderSplitMode,
+    setOrderTipPct: setOrderTipPct,
+    payMyShare: payMyShare,
+    payRemainingBalance: payRemainingBalance,
     toggleMessageVote: toggleMessageVote,
     openVenueFromChat: openVenueFromChat,
     toggleAddMemberPanel: toggleAddMemberPanel,
