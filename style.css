@@ -17745,6 +17745,114 @@ body.crowed-admin-open {
   color: #fecaca;
 }
 
+/* Fase D: Cerrar cuenta, Pagar, propina y estado por integrante */
+.cg-rich-cta.is-close-acct {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.cg-rich-cta.is-pay-now {
+  background: #22c55e;
+  color: #052e16;
+  font-weight: 800;
+}
+
+.cg-pay-panel {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cg-split-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.cg-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.cg-tip-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4f4f6;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cg-tip-chip.active {
+  background: #ffffff;
+  color: #090a0d;
+  border-color: #ffffff;
+}
+
+.cg-pay-break {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.cg-pay-break > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cg-pay-break > div.is-total {
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  color: #4ade80;
+}
+
+.cg-pay-members {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cg-pay-member {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+
+.cg-pay-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(245, 158, 11, 0.18);
+  color: #fde68a;
+}
+
+.cg-pay-pill.is-paid {
+  background: rgba(34, 197, 94, 0.22);
+  color: #86efac;
+}
+
+.cg-pay-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* Accesibilidad: respetar prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
