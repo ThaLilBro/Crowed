@@ -17448,6 +17448,66 @@ body.crowed-admin-open {
   color: #ffffff;
 }
 
+/* Fase A: Pulido estético y estado en vivo de grupos */
+.cg-head-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cg-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cg-live-dot.is-live {
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+}
+
+.cg-msg-row {
+  animation: cgMsgPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes cgMsgPop {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.cg-msg-row.is-pending .cg-msg-bubble {
+  opacity: 0.72;
+}
+
+.cg-msg-row.is-me .cg-msg-bubble {
+  border-radius: 18px 18px 5px 18px;
+}
+
+.cg-msg-row.is-other .cg-msg-bubble {
+  border-radius: 18px 18px 18px 5px;
+}
+
+.cg-chat-head {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.cg-chat-form {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.cg-card {
+  transition: transform 0.14s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.cg-card:active {
+  transform: scale(0.988);
+}
+
 /* Accesibilidad: respetar prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
