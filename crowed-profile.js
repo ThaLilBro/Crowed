@@ -175,7 +175,8 @@
     frame: 'classic',
     banner: 'escandon',
     avatarMode: 'crow',
-    isPublic: true
+    isPublic: true,
+    venueFilter: 'all'
   };
 
   var isProfileOpen = false;
@@ -419,6 +420,58 @@
               '<span>Cocinas</span>' +
             '</div>' +
           '</div>' +
+
+          '<div class="cp-quick-passport-row">' +
+            '<button type="button" class="cp-passport-cta" onclick="if(typeof openCrowedPassportModal===\'function\'){closeClientProfileDemo();openCrowedPassportModal(\'cover\');}">' +
+              '<span>Crowed Passport · <strong>' + esc(prof.passportCode || 'CRW-000000') + '</strong></span>' +
+              '<span class="cp-pp-arrow">Ver sellos →</span>' +
+            '</button>' +
+          '</div>' +
+
+          '<div class="cp-venue-filters" role="group" aria-label="Tus restaurantes">' +
+            [
+              { id: 'all', label: 'Todos' },
+              { id: 'live', label: 'Activos' },
+              { id: 'saved', label: 'Por probar' },
+              { id: 'following', label: 'Siguiendo' },
+              { id: 'favorites', label: 'Favoritos' }
+            ].map(function (c) {
+              var active = previewState.venueFilter === c.id;
+              return '<button type="button" class="cp-vfilter-chip' + (active ? ' active' : '') + '" onclick="window.setProfileVenueFilter(\'' + c.id + '\')">' + esc(c.label) + '</button>';
+            }).join('') +
+          '</div>' +
+          (function () {
+            var vf = previewState.venueFilter || 'all';
+            var saved = (window.CrowedDiscover && typeof window.CrowedDiscover.getSavedSlugs === 'function')
+              ? window.CrowedDiscover.getSavedSlugs() : [];
+            var fol = (window.CrowedDiscover && typeof window.CrowedDiscover.getFollowedSlugs === 'function')
+              ? window.CrowedDiscover.getFollowedSlugs() : [];
+            var allV = [
+              { slug: 'escandon', name: 'Escandón', sub: 'Tacos y Hot Dogs · En vivo', live: true, fav: false },
+              { slug: 'tacos-rey', name: 'Tacos Rey', sub: 'Roma Norte · Pronto', live: false, fav: false },
+              { slug: 'cafe-onda', name: 'Café Onda', sub: 'Col. Juárez · Pronto', live: false, fav: false }
+            ];
+            var shown = allV.filter(function (v) {
+              if (vf === 'live') return v.live;
+              if (vf === 'saved') return saved.indexOf(v.slug) !== -1;
+              if (vf === 'following') return fol.indexOf(v.slug) !== -1;
+              if (vf === 'favorites') return v.fav;
+              return true;
+            });
+            if (!shown.length) {
+              return '<div class="cp-vfilter-empty">Sin lugares en esta categoría todavía. Explora <strong>Discover</strong> para guardar tus favoritos.</div>';
+            }
+            return '<div class="cp-vfilter-list">' +
+              shown.map(function (v) {
+                var clk = v.live
+                  ? 'closeClientProfileDemo();if(typeof openRestaurantFromHub===\'function\')openRestaurantFromHub(\'' + esc(v.slug) + '\');'
+                  : 'if(typeof showToast===\'function\')showToast(\'' + esc(v.name) + ' llega pronto a Crowed\');';
+                return '<button type="button" class="cp-vfilter-item" onclick="' + clk + '">' +
+                  '<strong>' + esc(v.name) + '</strong><span>' + esc(v.sub) + '</span>' +
+                '</button>';
+              }).join('') +
+            '</div>';
+          })() +
         '</div>' +
 
         '<div class="cp-body">' +
@@ -746,6 +799,11 @@
     if (typeof showToast === 'function') {
       showToast(msgs[kind] || 'Crowed');
     }
+  };
+
+  window.setProfileVenueFilter = function (filterId) {
+    previewState.venueFilter = filterId || 'all';
+    renderProfileSheetContent();
   };
 
   window.refreshCrowedProfileUI = function () {
