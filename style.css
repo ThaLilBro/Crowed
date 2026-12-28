@@ -17853,6 +17853,97 @@ body.crowed-admin-open {
   flex-wrap: wrap;
 }
 
+/* Fase 3: Passport y barra de filtros dentro de Perfil */
+.cp-quick-passport-row {
+  margin-top: 12px;
+}
+
+.cp-passport-cta {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4f4f6;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cp-pp-arrow {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fb923c;
+}
+
+.cp-venue-filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px 0 8px;
+  scrollbar-width: none;
+}
+
+.cp-venue-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.cp-vfilter-chip {
+  flex: 0 0 auto;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(244, 244, 246, 0.8);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cp-vfilter-chip.active {
+  background: #ffffff;
+  color: #090a0d;
+  border-color: #ffffff;
+}
+
+.cp-vfilter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cp-vfilter-item {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f4f4f6;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cp-vfilter-item span {
+  font-size: 11.5px;
+  color: rgba(244, 244, 246, 0.56);
+}
+
+.cp-vfilter-empty {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12.5px;
+  color: rgba(244, 244, 246, 0.6);
+  margin-bottom: 12px;
+}
+
 /* Accesibilidad: respetar prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
