@@ -16934,6 +16934,29 @@ body.crowed-admin-open {
   }
 }
 
+/* Header Crowed ópticamente centrado (logo + texto como un solo bloque) */
+.chub-topbar.chub-topbar-centered {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 44px;
+}
+
+.chub-brand-left.chub-brand-centered {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.chub-hero.chub-hero-clean {
+  padding-bottom: 14px;
+}
+
 /* Accesibilidad: respetar prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
