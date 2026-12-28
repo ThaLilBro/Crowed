@@ -13,7 +13,9 @@
     user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
     settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
-    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+    arrowLeft: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
+    camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>'
   };
 
   var ALLERGY_OPTIONS = [
@@ -41,8 +43,26 @@
       name: '',
       username: '',
       email: ''
+    },
+    wizard: {
+      active: false,
+      step: 'welcome', // 'welcome' | 'login' | 'reset' | 'signup-method' | 'signup-email' | 'signup-name' | 'signup-username' | 'signup-photo' | 'signup-done'
+      email: '',
+      pass: '',
+      name: '',
+      username: '',
+      photoURL: '',
+      bio: '',
+      fromGoogleNew: false,
+      usernameStatus: 'idle', // 'idle' | 'checking' | 'ok' | 'taken' | 'invalid'
+      usernameMsg: '',
+      error: '',
+      notice: '',
+      busy: false
     }
   };
+
+  var usernameCheckTimer = null;
 
   var closeTimer = null;
 
@@ -461,6 +481,20 @@
           });
           authState.profile = created;
           saveCloudProfile(created, '').then(function () {
+            if (providerId.indexOf('google') !== -1 && (typeof window.currentView === 'undefined' || window.currentView === 'hub')) {
+              authState.wizard.active = true;
+              authState.wizard.step = 'signup-name';
+              authState.wizard.fromGoogleNew = true;
+              authState.wizard.name = created.displayName || '';
+              authState.wizard.username = String(created.username || '').replace(/^@/, '');
+              authState.wizard.photoURL = created.photoURL || '';
+              authState.wizard.bio = created.bio || '';
+              authState.wizard.error = '';
+              authState.wizard.notice = '';
+              authState.wizard.busy = false;
+              notifyProfileUpdated();
+              return;
+            }
             notifyProfileUpdated();
             if (providerId.indexOf('google') !== -1) {
               authState.needsHandleOnboarding = true;
@@ -1255,6 +1289,671 @@
     renderModalContent();
   }
 
+  function refreshOnboardingHost() {
+    if (window.CrowedHub && typeof window.CrowedHub.render === 'function') {
+      window.CrowedHub.render();
+    }
+  }
+
+  function isOnboardingActive() {
+    return Boolean(authState.wizard.active);
+  }
+
+  function shouldShowOnboardingGate() {
+    return !authState.profile || Boolean(authState.wizard.active);
+  }
+
+  function wizardGo(step) {
+    authState.wizard.error = '';
+    authState.wizard.notice = '';
+    authState.wizard.busy = false;
+    authState.wizard.step = step;
+    if (step !== 'welcome') {
+      authState.wizard.active = true;
+    } else if (!authState.profile) {
+      authState.wizard.active = false;
+    }
+    refreshOnboardingHost();
+    setTimeout(function () {
+      var focusId = null;
+      if (step === 'login') focusId = 'ob-login-email';
+      else if (step === 'reset') focusId = 'ob-reset-email';
+      else if (step === 'signup-email') focusId = 'ob-reg-email';
+      else if (step === 'signup-name') focusId = 'ob-reg-name';
+      else if (step === 'signup-username') focusId = 'ob-reg-username';
+      else if (step === 'signup-photo') focusId = 'ob-reg-bio';
+      if (focusId) {
+        var el = document.getElementById(focusId);
+        if (el) el.focus();
+      }
+    }, 60);
+  }
+
+  function wizardGoogleSignIn(isSignupFlow) {
+    if (!isFirebaseConfigured()) {
+      openModal('firebase_setup');
+      return;
+    }
+    var auth = ensureFirebaseInitialized();
+    if (!auth) {
+      authState.wizard.error = 'No se pudo cargar Firebase Auth. Recarga la página.';
+      refreshOnboardingHost();
+      return;
+    }
+    authState.wizard.active = Boolean(isSignupFlow);
+    authState.wizard.busy = true;
+    authState.wizard.error = '';
+    authState.wizard.notice = '';
+    refreshOnboardingHost();
+
+    var provider = new window.firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+
+    auth.signInWithPopup(provider)
+      .then(function () {
+        authState.wizard.busy = false;
+        refreshOnboardingHost();
+      })
+      .catch(function (err) {
+        if (err && err.code === 'auth/popup-blocked') {
+          auth.signInWithRedirect(provider).catch(function (err2) {
+            authState.wizard.busy = false;
+            authState.wizard.error = translateAuthError(err2);
+            refreshOnboardingHost();
+          });
+          return;
+        }
+        authState.wizard.busy = false;
+        authState.wizard.error = translateAuthError(err);
+        refreshOnboardingHost();
+      });
+  }
+
+  function wizardSubmitLogin() {
+    var emailEl = document.getElementById('ob-login-email');
+    var passEl = document.getElementById('ob-login-pass');
+    var email = emailEl ? emailEl.value.trim() : '';
+    var pass = passEl ? passEl.value : '';
+    authState.wizard.email = email;
+    if (!email || !pass) {
+      authState.wizard.error = 'Escribe tu correo y contraseña.';
+      refreshOnboardingHost();
+      return;
+    }
+    if (!isFirebaseConfigured()) {
+      openModal('firebase_setup');
+      return;
+    }
+    var auth = ensureFirebaseInitialized();
+    if (!auth) {
+      authState.wizard.error = 'No se pudo inicializar Firebase Auth.';
+      refreshOnboardingHost();
+      return;
+    }
+    authState.wizard.busy = true;
+    authState.wizard.error = '';
+    refreshOnboardingHost();
+
+    auth.signInWithEmailAndPassword(email, pass)
+      .then(function () {
+        authState.wizard.busy = false;
+        authState.wizard.active = false;
+        authState.wizard.step = 'welcome';
+        if (typeof showToast === 'function') showToast('Bienvenido de vuelta a Crowed');
+        refreshOnboardingHost();
+      })
+      .catch(function (err) {
+        authState.wizard.busy = false;
+        authState.wizard.error = translateAuthError(err);
+        refreshOnboardingHost();
+      });
+  }
+
+  function wizardSubmitReset() {
+    var emailEl = document.getElementById('ob-reset-email');
+    var email = emailEl ? emailEl.value.trim() : '';
+    authState.wizard.email = email;
+    if (!email) {
+      authState.wizard.error = 'Escribe tu correo para enviarte el enlace.';
+      refreshOnboardingHost();
+      return;
+    }
+    if (!isFirebaseConfigured()) {
+      openModal('firebase_setup');
+      return;
+    }
+    var auth = ensureFirebaseInitialized();
+    if (!auth) {
+      authState.wizard.error = 'No se pudo inicializar Firebase Auth.';
+      refreshOnboardingHost();
+      return;
+    }
+    authState.wizard.busy = true;
+    authState.wizard.error = '';
+    authState.wizard.notice = '';
+    refreshOnboardingHost();
+
+    auth.sendPasswordResetEmail(email)
+      .then(function () {
+        authState.wizard.busy = false;
+        authState.wizard.notice = 'Te enviamos un enlace a tu correo para restablecer tu contraseña.';
+        refreshOnboardingHost();
+      })
+      .catch(function (err) {
+        authState.wizard.busy = false;
+        authState.wizard.error = translateAuthError(err);
+        refreshOnboardingHost();
+      });
+  }
+
+  function wizardSubmitEmailStep() {
+    var emailEl = document.getElementById('ob-reg-email');
+    var passEl = document.getElementById('ob-reg-pass');
+    var email = emailEl ? emailEl.value.trim() : '';
+    var pass = passEl ? passEl.value : '';
+    authState.wizard.email = email;
+    authState.wizard.pass = pass;
+    if (!email || email.indexOf('@') === -1) {
+      authState.wizard.error = 'Escribe un correo electrónico válido.';
+      refreshOnboardingHost();
+      return;
+    }
+    if (pass.length < 6) {
+      authState.wizard.error = 'Tu contraseña debe tener al menos 6 caracteres.';
+      refreshOnboardingHost();
+      return;
+    }
+    authState.wizard.error = '';
+    authState.wizard.step = 'signup-name';
+    refreshOnboardingHost();
+  }
+
+  function wizardSubmitNameStep() {
+    var nameEl = document.getElementById('ob-reg-name');
+    var name = nameEl ? nameEl.value.trim() : '';
+    if (!name || name.length < 2) {
+      authState.wizard.error = 'Escribe tu nombre para continuar.';
+      refreshOnboardingHost();
+      return;
+    }
+    authState.wizard.name = name;
+    if (!authState.wizard.username) {
+      authState.wizard.username = normalizeUsername('', name).replace(/^@/, '');
+    }
+    authState.wizard.error = '';
+    authState.wizard.step = 'signup-username';
+    refreshOnboardingHost();
+    wizardCheckUsernameLive(authState.wizard.username);
+  }
+
+  function wizardCheckUsernameLive(rawVal) {
+    var cleaned = String(rawVal || '').toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9_]/g, '').slice(0, 20);
+    authState.wizard.username = cleaned;
+    if (usernameCheckTimer) clearTimeout(usernameCheckTimer);
+
+    if (!cleaned || cleaned.length < 3) {
+      authState.wizard.usernameStatus = cleaned ? 'invalid' : 'idle';
+      authState.wizard.usernameMsg = cleaned ? 'Mínimo 3 caracteres (letras, números o _).' : '';
+      updateWizardUsernameFeedback();
+      return;
+    }
+
+    authState.wizard.usernameStatus = 'checking';
+    authState.wizard.usernameMsg = 'Comprobando disponibilidad...';
+    updateWizardUsernameFeedback();
+
+    var currentUid = authState.profile ? authState.profile.uid : '';
+    usernameCheckTimer = setTimeout(function () {
+      checkUsernameAvailable('@' + cleaned, currentUid).then(function (res) {
+        if (authState.wizard.username !== cleaned) return;
+        if (res && res.ok) {
+          authState.wizard.usernameStatus = 'ok';
+          authState.wizard.usernameMsg = '@' + cleaned + ' está disponible.';
+        } else {
+          authState.wizard.usernameStatus = 'taken';
+          authState.wizard.usernameMsg = (res && res.reason) || 'Ese @username ya está en uso.';
+        }
+        updateWizardUsernameFeedback();
+      });
+    }, 280);
+  }
+
+  function updateWizardUsernameFeedback() {
+    var el = document.getElementById('ob-username-status');
+    var btn = document.getElementById('ob-username-next');
+    var w = authState.wizard;
+    if (el) {
+      el.className = 'cob-status' + (w.usernameStatus === 'ok' ? ' is-ok' : (w.usernameStatus === 'taken' || w.usernameStatus === 'invalid' ? ' is-err' : ''));
+      el.textContent = w.usernameMsg || '';
+    }
+    if (btn) {
+      btn.disabled = (w.usernameStatus === 'taken' || w.usernameStatus === 'invalid' || w.username.length < 3 || w.busy);
+    }
+  }
+
+  function wizardSubmitUsernameStep() {
+    var inp = document.getElementById('ob-reg-username');
+    var val = inp ? inp.value : authState.wizard.username;
+    var cleaned = String(val || '').toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9_]/g, '').slice(0, 20);
+    authState.wizard.username = cleaned;
+    if (cleaned.length < 3) {
+      authState.wizard.error = 'Elige un @username de al menos 3 caracteres.';
+      refreshOnboardingHost();
+      return;
+    }
+    authState.wizard.busy = true;
+    authState.wizard.error = '';
+    refreshOnboardingHost();
+
+    var currentUid = authState.profile ? authState.profile.uid : '';
+    checkUsernameAvailable('@' + cleaned, currentUid).then(function (res) {
+      authState.wizard.busy = false;
+      if (!res || !res.ok) {
+        authState.wizard.usernameStatus = 'taken';
+        authState.wizard.error = (res && res.reason) || 'Ese @username ya está en uso.';
+        refreshOnboardingHost();
+        return;
+      }
+      authState.wizard.step = 'signup-photo';
+      refreshOnboardingHost();
+    });
+  }
+
+  function wizardHandlePhotoUpload(inputEl) {
+    var file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) return;
+    authState.wizard.busy = true;
+    authState.wizard.error = '';
+    refreshOnboardingHost();
+    compressImageToDataUrl(file, 320, 320, 0.82)
+      .then(function (dataUrl) {
+        authState.wizard.busy = false;
+        authState.wizard.photoURL = dataUrl;
+        refreshOnboardingHost();
+      })
+      .catch(function (err) {
+        authState.wizard.busy = false;
+        authState.wizard.error = (err && err.message) || 'No se pudo procesar la foto.';
+        refreshOnboardingHost();
+      });
+  }
+
+  function wizardClearPhoto() {
+    authState.wizard.photoURL = '';
+    refreshOnboardingHost();
+  }
+
+  function wizardFinalizeAccount(skipPhoto) {
+    var bioEl = document.getElementById('ob-reg-bio');
+    if (bioEl && !skipPhoto) {
+      authState.wizard.bio = bioEl.value.trim();
+    }
+    var w = authState.wizard;
+    var finalName = w.name || 'Comensal Crowed';
+    var finalHandle = normalizeUsername(w.username, finalName);
+    var finalPhoto = skipPhoto ? '' : (w.photoURL || '');
+    var finalBio = skipPhoto ? '' : (w.bio || '');
+
+    // Si ya existe cuenta (flujo nuevo con Google), solo actualizamos su perfil
+    if (authState.profile && w.fromGoogleNew) {
+      w.busy = true;
+      w.error = '';
+      refreshOnboardingHost();
+      var prevHandle = authState.profile.username;
+      authState.profile.displayName = finalName;
+      authState.profile.username = finalHandle;
+      authState.profile.bio = finalBio;
+      if (finalPhoto) {
+        authState.profile.photoURL = finalPhoto;
+        authState.profile.avatarMode = 'photo';
+      }
+      saveCloudProfile(authState.profile, prevHandle).then(function () {
+        w.busy = false;
+        w.step = 'signup-done';
+        refreshOnboardingHost();
+      });
+      return;
+    }
+
+    // Flujo de registro por correo
+    if (!isFirebaseConfigured()) {
+      openModal('firebase_setup');
+      return;
+    }
+    var auth = ensureFirebaseInitialized();
+    if (!auth) {
+      w.error = 'No se pudo inicializar Firebase Auth.';
+      refreshOnboardingHost();
+      return;
+    }
+
+    w.busy = true;
+    w.error = '';
+    refreshOnboardingHost();
+
+    authState.pendingDraft = {
+      name: finalName,
+      username: finalHandle,
+      email: w.email
+    };
+
+    auth.createUserWithEmailAndPassword(w.email, w.pass)
+      .then(function (cred) {
+        var u = cred && cred.user;
+        var tasks = [];
+        if (u && typeof u.updateProfile === 'function') {
+          tasks.push(u.updateProfile({ displayName: finalName }).catch(function () {}));
+        }
+        if (u && typeof u.sendEmailVerification === 'function') {
+          tasks.push(u.sendEmailVerification().catch(function () {}));
+        }
+        return Promise.all(tasks).then(function () { return u; });
+      })
+      .then(function (u) {
+        return allocateSequentialPassportCode(u.uid).then(function (seqCode) {
+          var created = buildDefaultProfile({
+            uid: u.uid,
+            email: u.email || w.email,
+            authProvider: 'email',
+            displayName: finalName,
+            username: finalHandle,
+            passportCode: seqCode,
+            photoURL: finalPhoto
+          });
+          created.bio = finalBio;
+          authState.profile = created;
+          return saveCloudProfile(created, '');
+        });
+      })
+      .then(function () {
+        w.busy = false;
+        w.pass = '';
+        w.step = 'signup-done';
+        refreshOnboardingHost();
+      })
+      .catch(function (err) {
+        w.busy = false;
+        w.error = translateAuthError(err);
+        refreshOnboardingHost();
+      });
+  }
+
+  function wizardFinishEnter() {
+    authState.wizard.active = false;
+    authState.wizard.step = 'welcome';
+    authState.wizard.fromGoogleNew = false;
+    authState.wizard.error = '';
+    authState.wizard.notice = '';
+    authState.wizard.pass = '';
+    notifyProfileUpdated();
+    if (typeof showToast === 'function' && authState.profile) {
+      showToast('Bienvenido a Crowed, ' + (authState.profile.username || authState.profile.displayName));
+    }
+  }
+
+  function renderOnboardingHTML() {
+    var w = authState.wizard;
+    var step = w.step || 'welcome';
+    var errHtml = w.error ? '<div class="cob-alert is-err">' + esc(w.error) + '</div>' : '';
+    var okHtml = w.notice ? '<div class="cob-alert is-ok">' + esc(w.notice) + '</div>' : '';
+
+    var progressMap = {
+      'signup-method': 20,
+      'signup-email': 30,
+      'signup-name': 50,
+      'signup-username': 72,
+      'signup-photo': 90,
+      'signup-done': 100
+    };
+    var progressPct = progressMap[step] || 0;
+    var backMap = {
+      'login': 'welcome',
+      'reset': 'login',
+      'signup-method': 'welcome',
+      'signup-email': 'signup-method',
+      'signup-name': w.fromGoogleNew ? 'welcome' : 'signup-email',
+      'signup-username': 'signup-name',
+      'signup-photo': 'signup-username'
+    };
+    var backTarget = backMap[step] || '';
+
+    var topNavHtml = backTarget
+      ? '<div class="cob-topbar">' +
+          '<button type="button" class="cob-back" onclick="CrowedAuth.wizardGo(\'' + backTarget + '\')" aria-label="Volver">' + CA_SVG.arrowLeft + '</button>' +
+          (progressPct > 0
+            ? '<div class="cob-progress"><span style="width:' + progressPct + '%"></span></div>'
+            : '<div class="cob-brand-mini"><img src="assets/crowed-logo.png?v=20261124v46" alt="Crowed" /><span>Crowed</span></div>') +
+          '<span class="cob-top-spacer"></span>' +
+        '</div>'
+      : '';
+
+    if (step === 'welcome') {
+      return (
+        '<div class="cob-screen is-welcome">' +
+          '<div class="cob-welcome-center">' +
+            '<div class="cob-brand-hero">' +
+              '<img src="assets/crowed-logo.png?v=20261124v46" alt="Crowed" class="cob-logo-hero" />' +
+              '<span class="cob-wordmark-hero">Crowed</span>' +
+            '</div>' +
+            '<p class="cob-tagline">Tu pasaporte para descubrir y ordenar en los mejores restaurantes.</p>' +
+          '</div>' +
+          '<div class="cob-welcome-actions">' +
+            '<button type="button" class="cob-btn-primary" onclick="CrowedAuth.wizardGo(\'login\')">Iniciar sesión</button>' +
+            '<button type="button" class="cob-btn-secondary" onclick="CrowedAuth.wizardGo(\'signup-method\')">Crear cuenta</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    if (step === 'login') {
+      return (
+        '<div class="cob-screen">' +
+          topNavHtml +
+          '<div class="cob-step-body">' +
+            '<h1 class="cob-title">Iniciar sesión</h1>' +
+            '<p class="cob-sub">Qué bueno verte de vuelta.</p>' +
+            errHtml + okHtml +
+            '<button type="button" class="cob-btn-google" onclick="CrowedAuth.wizardGoogleSignIn(false)"' + (w.busy ? ' disabled' : '') + '>' +
+              CA_SVG.googleColor + '<span>Continuar con Google</span>' +
+            '</button>' +
+            '<div class="cob-divider"><span>o con tu correo</span></div>' +
+            '<form class="cob-form" onsubmit="event.preventDefault(); CrowedAuth.wizardSubmitLogin();">' +
+              '<label class="cob-field">' +
+                '<span>CORREO ELECTRÓNICO</span>' +
+                '<input type="email" id="ob-login-email" value="' + esc(w.email) + '" placeholder="tu@correo.com" autocomplete="email" required />' +
+              '</label>' +
+              '<label class="cob-field">' +
+                '<span>CONTRASEÑA</span>' +
+                '<input type="password" id="ob-login-pass" placeholder="••••••••" autocomplete="current-password" required />' +
+              '</label>' +
+              '<button type="button" class="cob-link" onclick="CrowedAuth.wizardGo(\'reset\')">¿Olvidaste tu contraseña?</button>' +
+              '<button type="submit" class="cob-btn-primary"' + (w.busy ? ' disabled' : '') + '>' + (w.busy ? 'Entrando...' : 'Entrar') + '</button>' +
+            '</form>' +
+            '<p class="cob-foot-switch">¿Aún no tienes cuenta? <button type="button" onclick="CrowedAuth.wizardGo(\'signup-method\')">Crear cuenta</button></p>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    if (step === 'reset') {
+      return (
+        '<div class="cob-screen">' +
+          topNavHtml +
+          '<div class="cob-step-body">' +
+            '<h1 class="cob-title">Recuperar acceso</h1>' +
+            '<p class="cob-sub">Te enviaremos un enlace a tu correo para elegir una nueva contraseña.</p>' +
+            errHtml + okHtml +
+            '<form class="cob-form" onsubmit="event.preventDefault(); CrowedAuth.wizardSubmitReset();">' +
+              '<label class="cob-field">' +
+                '<span>CORREO ELECTRÓNICO</span>' +
+                '<input type="email" id="ob-reset-email" value="' + esc(w.email) + '" placeholder="tu@correo.com" autocomplete="email" required />' +
+              '</label>' +
+              '<button type="submit" class="cob-btn-primary"' + (w.busy ? ' disabled' : '') + '>' + (w.busy ? 'Enviando...' : 'Enviar enlace') + '</button>' +
+            '</form>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    if (step === 'signup-method') {
+      return (
+        '<div class="cob-screen">' +
+          topNavHtml +
+          '<div class="cob-step-body">' +
+            '<span class="cob-kicker">PASO 1 DE 4</span>' +
+            '<h1 class="cob-title">Crea tu cuenta</h1>' +
+            '<p class="cob-sub">Elige cómo quieres registrarte en Crowed.</p>' +
+            errHtml + okHtml +
+            '<div class="cob-method-stack">' +
+              '<button type="button" class="cob-btn-google" onclick="CrowedAuth.wizardGoogleSignIn(true)"' + (w.busy ? ' disabled' : '') + '>' +
+                CA_SVG.googleColor + '<span>Continuar con Google</span>' +
+              '</button>' +
+              '<button type="button" class="cob-btn-secondary" onclick="CrowedAuth.wizardGo(\'signup-email\')">' +
+                CA_SVG.mail + '<span>Continuar con correo</span>' +
+              '</button>' +
+            '</div>' +
+            '<p class="cob-foot-switch">¿Ya tienes cuenta? <button type="button" onclick="CrowedAuth.wizardGo(\'login\')">Iniciar sesión</button></p>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    if (step === 'signup-email') {
+      return (
+        '<div class="cob-screen">' +
+          topNavHtml +
+          '<div class="cob-step-body">' +
+            '<span class="cob-kicker">PASO 1 DE 4</span>' +
+            '<h1 class="cob-title">Tu correo y contraseña</h1>' +
+            '<p class="cob-sub">Usarás estos datos para entrar desde cualquier dispositivo.</p>' +
+            errHtml +
+            '<form class="cob-form" onsubmit="event.preventDefault(); CrowedAuth.wizardSubmitEmailStep();">' +
+              '<label class="cob-field">' +
+                '<span>CORREO ELECTRÓNICO</span>' +
+                '<input type="email" id="ob-reg-email" value="' + esc(w.email) + '" placeholder="tu@correo.com" autocomplete="email" required />' +
+              '</label>' +
+              '<label class="cob-field">' +
+                '<span>CONTRASEÑA (MÍN. 6 CARACTERES)</span>' +
+                '<input type="password" id="ob-reg-pass" value="' + esc(w.pass) + '" placeholder="••••••••" minlength="6" autocomplete="new-password" required />' +
+              '</label>' +
+              '<button type="submit" class="cob-btn-primary">Continuar</button>' +
+            '</form>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    if (step === 'signup-name') {
+      return (
+        '<div class="cob-screen">' +
+          topNavHtml +
+          '<div class="cob-step-body">' +
+            '<span class="cob-kicker">PASO 2 DE 4</span>' +
+            '<h1 class="cob-title">¿Cómo te llamas?</h1>' +
+            '<p class="cob-sub">Así te verán tus amigos y en tus pedidos.</p>' +
+            errHtml +
+            '<form class="cob-form" onsubmit="event.preventDefault(); CrowedAuth.wizardSubmitNameStep();">' +
+              '<label class="cob-field">' +
+                '<span>NOMBRE VISIBLE</span>' +
+                '<input type="text" id="ob-reg-name" class="cob-input-lg" value="' + esc(w.name) + '" placeholder="Tu nombre" maxlength="36" required />' +
+              '</label>' +
+              '<button type="submit" class="cob-btn-primary">Continuar</button>' +
+            '</form>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    if (step === 'signup-username') {
+      var stCls = w.usernameStatus === 'ok' ? ' is-ok' : (w.usernameStatus === 'taken' || w.usernameStatus === 'invalid' ? ' is-err' : '');
+      var btnDis = (w.usernameStatus === 'taken' || w.usernameStatus === 'invalid' || w.username.length < 3 || w.busy) ? ' disabled' : '';
+      return (
+        '<div class="cob-screen">' +
+          topNavHtml +
+          '<div class="cob-step-body">' +
+            '<span class="cob-kicker">PASO 3 DE 4</span>' +
+            '<h1 class="cob-title">Elige tu @username</h1>' +
+            '<p class="cob-sub">Tu identificador único en mesas, grupos y tu Pasaporte.</p>' +
+            errHtml +
+            '<form class="cob-form" onsubmit="event.preventDefault(); CrowedAuth.wizardSubmitUsernameStep();">' +
+              '<label class="cob-field">' +
+                '<span>@USERNAME</span>' +
+                '<div class="cob-handle-wrap">' +
+                  '<span class="cob-handle-at">@</span>' +
+                  '<input type="text" id="ob-reg-username" class="cob-input-lg" value="' + esc(w.username) + '" placeholder="tuusuario" maxlength="20" autocapitalize="none" autocomplete="off" oninput="CrowedAuth.wizardCheckUsernameLive(this.value)" required />' +
+                '</div>' +
+                '<span id="ob-username-status" class="cob-status' + stCls + '">' + esc(w.usernameMsg || '') + '</span>' +
+              '</label>' +
+              '<button type="submit" id="ob-username-next" class="cob-btn-primary"' + btnDis + '>' + (w.busy ? 'Comprobando...' : 'Continuar') + '</button>' +
+            '</form>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    if (step === 'signup-photo') {
+      var initChar = String(w.name || w.username || 'C').charAt(0).toUpperCase() || 'C';
+      return (
+        '<div class="cob-screen">' +
+          topNavHtml +
+          '<div class="cob-step-body">' +
+            '<span class="cob-kicker">PASO 4 DE 4 · OPCIONAL</span>' +
+            '<h1 class="cob-title">Tu foto y bio</h1>' +
+            '<p class="cob-sub">Personaliza tu perfil o hazlo más adelante.</p>' +
+            errHtml +
+            '<div class="cob-avatar-pick">' +
+              '<label class="cob-avatar-circle">' +
+                (w.photoURL
+                  ? '<img src="' + esc(w.photoURL) + '" alt="Tu foto" />'
+                  : '<span class="cob-av-init">' + esc(initChar) + '</span>') +
+                '<span class="cob-av-badge">' + CA_SVG.camera + '</span>' +
+                '<input type="file" accept="image/*" hidden onchange="CrowedAuth.wizardHandlePhotoUpload(this)" />' +
+              '</label>' +
+              (w.photoURL ? '<button type="button" class="cob-link" onclick="CrowedAuth.wizardClearPhoto()">Quitar foto</button>' : '') +
+            '</div>' +
+            '<form class="cob-form" onsubmit="event.preventDefault(); CrowedAuth.wizardFinalizeAccount(false);">' +
+              '<label class="cob-field">' +
+                '<span>BIO CORTA</span>' +
+                '<input type="text" id="ob-reg-bio" value="' + esc(w.bio) + '" placeholder="Ej: Fan de los tacos al pastor" maxlength="110" />' +
+              '</label>' +
+              '<button type="submit" class="cob-btn-primary"' + (w.busy ? ' disabled' : '') + '>' + (w.busy ? 'Creando cuenta...' : 'Crear mi cuenta') + '</button>' +
+              '<button type="button" class="cob-btn-ghost"' + (w.busy ? ' disabled' : '') + ' onclick="CrowedAuth.wizardFinalizeAccount(true)">Omitir por ahora</button>' +
+            '</form>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    // signup-done
+    var p = authState.profile || {};
+    var donePhoto = p.photoURL || w.photoURL || '';
+    var doneName = p.displayName || w.name || 'Comensal Crowed';
+    var doneHandle = p.username || normalizeUsername(w.username, doneName);
+    var doneCode = p.passportCode || 'CRW-000000';
+    var doneInit = String(doneName || 'C').charAt(0).toUpperCase() || 'C';
+    return (
+      '<div class="cob-screen is-done">' +
+        '<div class="cob-done-center">' +
+          '<div class="cob-done-av">' +
+            (donePhoto
+              ? '<img src="' + esc(donePhoto) + '" alt="' + esc(doneName) + '" />'
+              : '<span>' + esc(doneInit) + '</span>') +
+          '</div>' +
+          '<span class="cob-kicker">CUENTA LISTA</span>' +
+          '<h1 class="cob-title">¡Bienvenido a Crowed!</h1>' +
+          '<p class="cob-done-name">' + esc(doneName) + ' · ' + esc(doneHandle) + '</p>' +
+          '<div class="cob-passport-chip">' +
+            '<span class="cob-pp-lbl">CROWED PASSPORT</span>' +
+            '<strong class="cob-pp-code">' + esc(doneCode) + '</strong>' +
+          '</div>' +
+        '</div>' +
+        '<div class="cob-welcome-actions">' +
+          '<button type="button" class="cob-btn-primary" onclick="CrowedAuth.wizardFinishEnter()">Entrar a Crowed</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
   window.CrowedAuth = {
     openModal: openModal,
     closeModal: closeModal,
@@ -1276,7 +1975,22 @@
     signOut: signOut,
     isFirebaseConfigured: isFirebaseConfigured,
     isSignedIn: function () { return Boolean(authState.profile); },
-    getActiveProfile: function () { return authState.profile; }
+    getActiveProfile: function () { return authState.profile; },
+    isOnboardingActive: isOnboardingActive,
+    shouldShowOnboardingGate: shouldShowOnboardingGate,
+    renderOnboardingHTML: renderOnboardingHTML,
+    wizardGo: wizardGo,
+    wizardGoogleSignIn: wizardGoogleSignIn,
+    wizardSubmitLogin: wizardSubmitLogin,
+    wizardSubmitReset: wizardSubmitReset,
+    wizardSubmitEmailStep: wizardSubmitEmailStep,
+    wizardSubmitNameStep: wizardSubmitNameStep,
+    wizardCheckUsernameLive: wizardCheckUsernameLive,
+    wizardSubmitUsernameStep: wizardSubmitUsernameStep,
+    wizardHandlePhotoUpload: wizardHandlePhotoUpload,
+    wizardClearPhoto: wizardClearPhoto,
+    wizardFinalizeAccount: wizardFinalizeAccount,
+    wizardFinishEnter: wizardFinishEnter
   };
 
   if (document.readyState === 'loading') {
