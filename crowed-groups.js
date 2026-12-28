@@ -4,7 +4,7 @@
   var LOCAL_GROUPS_PREFIX = 'crowed_groups_local_v1_';
   var LOCAL_MSGS_PREFIX = 'crowed_group_msgs_local_v1_';
   var FETCH_TIMEOUT_MS = 5000;
-  var CHAT_POLL_MS = 3500;
+  var CHAT_FALLBACK_POLL_MS = 1500;
 
   var CG_SVG = {
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
@@ -59,6 +59,9 @@
   };
 
   var chatPollTimer = 0;
+  var chatEventSource = null;
+  var chatLiveConnected = false;
+  var chatMessagesMap = {};
 
   function esc(v) {
     if (typeof window.escapeHTML === 'function') return window.escapeHTML(v);
@@ -236,30 +239,158 @@
     });
   }
 
+  function rebuildMessagesFromMap(groupId) {
+    var list = [];
+    Object.keys(chatMessagesMap).forEach(function (k) {
+      var m = chatMessagesMap[k];
+      if (m && (m.text || m.type)) {
+        if (!m.id) m.id = k;
+        list.push(m);
+      }
+    });
+    list.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+    var prevLen = state.messages.length;
+    var prevLastId = prevLen ? state.messages[prevLen - 1].id : '';
+    state.messages = list.slice(-150);
+    var newLastId = state.messages.length ? state.messages[state.messages.length - 1].id : '';
+    saveLocalMessages(groupId, state.messages);
+    return state.messages.length > prevLen || newLastId !== prevLastId;
+  }
+
+  function updateFeedOnly(scrollToBottom) {
+    var feed = document.getElementById('cg-chat-feed');
+    if (!feed) {
+      renderChatSheet(scrollToBottom);
+      return;
+    }
+    var nearBottom = (feed.scrollHeight - feed.scrollTop - feed.clientHeight) < 120;
+    var prof = getCurrentProfile();
+    feed.innerHTML = buildMessagesInnerHtml(prof);
+    if (scrollToBottom || nearBottom) {
+      feed.scrollTop = feed.scrollHeight;
+    }
+    var dot = document.getElementById('cg-live-dot');
+    if (dot) dot.classList.toggle('is-live', chatLiveConnected);
+  }
+
   function fetchGroupMessages(groupId, shouldScrollBottom) {
     if (!groupId) return Promise.resolve([]);
     if (!getRtdbBaseUrl()) {
       state.messages = loadLocalMessages(groupId);
-      if (state.chatOpen) renderChatSheet(shouldScrollBottom);
+      if (state.chatOpen) updateFeedOnly(shouldScrollBottom);
       return Promise.resolve(state.messages);
     }
     return rtdbGet('/crowed_group_messages/' + encodeURIComponent(groupId)).then(function (obj) {
-      var list = [];
-      if (obj && typeof obj === 'object') {
-        Object.keys(obj).forEach(function (k) {
-          var m = obj[k];
-          if (m && m.text) list.push(m);
-        });
-      }
-      list.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
-      var prevLen = state.messages.length;
-      state.messages = list.slice(-120);
-      saveLocalMessages(groupId, state.messages);
+      if (state.activeGroupId !== groupId) return state.messages;
+      var pendingMine = {};
+      state.messages.forEach(function (m) {
+        if (m && m.pending && m.id) pendingMine[m.id] = m;
+      });
+      chatMessagesMap = (obj && typeof obj === 'object') ? Object.assign({}, obj) : {};
+      Object.keys(pendingMine).forEach(function (pid) {
+        if (!chatMessagesMap[pid]) chatMessagesMap[pid] = pendingMine[pid];
+      });
+      var hasNew = rebuildMessagesFromMap(groupId);
       if (state.chatOpen && state.activeGroupId === groupId) {
-        renderChatSheet(shouldScrollBottom || state.messages.length > prevLen);
+        updateFeedOnly(shouldScrollBottom || hasNew);
       }
       return state.messages;
     });
+  }
+
+  function handleSsePayload(groupId, rawData) {
+    if (!state.chatOpen || state.activeGroupId !== groupId) return;
+    var payload;
+    try { payload = JSON.parse(rawData); } catch (_) { return; }
+    if (!payload || typeof payload !== 'object') return;
+    var path = String(payload.path || '/');
+    var data = payload.data;
+
+    if (path === '/') {
+      var pendingMine = {};
+      state.messages.forEach(function (m) {
+        if (m && m.pending && m.id) pendingMine[m.id] = m;
+      });
+      chatMessagesMap = (data && typeof data === 'object') ? Object.assign({}, data) : {};
+      Object.keys(pendingMine).forEach(function (pid) {
+        if (!chatMessagesMap[pid]) chatMessagesMap[pid] = pendingMine[pid];
+      });
+    } else {
+      var parts = path.replace(/^\/+/, '').split('/').filter(Boolean);
+      if (parts.length === 1) {
+        var mid = parts[0];
+        if (data === null) {
+          delete chatMessagesMap[mid];
+        } else if (data && typeof data === 'object') {
+          chatMessagesMap[mid] = Object.assign({}, data, { pending: false });
+        }
+      } else if (parts.length === 3 && parts[1] === 'votes') {
+        var vmId = parts[0];
+        var vUid = parts[2];
+        if (chatMessagesMap[vmId]) {
+          chatMessagesMap[vmId].votes = chatMessagesMap[vmId].votes && typeof chatMessagesMap[vmId].votes === 'object'
+            ? chatMessagesMap[vmId].votes
+            : {};
+          if (data) chatMessagesMap[vmId].votes[vUid] = true;
+          else delete chatMessagesMap[vmId].votes[vUid];
+        }
+      }
+    }
+
+    var hasNew = rebuildMessagesFromMap(groupId);
+    updateFeedOnly(hasNew);
+  }
+
+  function startChatStream(groupId) {
+    stopChatStream();
+    var base = getRtdbBaseUrl();
+    if (!base || typeof window.EventSource !== 'function') {
+      chatLiveConnected = false;
+      startChatPolling();
+      return;
+    }
+
+    try {
+      var url = base + '/crowed_group_messages/' + encodeURIComponent(groupId) + '.json';
+      chatEventSource = new window.EventSource(url);
+      chatEventSource.addEventListener('open', function () {
+        chatLiveConnected = true;
+        var dot = document.getElementById('cg-live-dot');
+        if (dot) dot.classList.add('is-live');
+        if (chatPollTimer) {
+          clearInterval(chatPollTimer);
+          chatPollTimer = 0;
+        }
+      });
+      chatEventSource.addEventListener('put', function (ev) {
+        chatLiveConnected = true;
+        handleSsePayload(groupId, ev.data);
+      });
+      chatEventSource.addEventListener('patch', function (ev) {
+        chatLiveConnected = true;
+        handleSsePayload(groupId, ev.data);
+      });
+      chatEventSource.addEventListener('error', function () {
+        chatLiveConnected = false;
+        var dot = document.getElementById('cg-live-dot');
+        if (dot) dot.classList.remove('is-live');
+        if (!chatPollTimer && state.chatOpen && state.activeGroupId === groupId) {
+          startChatPolling();
+        }
+      });
+    } catch (_) {
+      chatLiveConnected = false;
+      startChatPolling();
+    }
+  }
+
+  function stopChatStream() {
+    if (chatEventSource) {
+      try { chatEventSource.close(); } catch (_) {}
+      chatEventSource = null;
+    }
+    chatLiveConnected = false;
+    stopChatPolling();
   }
 
   function startChatPolling() {
@@ -270,7 +401,7 @@
         return;
       }
       fetchGroupMessages(state.activeGroupId, false);
-    }, CHAT_POLL_MS);
+    }, CHAT_FALLBACK_POLL_MS);
   }
 
   function stopChatPolling() {
@@ -379,6 +510,10 @@
     state.showSharePanel = false;
     state.addMemberStatus = '';
     state.messages = loadLocalMessages(groupId);
+    chatMessagesMap = {};
+    state.messages.forEach(function (m) {
+      if (m && m.id) chatMessagesMap[m.id] = m;
+    });
 
     var ov = document.getElementById('crowed-group-chat-overlay');
     var sh = document.getElementById('crowed-group-chat-sheet');
@@ -394,14 +529,14 @@
     }
     renderChatSheet(true);
     fetchGroupMessages(groupId, true);
-    startChatPolling();
+    startChatStream(groupId);
   }
 
   function closeGroupChat() {
     state.chatOpen = false;
     state.showAddMember = false;
     state.showSharePanel = false;
-    stopChatPolling();
+    stopChatStream();
     var ov = document.getElementById('crowed-group-chat-overlay');
     var sh = document.getElementById('crowed-group-chat-sheet');
     if (ov) ov.classList.remove('open');
@@ -421,7 +556,9 @@
     var text = inp ? inp.value.trim() : '';
     if (!text) return;
     inp.value = '';
+    if (typeof inp.focus === 'function') inp.focus();
 
+    var gid = state.activeGroupId;
     var now = Date.now();
     var msgId = 'm_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
     var msg = {
@@ -430,21 +567,40 @@
       username: prof.username || '@comensal',
       displayName: prof.displayName || 'Miembro',
       text: text,
-      ts: now
+      ts: now,
+      pending: true
     };
 
+    chatMessagesMap[msgId] = msg;
     state.messages.push(msg);
-    saveLocalMessages(state.activeGroupId, state.messages);
+    saveLocalMessages(gid, state.messages);
 
-    var g = state.groups.find(function (x) { return x.id === state.activeGroupId; });
+    var g = state.groups.find(function (x) { return x.id === gid; });
     if (g) {
       g.updatedAt = now;
       g.lastMessage = { text: text, authorUsername: msg.username, ts: now };
       saveLocalGroups(prof.uid, state.groups);
     }
-    renderChatSheet(true);
+    updateFeedOnly(true);
 
-    rtdbPut('/crowed_group_messages/' + encodeURIComponent(state.activeGroupId) + '/' + encodeURIComponent(msgId), msg);
+    var cloudMsg = {
+      id: msgId,
+      uid: msg.uid,
+      username: msg.username,
+      displayName: msg.displayName,
+      text: msg.text,
+      ts: msg.ts
+    };
+
+    rtdbPut('/crowed_group_messages/' + encodeURIComponent(gid) + '/' + encodeURIComponent(msgId), cloudMsg)
+      .then(function (ok) {
+        if (ok) {
+          msg.pending = false;
+          if (chatMessagesMap[msgId]) chatMessagesMap[msgId].pending = false;
+          saveLocalMessages(gid, state.messages);
+          if (state.chatOpen && state.activeGroupId === gid) updateFeedOnly(false);
+        }
+      });
     if (g) {
       rtdbPut('/crowed_groups/' + encodeURIComponent(g.id) + '/lastMessage', g.lastMessage);
       rtdbPut('/crowed_groups/' + encodeURIComponent(g.id) + '/updatedAt', now);
@@ -605,12 +761,82 @@
     if (typeof showToast === 'function') showToast('Saliste del grupo');
   }
 
+  function buildMessagesInnerHtml(prof) {
+    if (!state.messages.length) {
+      return '<div class="cg-chat-empty">' + CG_SVG.chat + '<p>Aún no hay mensajes. Rompe el hielo o comparte un restaurante.</p></div>';
+    }
+    return state.messages.map(function (m) {
+      var isMe = prof && m.uid === prof.uid;
+      var votesObj = m.votes && typeof m.votes === 'object' ? m.votes : {};
+      var voteKeys = Object.keys(votesObj).filter(function (k) { return Boolean(votesObj[k]); });
+      var votedByMe = prof && Boolean(votesObj[prof.uid]);
+      var voteBtnHtml = (m.type === 'venue' || m.type === 'dish')
+        ? '<button type="button" class="cg-vote-btn' + (votedByMe ? ' active' : '') + '" onclick="CrowedGroups.toggleMessageVote(\'' + esc(m.id) + '\')">' + CG_SVG.thumb + '<span>' + voteKeys.length + '</span></button>'
+        : '';
+
+      var innerHtml = '';
+      if (m.type === 'venue' && m.venue) {
+        innerHtml =
+          '<div class="cg-rich-card">' +
+            '<span class="cg-rich-kicker">RESTAURANTE COMPARTIDO</span>' +
+            '<strong>' + esc(m.venue.name) + '</strong>' +
+            '<span class="cg-rich-sub">' + esc(m.venue.cuisine) + ' · ' + esc(m.venue.zone) + '</span>' +
+            '<div class="cg-rich-actions">' +
+              (m.venue.live
+                ? '<button type="button" class="cg-rich-cta" onclick="CrowedGroups.openVenueFromChat(\'' + esc(m.venue.slug) + '\')">Ver menú →</button>'
+                : '<span class="cg-rich-soon">Próximamente</span>') +
+              voteBtnHtml +
+            '</div>' +
+          '</div>';
+      } else if (m.type === 'dish' && m.dish) {
+        innerHtml =
+          '<div class="cg-rich-card">' +
+            '<span class="cg-rich-kicker">PLATILLO RECOMENDADO</span>' +
+            '<strong>' + esc(m.dish.name) + ' · $' + Number(m.dish.price || 0).toFixed(0) + '</strong>' +
+            '<span class="cg-rich-sub">' + esc(m.dish.place) + '</span>' +
+            '<div class="cg-rich-actions">' +
+              '<button type="button" class="cg-rich-cta" onclick="CrowedGroups.openVenueFromChat(\'' + esc(m.dish.slug || 'escandon') + '\', \'' + esc(m.dish.id) + '\')">Pedir →</button>' +
+              voteBtnHtml +
+            '</div>' +
+          '</div>';
+      } else if (m.type === 'group_order' && m.orderMeta) {
+        var tblLabel = m.orderMeta.table ? ('Mesa ' + m.orderMeta.table) : 'Para todos';
+        innerHtml =
+          '<div class="cg-rich-card is-order">' +
+            '<span class="cg-rich-kicker">ORDEN GRUPAL EN VIVO</span>' +
+            '<strong>' + esc(m.orderMeta.place || 'Escandón') + ' · ' + esc(tblLabel) + '</strong>' +
+            '<span class="cg-rich-sub">Toca para abrir el menú y agregar tus platillos.</span>' +
+            '<div class="cg-rich-actions">' +
+              '<button type="button" class="cg-rich-cta" onclick="CrowedGroups.openVenueFromChat(\'' + esc(m.orderMeta.slug || 'escandon') + '\', \'\', \'' + esc(m.orderMeta.table || '') + '\')">Unirse a la orden →</button>' +
+            '</div>' +
+          '</div>';
+      } else {
+        innerHtml = '<p>' + esc(m.text) + '</p>';
+      }
+
+      var pendingCls = m.pending ? ' is-pending' : '';
+      var timeText = m.pending ? 'Enviando...' : formatShortTime(m.ts);
+
+      return '<div class="cg-msg-row ' + (isMe ? 'is-me' : 'is-other') + pendingCls + '">' +
+        (!isMe ? '<span class="cg-msg-author">' + esc(m.username || m.displayName) + '</span>' : '') +
+        '<div class="cg-msg-bubble' + (m.type && m.type !== 'text' ? ' is-rich' : '') + '">' +
+          innerHtml +
+          '<span class="cg-msg-time">' + esc(timeText) + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
   function renderChatSheet(scrollToBottom) {
     var sheet = document.getElementById('crowed-group-chat-sheet');
     if (!sheet) return;
     var prof = getCurrentProfile();
     var g = state.groups.find(function (x) { return x.id === state.activeGroupId; });
     if (!g) return;
+
+    var prevInp = document.getElementById('cg-chat-input');
+    var prevDraft = prevInp ? prevInp.value : '';
+    var hadFocus = prevInp && document.activeElement === prevInp;
 
     var memberKeys = g.members ? Object.keys(g.members) : [];
     var availFriends = getFriendsList().filter(function (f) {
@@ -672,72 +898,14 @@
         '</div>';
     }
 
-    var msgsHtml = state.messages.length
-      ? state.messages.map(function (m) {
-          var isMe = prof && m.uid === prof.uid;
-          var votesObj = m.votes && typeof m.votes === 'object' ? m.votes : {};
-          var voteKeys = Object.keys(votesObj).filter(function (k) { return Boolean(votesObj[k]); });
-          var votedByMe = prof && Boolean(votesObj[prof.uid]);
-          var voteBtnHtml = (m.type === 'venue' || m.type === 'dish')
-            ? '<button type="button" class="cg-vote-btn' + (votedByMe ? ' active' : '') + '" onclick="CrowedGroups.toggleMessageVote(\'' + esc(m.id) + '\')">' + CG_SVG.thumb + '<span>' + voteKeys.length + '</span></button>'
-            : '';
-
-          var innerHtml = '';
-          if (m.type === 'venue' && m.venue) {
-            innerHtml =
-              '<div class="cg-rich-card">' +
-                '<span class="cg-rich-kicker">RESTAURANTE COMPARTIDO</span>' +
-                '<strong>' + esc(m.venue.name) + '</strong>' +
-                '<span class="cg-rich-sub">' + esc(m.venue.cuisine) + ' · ' + esc(m.venue.zone) + '</span>' +
-                '<div class="cg-rich-actions">' +
-                  (m.venue.live
-                    ? '<button type="button" class="cg-rich-cta" onclick="CrowedGroups.openVenueFromChat(\'' + esc(m.venue.slug) + '\')">Ver menú →</button>'
-                    : '<span class="cg-rich-soon">Próximamente</span>') +
-                  voteBtnHtml +
-                '</div>' +
-              '</div>';
-          } else if (m.type === 'dish' && m.dish) {
-            innerHtml =
-              '<div class="cg-rich-card">' +
-                '<span class="cg-rich-kicker">PLATILLO RECOMENDADO</span>' +
-                '<strong>' + esc(m.dish.name) + ' · $' + Number(m.dish.price || 0).toFixed(0) + '</strong>' +
-                '<span class="cg-rich-sub">' + esc(m.dish.place) + '</span>' +
-                '<div class="cg-rich-actions">' +
-                  '<button type="button" class="cg-rich-cta" onclick="CrowedGroups.openVenueFromChat(\'' + esc(m.dish.slug || 'escandon') + '\', \'' + esc(m.dish.id) + '\')">Pedir →</button>' +
-                  voteBtnHtml +
-                '</div>' +
-              '</div>';
-          } else if (m.type === 'group_order' && m.orderMeta) {
-            var tblLabel = m.orderMeta.table ? ('Mesa ' + m.orderMeta.table) : 'Para todos';
-            innerHtml =
-              '<div class="cg-rich-card is-order">' +
-                '<span class="cg-rich-kicker">ORDEN GRUPAL EN VIVO</span>' +
-                '<strong>' + esc(m.orderMeta.place || 'Escandón') + ' · ' + esc(tblLabel) + '</strong>' +
-                '<span class="cg-rich-sub">Toca para abrir el menú y agregar tus platillos.</span>' +
-                '<div class="cg-rich-actions">' +
-                  '<button type="button" class="cg-rich-cta" onclick="CrowedGroups.openVenueFromChat(\'' + esc(m.orderMeta.slug || 'escandon') + '\', \'\', \'' + esc(m.orderMeta.table || '') + '\')">Unirse a la orden →</button>' +
-                '</div>' +
-              '</div>';
-          } else {
-            innerHtml = '<p>' + esc(m.text) + '</p>';
-          }
-
-          return '<div class="cg-msg-row ' + (isMe ? 'is-me' : 'is-other') + '">' +
-            (!isMe ? '<span class="cg-msg-author">' + esc(m.username || m.displayName) + '</span>' : '') +
-            '<div class="cg-msg-bubble' + (m.type && m.type !== 'text' ? ' is-rich' : '') + '">' +
-              innerHtml +
-              '<span class="cg-msg-time">' + esc(formatShortTime(m.ts)) + '</span>' +
-            '</div>' +
-          '</div>';
-        }).join('')
-      : '<div class="cg-chat-empty">' + CG_SVG.chat + '<p>Aún no hay mensajes. Rompe el hielo o comparte un restaurante.</p></div>';
+    var msgsHtml = buildMessagesInnerHtml(prof);
 
     sheet.innerHTML =
       '<div class="cg-chat-head">' +
         '<div class="cg-chat-head-left">' +
           '<span class="cg-group-av">' + esc(getInitials(g.name)) + '</span>' +
           '<div>' +
-            '<strong>' + esc(g.name) + '</strong>' +
+            '<strong class="cg-head-title">' + esc(g.name) + '<span id="cg-live-dot" class="cg-live-dot' + (chatLiveConnected ? ' is-live' : '') + '" title="Tiempo real"></span></strong>' +
             '<span>' + memberKeys.length + (memberKeys.length === 1 ? ' miembro' : ' miembros') + (g.description ? ' · ' + esc(g.description) : '') + '</span>' +
           '</div>' +
         '</div>' +
@@ -752,9 +920,14 @@
       sharePanelHtml +
       '<form class="cg-chat-form" onsubmit="event.preventDefault(); CrowedGroups.sendMessage();">' +
         '<button type="button" class="cg-share-toggle' + (state.showSharePanel ? ' active' : '') + '" onclick="CrowedGroups.toggleSharePanel()" title="Compartir restaurante, platillo o mesa grupal" aria-label="Compartir en chat">' + CG_SVG.utensils + '</button>' +
-        '<input type="text" id="cg-chat-input" class="cg-chat-input" placeholder="Escribe un mensaje al grupo..." autocomplete="off" />' +
+        '<input type="text" id="cg-chat-input" class="cg-chat-input" placeholder="Escribe un mensaje al grupo..." value="' + esc(prevDraft) + '" autocomplete="off" />' +
         '<button type="submit" class="cg-send-btn" aria-label="Enviar mensaje">' + CG_SVG.send + '</button>' +
       '</form>';
+
+    if (hadFocus) {
+      var nextInp = document.getElementById('cg-chat-input');
+      if (nextInp) nextInp.focus();
+    }
 
     if (scrollToBottom) {
       var feed = document.getElementById('cg-chat-feed');
