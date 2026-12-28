@@ -837,8 +837,8 @@
             '<button type="button" class="chub-dock-btn is-scan" onclick="CrowedHub.openScanSheet()" aria-label="Scan to order">' +
               CH_SVG.qr +
             '</button>' +
-            '<button type="button" class="chub-dock-btn" onclick="if(typeof openCrowedPassportModal===\'function\')openCrowedPassportModal(\'cover\');" aria-label="Crowed Passport">' +
-              CH_SVG.passport +
+            '<button type="button" class="chub-dock-btn' + (tab === 'friends' ? ' is-active' : '') + '" onclick="CrowedHub.setTab(\'friends\')" aria-label="Social · Chats y grupos">' +
+              CH_SVG.users +
             '</button>' +
             '<button type="button" class="chub-dock-btn is-profile" onclick="' + avatarAction + '" aria-label="Mi perfil">' +
               '<span class="chub-dock-avatar">' + renderAvatarInner(identity, true) + '</span>' +
