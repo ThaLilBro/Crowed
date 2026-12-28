@@ -701,6 +701,7 @@
       hostName: prof.username || prof.displayName || 'Anfitrión',
       status: 'open',
       familyMode: false,
+      perPersonLimit: 0,
       roundCount: 0,
       participants: participants,
       rounds: {},
@@ -872,8 +873,21 @@
     }
 
     var now = Date.now();
+    var prevPExisting = (ord.participants && ord.participants[prof.uid]) || { subtotal: 0 };
+    var projected = Number(prevPExisting.subtotal || 0) + subtotal;
+    var limit = Number(ord.perPersonLimit || 0);
+    var isHost = ord.hostUid === prof.uid;
+    var exceedsLimit = !isHost && limit > 0 && projected > limit;
+    if (exceedsLimit && !ord.familyMode) {
+      if (typeof showToast === 'function') {
+        showToast('Superas el límite de $' + limit.toFixed(0) + ' por persona en esta mesa');
+      }
+      return;
+    }
+
     var nextNum = Number(ord.roundCount || 0) + 1;
     var rid = 'r_' + nextNum + '_' + now.toString(36);
+    var needsApproval = !isHost && (ord.familyMode || exceedsLimit);
     var roundObj = {
       id: rid,
       num: nextNum,
@@ -882,7 +896,8 @@
       displayName: prof.displayName || 'Miembro',
       items: items,
       subtotal: subtotal,
-      status: ord.familyMode && ord.hostUid !== prof.uid ? 'pending_approval' : 'sent',
+      exceedsLimit: exceedsLimit,
+      status: needsApproval ? 'pending_approval' : 'sent',
       ts: now
     };
 
@@ -896,8 +911,8 @@
       displayName: prof.displayName || 'Miembro',
       subtotal: 0
     };
-    prevP.status = roundObj.status === 'pending_approval' ? 'pending_approval' : 'ordered';
-    prevP.subtotal = Number(prevP.subtotal || 0) + (roundObj.status === 'pending_approval' ? 0 : subtotal);
+    prevP.status = needsApproval ? 'pending_approval' : 'ordered';
+    prevP.subtotal = Number(prevP.subtotal || 0) + (needsApproval ? 0 : subtotal);
     prevP.updatedAt = now;
     ord.participants[prof.uid] = prevP;
     ord.updatedAt = now;
@@ -908,12 +923,88 @@
 
     rtdbPut('/crowed_group_orders/' + encodeURIComponent(orderId), ord);
     var lbl = ord.table ? ('Ronda ' + nextNum + ' · Mesa ' + ord.table) : ('Ronda ' + nextNum);
+    if (needsApproval) {
+      pushStructuredMessage({
+        type: 'text',
+        text: lbl + ' pendiente de aprobación de ' + (ord.hostName || 'anfitrión') + ' · ' +
+          (prof.username || prof.displayName) + ' ($' + subtotal.toFixed(0) + ')'
+      });
+      if (typeof showToast === 'function') showToast('Ronda enviada · Esperando aprobación del anfitrión');
+    } else {
+      pushStructuredMessage({
+        type: 'text',
+        text: lbl + ' enviada por ' + (prof.username || prof.displayName) + ' ($' + subtotal.toFixed(0) + '): ' +
+          items.map(function (it) { return it.qty + '× ' + it.name; }).join(', ')
+      });
+      if (typeof showToast === 'function') showToast(lbl + ' enviada a cocina');
+    }
+  }
+
+  function toggleFamilyMode(orderId) {
+    var prof = getCurrentProfile();
+    var ord = state.groupOrders[orderId];
+    if (!prof || !ord || ord.hostUid !== prof.uid) return;
+    ord.familyMode = !ord.familyMode;
+    ord.updatedAt = Date.now();
+    rtdbPut('/crowed_group_orders/' + encodeURIComponent(orderId) + '/familyMode', ord.familyMode);
+    rtdbPut('/crowed_group_orders/' + encodeURIComponent(orderId) + '/updatedAt', ord.updatedAt);
+    updateFeedOnly(false);
+    if (typeof showToast === 'function') {
+      showToast(ord.familyMode ? 'Modo Familia activado: tú apruebas y pagas' : 'Modo Familia desactivado');
+    }
+  }
+
+  function setOrderPersonLimit(orderId) {
+    var prof = getCurrentProfile();
+    var ord = state.groupOrders[orderId];
+    if (!prof || !ord || ord.hostUid !== prof.uid) return;
+    var cur = Number(ord.perPersonLimit || 0);
+    var raw = window.prompt('Límite máximo por persona en MXN (0 = sin límite):', cur > 0 ? String(cur) : '250');
+    if (raw === null) return;
+    var num = Math.max(0, Math.round(Number(raw) || 0));
+    ord.perPersonLimit = num;
+    ord.updatedAt = Date.now();
+    rtdbPut('/crowed_group_orders/' + encodeURIComponent(orderId) + '/perPersonLimit', num);
+    rtdbPut('/crowed_group_orders/' + encodeURIComponent(orderId) + '/updatedAt', ord.updatedAt);
+    updateFeedOnly(false);
+    if (typeof showToast === 'function') {
+      showToast(num > 0 ? ('Límite fijado: $' + num + ' c/u') : 'Límite por persona removido');
+    }
+  }
+
+  function decidePendingRound(orderId, roundId, approve) {
+    var prof = getCurrentProfile();
+    var ord = state.groupOrders[orderId];
+    if (!prof || !ord || ord.hostUid !== prof.uid || !ord.rounds || !ord.rounds[roundId]) return;
+    var r = ord.rounds[roundId];
+    if (r.status !== 'pending_approval') return;
+    var now = Date.now();
+    r.status = approve ? 'sent' : 'rejected';
+    ord.participants = ord.participants || {};
+    var p = ord.participants[r.uid] || {
+      uid: r.uid,
+      username: r.username,
+      displayName: r.displayName,
+      subtotal: 0
+    };
+    if (approve) {
+      p.subtotal = Number(p.subtotal || 0) + Number(r.subtotal || 0);
+      p.status = 'ordered';
+    } else if (Number(p.subtotal || 0) === 0) {
+      p.status = 'viewing';
+    }
+    p.updatedAt = now;
+    ord.participants[r.uid] = p;
+    ord.updatedAt = now;
+    rtdbPut('/crowed_group_orders/' + encodeURIComponent(orderId), ord);
+    updateFeedOnly(false);
     pushStructuredMessage({
       type: 'text',
-      text: lbl + ' enviada por ' + (prof.username || prof.displayName) + ' ($' + subtotal.toFixed(0) + '): ' +
-        items.map(function (it) { return it.qty + '× ' + it.name; }).join(', ')
+      text: (approve ? 'Aprobada: ' : 'Rechazada: ') + 'Ronda ' + r.num + ' de ' + (r.username || r.displayName) + ' ($' + Number(r.subtotal || 0).toFixed(0) + ')'
     });
-    if (typeof showToast === 'function') showToast(lbl + ' enviada a cocina');
+    if (typeof showToast === 'function') {
+      showToast(approve ? 'Ronda aprobada y enviada a cocina' : 'Ronda rechazada');
+    }
   }
 
   function toggleMessageVote(msgId) {
@@ -1054,6 +1145,48 @@
         var statusPill = ord && ord.status === 'closed'
           ? 'CUENTA CERRADA'
           : (roundCount > 0 ? ('ABIERTA · ' + roundCount + (roundCount === 1 ? ' ronda' : ' rondas')) : 'ORDEN GRUPAL EN VIVO');
+        var isHost = Boolean(ord && prof && ord.hostUid === prof.uid);
+        var familyControlsHtml = '';
+        if (ord && ord.status === 'open' && (isHost || ord.familyMode || Number(ord.perPersonLimit || 0) > 0)) {
+          var limitVal = Number(ord.perPersonLimit || 0);
+          familyControlsHtml =
+            '<div class="cg-family-bar">' +
+              (isHost
+                ? '<button type="button" class="cg-fam-pill' + (ord.familyMode ? ' is-on' : '') + '" onclick="CrowedGroups.toggleFamilyMode(\'' + esc(oid) + '\')">' +
+                    (ord.familyMode ? 'Modo Familia: ON' : 'Modo Familia') +
+                  '</button>' +
+                  '<button type="button" class="cg-fam-pill" onclick="CrowedGroups.setOrderPersonLimit(\'' + esc(oid) + '\')">' +
+                    (limitVal > 0 ? ('Tope: $' + limitVal + ' c/u') : 'Fijar tope $') +
+                  '</button>'
+                : (ord.familyMode ? '<span class="cg-fam-tag">Modo Familia · Anfitrión aprueba</span>' : '') +
+                  (limitVal > 0 ? '<span class="cg-fam-tag">Máx. $' + limitVal + ' c/u</span>' : '')) +
+            '</div>';
+        }
+
+        var pendingHtml = '';
+        if (ord && ord.rounds && typeof ord.rounds === 'object') {
+          var pendList = Object.keys(ord.rounds).map(function (rk) { return ord.rounds[rk]; }).filter(function (r) {
+            return r && r.status === 'pending_approval';
+          });
+          if (pendList.length) {
+            pendingHtml =
+              '<div class="cg-pending-box">' +
+                '<span class="cg-rich-kicker">PENDIENTES DE APROBAR (' + pendList.length + ')</span>' +
+                pendList.map(function (r) {
+                  return '<div class="cg-pending-row">' +
+                    '<div><strong>' + esc(r.username || r.displayName) + ' · $' + Number(r.subtotal || 0).toFixed(0) + (r.exceedsLimit ? ' (supera tope)' : '') + '</strong>' +
+                    '<span>' + esc((r.items || []).map(function (it) { return it.qty + '× ' + it.name; }).join(', ')) + '</span></div>' +
+                    (isHost
+                      ? '<div class="cg-pending-btns">' +
+                          '<button type="button" class="cg-app-btn is-ok" onclick="CrowedGroups.decidePendingRound(\'' + esc(oid) + '\', \'' + esc(r.id) + '\', true)">Aprobar</button>' +
+                          '<button type="button" class="cg-app-btn is-no" onclick="CrowedGroups.decidePendingRound(\'' + esc(oid) + '\', \'' + esc(r.id) + '\', false)">No</button>' +
+                        '</div>'
+                      : '<span class="cg-fam-tag">Esperando...</span>') +
+                  '</div>';
+                }).join('') +
+              '</div>';
+          }
+        }
         var builderOpen = oid && state.roundBuilderOrderId === oid;
         var builderHtml = '';
         if (builderOpen) {
@@ -1082,9 +1215,11 @@
           '<div class="cg-rich-card is-order">' +
             '<span class="cg-rich-kicker">' + esc(statusPill) + '</span>' +
             '<strong>' + esc(m.orderMeta.place || 'Escandón') + ' · ' + esc(tblLabel) + (grandTotal > 0 ? ' · $' + grandTotal.toFixed(0) : '') + '</strong>' +
+            familyControlsHtml +
             (partSummary.length
               ? '<span class="cg-order-summary-bar">' + partSummary.join(' · ') + '</span>'
               : '<span class="cg-rich-sub">Toca para abrir el menú o pedir tu ronda aquí mismo.</span>') +
+            pendingHtml +
             '<div class="cg-rich-actions">' +
               (oid && (!ord || ord.status === 'open')
                 ? '<button type="button" class="cg-rich-cta" onclick="CrowedGroups.openRoundBuilder(\'' + esc(oid) + '\')">' + (builderOpen ? 'Cerrar ronda' : '+ Pedir mi ronda') + '</button>'
@@ -1300,6 +1435,9 @@
     openRoundBuilder: openRoundBuilder,
     adjustRoundDraft: adjustRoundDraft,
     submitQuickRound: submitQuickRound,
+    toggleFamilyMode: toggleFamilyMode,
+    setOrderPersonLimit: setOrderPersonLimit,
+    decidePendingRound: decidePendingRound,
     toggleMessageVote: toggleMessageVote,
     openVenueFromChat: openVenueFromChat,
     toggleAddMemberPanel: toggleAddMemberPanel,
