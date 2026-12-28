@@ -957,7 +957,7 @@
           '<div class="cs-featured-info">' +
             '<div class="cs-featured-badges"><span class="chub-live-dot"></span><span>EN VIVO AHORA</span></div>' +
             '<strong>Escandón — Tacos y Hot Dogs</strong>' +
-            '<span>Menú interactivo · Cocina KDS en tiempo real</span>' +
+            '<span>Menú interactivo · Crowed Dashboard en tiempo real</span>' +
           '</div>' +
         '</div>' +
         '<form class="cs-featured-form" onsubmit="event.preventDefault();CrowedHub.enterRestaurantWithTable(\'escandon\');">' +
