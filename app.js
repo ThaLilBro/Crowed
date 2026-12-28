@@ -26,7 +26,7 @@ const CLOUD_CONFIG = {
   // Firebase Authentication (Proyecto Crowed · crowedapp)
   firebaseAuthConfig: {
     apiKey: 'AIzaSyBaMSvBY0-YH_rqVACaCvn-Uxug33fXYBE',
-    authDomain: 'crowedapp.firebaseapp.com',
+    authDomain: 'crowed.app',
     databaseURL: 'https://escandon-taquerias-default-rtdb.firebaseio.com/',
     projectId: 'crowedapp',
     appId: '1:266286033900:web:2e19906e89c6c2093baec9',
