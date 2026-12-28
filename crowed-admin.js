@@ -279,7 +279,7 @@
               (r.live
                 ? '<div class="cadm-links-row">' +
                     '<a href="/?tenant=' + esc(r.slug) + '" target="_blank">Menú cliente ' + CA_SVG.ext + '</a>' +
-                    '<a href="/?tenant=' + esc(r.slug) + '&view=kitchen" target="_blank">Cocina KDS ' + CA_SVG.ext + '</a>' +
+                    '<a href="/?tenant=' + esc(r.slug) + '&view=kitchen" target="_blank">Crowed Dashboard ' + CA_SVG.ext + '</a>' +
                   '</div>'
                 : '') +
             '</div>';
@@ -292,7 +292,7 @@
             '<div class="cadm-ic-top"><strong>Accesos rápidos de operación</strong></div>' +
             '<div class="cadm-quick-links">' +
               '<a href="/?tenant=escandon" target="_blank">Escandón · Menú cliente ' + CA_SVG.ext + '</a>' +
-              '<a href="/?tenant=escandon&view=kitchen" target="_blank">Escandón · Cocina KDS ' + CA_SVG.ext + '</a>' +
+              '<a href="/?tenant=escandon&view=kitchen" target="_blank">Escandón · Crowed Dashboard ' + CA_SVG.ext + '</a>' +
               '<a href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase Console ' + CA_SVG.ext + '</a>' +
               '<a href="https://dashboard.stripe.com" target="_blank" rel="noopener">Stripe Dashboard ' + CA_SVG.ext + '</a>' +
               '<a href="https://dash.cloudflare.com" target="_blank" rel="noopener">Cloudflare Pages ' + CA_SVG.ext + '</a>' +
