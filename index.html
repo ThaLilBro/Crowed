@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Crowed — Tu perfil y restaurantes</title>
-  <meta name="description" content="Crowed — Tu perfil gastronómico, pedidos en mesa y panel KDS en tiempo real." />
+  <meta name="description" content="Crowed — Tu perfil gastronómico, pedidos en mesa y Crowed Dashboard en tiempo real." />
   <link rel="icon" type="image/png" href="assets/crowed-logo.png?v=20261124v46" />
   <link rel="shortcut icon" type="image/png" href="assets/crowed-logo.png?v=20261124v46" />
   <link rel="apple-touch-icon" href="assets/crowed-logo.png?v=20261124v46" />
@@ -1283,7 +1283,7 @@
           </div>
           <p class="kds-pin-rules">4 a 12 caracteres · Letras y/o números (sin espacios)</p>
           <p class="kds-pin-error hidden" id="kds-setup-error"></p>
-          <button type="submit" class="btn-kds-unlock" id="kds-setup-submit">Guardar PIN y abrir KDS</button>
+          <button type="submit" class="btn-kds-unlock" id="kds-setup-submit">Guardar PIN y abrir Dashboard</button>
         </form>
       </div>
 
@@ -1396,9 +1396,12 @@
     <!-- BARRA SUPERIOR MINIMALISTA RÉPLICA EXACTA DINEOS -->
     <header class="dineos-topbar no-print">
       <div class="dineos-top-left">
-        <div class="dineos-brand-mark" onclick="setKDSSubView('comandas')" title="Ir a Cocina">
-          <span class="dineos-logo-badge"><img src="assets/crowed-logo.png?v=20261124v46" alt="Logo Crowed" class="dineos-logo-img" /></span>
-          <span class="dineos-brand-name brand-escandon" data-fixed-brand="1">Crowed</span>
+        <div class="dineos-brand-mark" title="Crowed Dashboard — Toca el logo para subir el de tu restaurante">
+          <label class="dineos-logo-badge" title="Cambiar logo del restaurante" style="cursor:pointer;">
+            <img id="kds-dashboard-logo-img" src="assets/crowed-logo.png?v=20261124v46" alt="Logo Crowed Dashboard" class="dineos-logo-img" />
+            <input type="file" id="kds-custom-logo-input" accept="image/*" hidden onchange="if(typeof window.uploadDashboardLogo==='function')window.uploadDashboardLogo(this)" />
+          </label>
+          <span class="dineos-brand-name" id="kds-dashboard-title" onclick="setKDSSubView('comandas')" style="cursor:pointer;">Crowed Dashboard</span>
           <span class="kds-status dineos-live-dot" id="kds-status" title="Sincronización en vivo">●</span>
         </div>
 
@@ -1568,14 +1571,14 @@
               </span>
             </span>
           </button>
-          <button type="button" class="dineos-rail-btn rail-lock-btn rail-ico-lock" onclick="lockKDSAndExit()" aria-label="Bloquear — Cerrar sesión KDS">
+          <button type="button" class="dineos-rail-btn rail-lock-btn rail-ico-lock" onclick="lockKDSAndExit()" aria-label="Bloquear — Cerrar sesión Dashboard">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
             <span class="rail-mob-label">Salir</span>
             <span class="rail-glass-capsule" aria-hidden="true">
               <span class="rgc-dot"></span>
               <span class="rgc-texts">
                 <strong class="rgc-title">Bloquear</strong>
-                <small class="rgc-sub">Cerrar sesión KDS</small>
+                <small class="rgc-sub">Cerrar sesión Dashboard</small>
               </span>
             </span>
           </button>
@@ -1882,7 +1885,7 @@
       <div class="sales-container sales-bento-container">
         <div class="sales-header-row">
           <div>
-            <span class="step-label">OPERACIÓN EN TIEMPO REAL · KDS</span>
+            <span class="step-label">OPERACIÓN EN TIEMPO REAL · CROWED DASHBOARD</span>
             <h2 class="sales-title">Tablero de Comandas</h2>
           </div>
           <div class="sales-header-actions">
@@ -3183,7 +3186,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-<script src="app.js?v=20261228v106"></script>
+<script src="app.js?v=20261228v114"></script>
 <script src="pro-modules.js?v=20261206v88"></script>
 <script src="crowed-connect.js?v=20261206v88"></script>
 <script src="crowed-stripe.js?v=20261206v88"></script>
@@ -3191,7 +3194,7 @@
 <script src="crowed-auth.js?v=20261228v107"></script>
 <script src="crowed-friends.js?v=20261206v86"></script>
 <script src="crowed-groups.js?v=20261228v112"></script>
-<script src="crowed-admin.js?v=20261225v99"></script>
+<script src="crowed-admin.js?v=20261228v114"></script>
 <script src="crowed-scanner.js?v=20261206v86"></script>
 <script src="crowed-reviews.js?v=20261206v86"></script>
 <script src="crowed-discover.js?v=20261206v86"></script>
@@ -3199,7 +3202,7 @@
 <script src="crowed-info-sheets.js?v=20261206v86"></script>
 <script src="crowed-passport.js?v=20261206v90"></script>
 <script src="crowed-menu.js?v=20261206v90"></script>
-<script src="crowed-hub.js?v=20261228v108"></script>
+<script src="crowed-hub.js?v=20261228v114"></script>
 <script src="skeleton-watch.js?v=20261206v86"></script>
 <script src="dynamic-island.js?v=20261206v86"></script>
 </body>
