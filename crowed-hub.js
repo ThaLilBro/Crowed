@@ -780,8 +780,8 @@
     root.innerHTML =
       '<div class="chub-shell">' +
         '<div class="chub-scroll" id="chub-scroll">' +
-          '<header class="chub-topbar">' +
-            '<div class="chub-brand-left">' +
+          '<header class="chub-topbar chub-topbar-centered">' +
+            '<div class="chub-brand-left chub-brand-centered">' +
               '<img src="assets/crowed-logo.png?v=20261124v46" alt="Crowed" class="chub-top-logo" />' +
               '<span class="chub-top-wordmark">Crowed</span>' +
             '</div>' +
@@ -793,7 +793,7 @@
 
           searchDrawerHtml +
 
-          '<section class="chub-hero" aria-label="Tu perfil en Crowed">' +
+          '<section class="chub-hero chub-hero-clean" aria-label="Tu perfil en Crowed">' +
             '<button type="button" class="chub-avatar-btn" id="chub-hero-avatar" onclick="' + avatarAction + '" aria-label="Abrir perfil">' +
               renderAvatarInner(identity, false) +
             '</button>' +
@@ -811,37 +811,10 @@
               '<span class="chub-meta-item">' + CH_SVG.pin + '<span>' + esc(identity.visitsCount) + '</span></span>' +
             '</div>' +
 
-            '<p class="chub-bio">' +
-              '<span class="chub-bio-text">' + esc(identity.bio) + '</span> ' +
-              bioActionHtml +
-            '</p>' +
-
-            '<button type="button" class="chub-link-row" onclick="if(typeof openCrowedPassportModal===\'function\')openCrowedPassportModal(\'cover\');">' +
-              CH_SVG.link +
-              '<span>crowed.app/' + esc(identity.passportCode) + '</span>' +
-              '<span class="chub-link-muted">y Crowed Passport</span>' +
-            '</button>' +
-
             activeOrderBannerHtml +
-
-            '<button type="button" class="chub-scan-btn" id="chub-scan-order-btn" onclick="CrowedHub.openScanSheet()">' +
-              '<span class="chub-scan-btn-ico">' + CH_SVG.qr + '</span>' +
-              '<span class="chub-scan-btn-label">Scan to order</span>' +
-              '<span class="chub-scan-btn-chev">' + CH_SVG.chevronRight + '</span>' +
-            '</button>' +
-
-            secondaryAuthPromptHtml +
           '</section>' +
 
-          '<nav class="chub-tabs" role="tablist" aria-label="Explorar en Crowed">' +
-            '<button type="button" role="tab" aria-selected="' + (tab === 'restaurants' ? 'true' : 'false') + '" class="chub-tab' + (tab === 'restaurants' ? ' active' : '') + '" onclick="CrowedHub.setTab(\'restaurants\')">Restaurantes</button>' +
-            '<button type="button" role="tab" aria-selected="' + (tab === 'stamps' ? 'true' : 'false') + '" class="chub-tab' + (tab === 'stamps' ? ' active' : '') + '" onclick="CrowedHub.setTab(\'stamps\')">Sellos</button>' +
-            '<button type="button" role="tab" aria-selected="' + (tab === 'friends' ? 'true' : 'false') + '" class="chub-tab' + (tab === 'friends' ? ' active' : '') + '" onclick="CrowedHub.setTab(\'friends\')">Amigos' + friendsTabBadge + '</button>' +
-          '</nav>' +
-
-          renderFilterChipsHtml(identity) +
-
-          decideBarHtml +
+          (tab === 'restaurants' ? '' : renderFilterChipsHtml(identity)) +
 
           '<section class="chub-content">' +
             tabPanelHtml +
