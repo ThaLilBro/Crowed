@@ -709,6 +709,11 @@
     var root = document.getElementById('view-crowed-hub');
     if (!root) return;
 
+    if (window.CrowedAuth && typeof window.CrowedAuth.shouldShowOnboardingGate === 'function' && window.CrowedAuth.shouldShowOnboardingGate()) {
+      root.innerHTML = window.CrowedAuth.renderOnboardingHTML();
+      return;
+    }
+
     var identity = getHubIdentity();
     var activeOrder = getActiveOrderRecord();
     var tab = hubState.activeTab;
